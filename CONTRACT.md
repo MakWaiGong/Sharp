@@ -1,6 +1,6 @@
 # BC model v0.1 — frozen engineering contract
 
-Status: first runnable research prototype, NOT validated therapeutic/biological performance. All team writes stay under `/data/yat/BC/bc_model`. Raw datasets, old `*_input`, root audit files, and download processes are read-only/out of scope. Remote tools only (`rw_*`); local mirror writes do NOT affect the server.
+Status: first runnable research prototype, NOT validated therapeutic/biological performance. Final project root: `/home/yat/BC_model`; initial staging was `/data/yat/BC/bc_model`. Raw datasets, existing `*_input` packages, root audit files, and download processes are read-only/out of scope. Remote tools only (`rw_*`); local mirror writes do NOT affect the server.
 
 Runtime: `/data/conda/miniconda3/envs/cell2location/bin/python`; PyTorch/numpy/scipy/pandas/h5py/anndata installed, pytest absent. Run standard-library unittest using `PYTHONPATH=src .../python -m unittest discover -s tests -v`. No package installs without lead coordination. Use CPU small tests; set torch threads=2 for tests/smokes.
 
