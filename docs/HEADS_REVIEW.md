@@ -1,5 +1,7 @@
 # Task heads and loss cross-review
 
+> **Follow-up after the initial review:** R1 (MMD numerical stability) and R3 (target-domain checks) were fixed and independently regression-tested. R2 remains an intentionally conservative anti-copy policy. Patient-level aggregation was subsequently implemented and tested, but clinical identity/provenance still require upstream verification. See [the formula audit](FORMULA_AUDIT.md) for the later evidence. The findings below preserve the initial review history and line numbers; they should not be read as the current unresolved status.
+
 Scope: shared **task-6**, read-only review by `backbone`, 2026-12-04.
 Only this review document was written. No model source, existing tests, original
 input data, package environment, or download process was changed.
