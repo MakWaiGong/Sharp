@@ -1,0 +1,14 @@
+{
+  "version": "bc_task_protocol_v1",
+  "status": "draft",
+  "records": [],
+  "pairs": [],
+  "policy": {
+    "validation_mode": "required",
+    "preprocessing": null,
+    "model_selection": null,
+    "metrics": null,
+    "overlap_audit": null
+  },
+  "common_test": {"A": [], "B": [], "C": []}
+}

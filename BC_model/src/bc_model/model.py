@@ -25,7 +25,8 @@ class BCModel(nn.Module):
         self.backbone=HierarchicalBackbone(config)
         self.heads=TaskHeads(config)
 
-    def forward(self, block: ObservationBlock) -> dict:
+    def forward(self, block: ObservationBlock, *, unit_context: Tensor | None = None) -> dict:
+        """Predict from a block and optional independently verified baseline context."""
         block.validate(self.config)
         scope=block.metadata.get('feature_index_scope')
         if self.registry is None and scope=='frozen_train_registry':
@@ -41,12 +42,14 @@ class BCModel(nn.Module):
             ids=torch.as_tensor(self.registry.encode(keys),device=block.feature_ids.device,dtype=torch.long)
             if not torch.equal(ids,block.feature_ids):
                 raise ValueError('Input feature IDs do not agree with its selected canonical keys')
-        stages=self.backbone(block)
+        stages=(self.backbone(block) if unit_context is None else
+                self.backbone(block, unit_context=unit_context))
         out=self.heads(stages['baseline'],stages['conditional'],block)
         out['baseline']=stages['baseline'];out['conditional']=stages['conditional']
         return out
 
-    def forward_patient(self, blocks: Iterable[ObservationBlock]) -> dict:
+    def forward_patient(self, blocks: Iterable[ObservationBlock], *,
+                        unit_contexts: Iterable[Tensor | None] | None = None) -> dict:
         """Aggregate verified baseline blocks once per patient and endpoint.
 
         input_phase is caller-provided provenance; this gate prevents explicitly
@@ -56,6 +59,9 @@ class BCModel(nn.Module):
         """
         blocks=list(blocks)
         if not blocks:raise ValueError('At least one baseline block is required')
+        unit_contexts = [None] * len(blocks) if unit_contexts is None else list(unit_contexts)
+        if len(unit_contexts) != len(blocks):
+            raise ValueError('unit_contexts must correspond one-to-one with baseline blocks')
         if len(blocks)>1 and self.registry is None and any(
             b.metadata.get('feature_index_scope')=='local_smoke_only' for b in blocks
         ):
@@ -64,7 +70,9 @@ class BCModel(nn.Module):
         patient=str(first.patient_id).strip()
         if patient.lower() in ('','unknown','none','nan','na'):
             raise ValueError('Patient-level aggregation requires a known patient ID')
-        expected=(first.endpoint_id,first.condition_id,first.transition_mode,
+        from .drug_encoding import regimen_declaration_key
+        first.validate(self.config)
+        expected=(first.endpoint_id,first.condition_id,first.transition_mode,regimen_declaration_key(first.regimen),
                   first.horizon_known,first.horizon if first.horizon_known else None)
         seen=set()
         for b in blocks:
@@ -72,13 +80,14 @@ class BCModel(nn.Module):
             if str(b.patient_id).strip()!=patient:raise ValueError('Blocks must share a patient ID')
             if b.metadata.get('input_phase')!='baseline':
                 raise ValueError('Patient prediction requires explicitly designated baseline blocks')
-            got=(b.endpoint_id,b.condition_id,b.transition_mode,
+            got=(b.endpoint_id,b.condition_id,b.transition_mode,regimen_declaration_key(b.regimen),
                  b.horizon_known,b.horizon if b.horizon_known else None)
             if got!=expected:raise ValueError('Patient blocks disagree on endpoint/condition/transition/horizon')
             if not str(b.sample_id).strip() or b.sample_id in seen:
                 raise ValueError('Patient block sample_id must be nonempty and unique')
             seen.add(b.sample_id)
-        outputs=[self.forward(b) for b in blocks]
+        outputs=[self.forward(b) if context is None else self.forward(b, unit_context=context)
+                 for b, context in zip(blocks, unit_contexts)]
         pooled=torch.stack([o['baseline'].pooled for o in outputs]).mean(0)
         cond_stages=[o['conditional'] for o in outputs]
         conditional=None if cond_stages[0] is None else torch.stack([s.pooled for s in cond_stages]).mean(0)

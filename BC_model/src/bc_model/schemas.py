@@ -40,6 +40,10 @@ class ModelConfig:
     dropout: float = 0.0
     use_pi_branch: bool = True
     feature_chunk_size: int = 512
+    # Optional independent single-drug contract; never the legacy condition vocabulary.
+    drug_vocabulary_version: Optional[str] = None
+    drug_vocabulary_sha256: Optional[str] = None
+    drug_vocabulary_names: Optional[list[str]] = None
 
     def validate(self) -> "ModelConfig":
         for key in ("n_features", "n_cell_types", "n_phenotypes", "d_model", "n_regions",
@@ -54,6 +58,21 @@ class ModelConfig:
             or re.fullmatch(r'[0-9a-f]{64}',self.feature_registry_sha256) is None
         ):
             raise ValueError('feature_registry_sha256 must be a lowercase 64-character SHA256 or None')
+        drug_fields = (self.drug_vocabulary_version, self.drug_vocabulary_sha256, self.drug_vocabulary_names)
+        if any(value is not None for value in drug_fields):
+            from .drug_encoding import MAX_DRUGS, supported_vocabulary
+            if (not isinstance(self.drug_vocabulary_version, str) or not self.drug_vocabulary_version.strip()
+                    or self.drug_vocabulary_version != self.drug_vocabulary_version.strip()
+                    or not isinstance(self.drug_vocabulary_sha256, str)
+                    or re.fullmatch(r'[0-9a-f]{64}', self.drug_vocabulary_sha256) is None
+                    or not isinstance(self.drug_vocabulary_names, list)
+                    or not 1 <= len(self.drug_vocabulary_names) <= MAX_DRUGS
+                    or any(not isinstance(v, str) or not v.strip() or v != v.strip() for v in self.drug_vocabulary_names)
+                    or len({v.casefold() for v in self.drug_vocabulary_names}) != len(self.drug_vocabulary_names)):
+                raise ValueError('drug vocabulary requires a version, SHA256 and unique ordered names together')
+            if not supported_vocabulary(self.drug_vocabulary_version, self.drug_vocabulary_sha256,
+                                        self.drug_vocabulary_names):
+                raise ValueError('unsupported or modified frozen drug vocabulary binding')
         if self.u_dim < 0 or self.k_neighbors < 0:
             raise ValueError("u_dim and k_neighbors must be nonnegative")
         if not math.isfinite(self.tau) or self.tau <= 0:
@@ -66,6 +85,20 @@ class ModelConfig:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def normalize_checkpoint_config(value: dict) -> dict:
+    """Upgrade only the three absent optional fields of pre-drug legacy configs."""
+    if not isinstance(value, dict):
+        raise ValueError('checkpoint config must be a dictionary')
+    data = dict(value)
+    drug_fields = {'drug_vocabulary_version', 'drug_vocabulary_sha256', 'drug_vocabulary_names'}
+    present = drug_fields & data.keys()
+    if not present:
+        data.update({key: None for key in drug_fields})
+    elif present != drug_fields:
+        raise ValueError('checkpoint has a partial drug vocabulary contract')
+    return data
 
 
 def _move(value: Any, device: Any) -> Any:
@@ -110,6 +143,7 @@ class ObservationBlock:
     targets: dict[str, Tensor] = field(default_factory=dict)
     target_masks: dict[str, Any] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
+    regimen: Optional[dict[str, Any]] = None
 
     @property
     def n_obs(self) -> int:
@@ -215,12 +249,19 @@ class ObservationBlock:
             v = self.lr_prior[lm]
             if v.numel() and (not torch.isfinite(v).all() or torch.any(v < 0)):
                 raise ValueError("valid LR prior entries must be finite/nonnegative")
-        if self.transition_mode not in ("disabled", "cohort", "drug"):
-            raise ValueError("transition_mode must be disabled/cohort/drug")
-        if self.condition_id < -1 or (config is not None and self.condition_id >= config.n_conditions):
+        if self.transition_mode not in ("disabled", "cohort", "drug", "regimen"):
+            raise ValueError("transition_mode must be disabled/cohort/drug/regimen")
+        if type(self.condition_id) is not int or self.condition_id < -1 or (config is not None and self.condition_id >= config.n_conditions):
             raise ValueError("invalid condition_id; -1 means unavailable, not untreated")
         if self.transition_mode == "drug" and self.condition_id == -1:
-            raise ValueError("drug-conditioned prediction requires a known condition")
+            raise ValueError("drug-conditioned prediction requires a known legacy condition")
+        from .drug_encoding import normalize_regimen
+        if self.regimen is not None or self.transition_mode == 'regimen':
+            normalize_regimen(self.regimen, config, require_complete=self.transition_mode == 'regimen')
+            if self.condition_id != -1:
+                raise ValueError('new regimen declarations cannot be combined with legacy condition_id')
+            if self.transition_mode not in ('regimen', 'disabled'):
+                raise ValueError('regimen declarations cannot be combined with a legacy conditional mode')
         if not math.isfinite(float(self.horizon)) or (self.horizon_known and self.horizon < 0):
             raise ValueError("known horizon must be finite and nonnegative")
         if self.endpoint_id < 0 or (config is not None and self.endpoint_id >= config.n_response_endpoints):

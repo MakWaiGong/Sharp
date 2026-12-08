@@ -1,0 +1,9 @@
+{
+  "version": "bc_artifact_relocations_v1",
+  "mappings": [
+    {
+      "old_root": "/data/yat/BC/output_joint",
+      "new_root": "/data/yat/BC/output/output_1st_full_1208"
+    }
+  ]
+}

@@ -1,0 +1,1072 @@
+{
+  "version": "bc_task_sources_v1",
+  "data_root": "/data/yat/BC",
+  "purpose": "固定任务来源审核登记，不是已批准的切分、可执行训练清单或模型适配声明。",
+  "status_meanings": {
+    "candidate": "有相应已核实数据形态/字段的候选；仍需按证据完成样本、QC、隔离和任务适用性审核，非训练授权。",
+    "exploratory": "证据不完整或样本极少，仅限经过明示前提的探索，不能声称患者泛化。",
+    "unavailable": "当前证据不足以支持该任务或该条件下禁止访问；不表示原研究必然不存在相关数据。"
+  },
+  "tasks": {
+    "A": "空间与微环境；无真实坐标的数据仅限表达/非空间或已有空间特征子路径。",
+    "B": "患者级治疗前后状态或分布；同患者时间点映射须明确，不要求逐 spot 配准，也不代表因果。",
+    "C": "以治疗前/基线信息预测患者临床响应；术后表达与响应的关联不是基线预测。"
+  },
+  "isolation_policy": {
+    "groups_are_namespaces_not_independence_proof": true,
+    "patient_first": "同一已证实患者跨全部来源、任务、时点、模态、切片、ROI/FOV/细胞/spot 保持同一分区。",
+    "unknown_cross_source_overlap": "跨来源患者重叠未知时不可声称独立；核实前将可能重复的来源合并隔离，或排除涉及不确定重叠的比较，不从命名推断身份。",
+    "fit_scope": "后续如经用户批准执行，特征选择、预处理参数、预训练、调参、校准和阈值均仅可使用规定的训练/验证数据；测试不得选模。",
+    "sealed_hospital": "医院集不得用于任何预训练或开发环节；模型/预处理/指标冻结后才作外部评估；跨来源独立性未知需报告。",
+    "no_generated_split": true
+  },
+  "duplicate_and_derived_policy": [
+    "原始 archives、解压样本、同一 GSM 的多种矩阵、同研究多模态不按独立患者或独立研究重复计算。",
+    "*_input、*_geneID_unify、output、output_base、模型/词表/临时目录均为适配、结果或辅助材料，不加计正式来源。",
+    "GSE216069 混存在 melanoma 目录，单列 accession 事实但患者或研究独立性尚未证实；不作新增独立队列计数。",
+    "HCC Zenodo 与 GSE238264、不同 HNSCC 来源等潜在患者重叠未知，不自动假设独立。"
+  ],
+  "sources": [
+    {
+      "source_id": "GSE111672",
+      "aliases": [
+        "GSE111672"
+      ],
+      "path": "/data/yat/BC/GSE111672",
+      "role": "public",
+      "isolation_group": "GSE111672",
+      "identity_status": "公开样本标签可用于候选组内隔离；不同研究间患者重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "ST 网格空间与 inDrop 非空间参考",
+          "reason": "可读网格坐标/表达；不同表示和重复坐标须处理。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "未见对应治疗前后标签。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "未见患者响应标签。"
+        }
+      },
+      "counts": {
+        "geo_gsm": {
+          "value": 23,
+          "unit": "GSM",
+          "scope": "13 个 inDrop 测序库和 10 个空间 GSM；非患者数",
+          "evidence": "总审计 L208-L227"
+        },
+        "spatial_matrix_representations": {
+          "value": 12,
+          "unit": "矩阵表示",
+          "scope": "A/B 的 alternate 与 filtered 各为同一 GSM 的不同表示",
+          "evidence": "总审计 L208-L217"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "67-68,208-227",
+          "note": "网格键、矩阵、重复坐标及同一 GSM 的重复表示"
+        }
+      ],
+      "limitations": [
+        "PDAC-D 有重复 spot 键；ST 网格不等于物理微米坐标。"
+      ]
+    },
+    {
+      "source_id": "BRAF_GBM_ZENODO_19852973",
+      "aliases": [
+        "braf_gbm_nuclei_spatial",
+        "Zenodo:19852973"
+      ],
+      "path": "/data/yat/BC/braf_gbm_nuclei_spatial",
+      "role": "public",
+      "isolation_group": "BRAF_GBM_ZENODO_19852973",
+      "identity_status": "既有审计按单病例解释；跨来源重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "Visium X/P + 丰度估计",
+          "reason": "4 个 Visium 条码、坐标和 66 项丰度可按 barcode 对齐。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "目录分组不证明可用前后配对。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "未确认患者级响应。"
+        }
+      },
+      "counts": {
+        "visium_samples": {
+          "value": 4,
+          "unit": "样本",
+          "scope": "仅 Visium 样本，另有 4 个单核 profile",
+          "evidence": "总审计 L68-L69"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "68-69,231-242",
+          "note": "单病例、barcode join 与 abundance 口径"
+        }
+      ],
+      "limitations": [
+        "target 等分组含义未知；q05 abundance 非实测比例且未归一化；仅适合技术和案例探索。"
+      ]
+    },
+    {
+      "source_id": "CSCC_COSMX",
+      "aliases": [
+        "cscc_cosmx",
+        "Dryad:10.5061/dryad.s4mw6m9jh"
+      ],
+      "path": "/data/yat/BC/cscc_cosmx",
+      "role": "public",
+      "isolation_group": "CSCC_COSMX",
+      "identity_status": "公开论文报告患者队列，但本地 RDS 未建立 FOV 到患者/时间/应答的交叉表。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "CosMx 空间细胞",
+          "reason": "RDS 具有细胞表达、FOV/切片坐标和粗类型。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "患者及时间点 crosswalk 缺失。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "基线与患者结局 crosswalk 缺失。"
+        }
+      },
+      "counts": {
+        "cells": {
+          "value": 254617,
+          "unit": "细胞",
+          "scope": "RDS RNA assay，非患者数",
+          "evidence": "总审计 L49"
+        },
+        "fov": {
+          "value": 211,
+          "unit": "FOV",
+          "scope": "RDS 内 FOV，非患者数",
+          "evidence": "总审计 L49"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "49,70,88",
+          "note": "表达/坐标可用范围及 crosswalk 缺口"
+        }
+      ],
+      "limitations": [
+        "SpatialClusterNames 为同源弱标签，不是独立病理金标准。"
+      ]
+    },
+    {
+      "source_id": "HCC_ZENODO_19123188",
+      "aliases": [
+        "hcc_spacial_multimodal",
+        "Zenodo:19123188"
+      ],
+      "path": "/data/yat/BC/hcc_spacial_multimodal",
+      "role": "public",
+      "isolation_group": "HCC_ZENODO_19123188",
+      "identity_status": "11 个 Visium 患者前后样本与 CODEX 患者标签经既有审计核对；与 GSE238264 及其他来源患者重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "Visium RNA / CODEX 蛋白分模态",
+          "reason": "已见空间坐标；跨模态 cell-to-spot 未配准。"
+        },
+        "B": {
+          "status": "candidate",
+          "pathway": "同患者同器官 Pre/Post 观察性分布",
+          "reason": "11 对中 10 对标记为同器官；同器官不证明同一病灶。"
+        },
+        "C": {
+          "status": "candidate",
+          "pathway": "基线预测患者原始 response",
+          "reason": "11 名基线样本有患者响应字段；端点定义及处理须另核。"
+        }
+      },
+      "counts": {
+        "visium_patients": {
+          "value": 11,
+          "unit": "患者",
+          "scope": "Visium 22 个前后样本；不是 13 个 CODEX 元数据患者",
+          "evidence": "总审计 L244-L248"
+        },
+        "same_organ_pairs": {
+          "value": 10,
+          "unit": "患者对",
+          "scope": "其余一对跨器官；是否同病灶未知",
+          "evidence": "visium_observed README L15-L17"
+        },
+        "same_organ_spots": {
+          "value": 100174,
+          "unit": "stored spots",
+          "scope": "10 名同器官患者的 20 个样本；不等于完整组织覆盖",
+          "evidence": "output_cscc_try2 README L7"
+        },
+        "response": {
+          "value": "5 R / 6 NR",
+          "unit": "患者",
+          "scope": "11 人 Visium 全部人群的原始 response；临床端点定义待核",
+          "evidence": "总审计 L246"
+        },
+        "response_same_organ": {
+          "value": "4 R / 6 NR",
+          "unit": "患者",
+          "scope": "10 名同器官患者；临床端点定义待核",
+          "evidence": "output_cscc_try2 README L11"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "50,71,244-248",
+          "note": "跨模态患者交叉表、11 人/22 样本及未配准限制"
+        },
+        {
+          "path": "/data/yat/BC/output/output_cscc_try2/visium_observed/README.md",
+          "lines": "15-17",
+          "note": "1 对跨器官、10 对同器官"
+        },
+        {
+          "path": "/data/yat/BC/output/output_cscc_try2/README.md",
+          "lines": "7-13",
+          "note": "10 对 100174 存储 spot 和结果曾被查看"
+        }
+      ],
+      "limitations": [
+        "List A/B 具体方案未知；存储 X 上游变换未知；既有测试并非新盲测；样本不能保证同一病灶。"
+      ]
+    },
+    {
+      "source_id": "HNSCC_GEOMX_GSE226134",
+      "aliases": [
+        "hnscc_geomx",
+        "GSE226134"
+      ],
+      "path": "/data/yat/BC/hnscc_geomx",
+      "role": "public",
+      "isolation_group": "HNSCC_GEOMX_GSE226134",
+      "identity_status": "公开 series 含患者字段，但与其他 HNSCC 来源的患者重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "无坐标 AOI 表达/区室子路径",
+          "reason": "240 个 DCC 提供 probe counts；未见二维坐标。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "本地系列为治疗前。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "本地未发现明确响应标签。"
+        }
+      },
+      "counts": {
+        "aoi": {
+          "value": 240,
+          "unit": "AOI",
+          "scope": "DCC 文件；非患者数",
+          "evidence": "总审计 L72"
+        },
+        "patient_values": {
+          "value": 48,
+          "unit": "患者标签",
+          "scope": "GEO 样本表唯一 patient 值；研究描述另称 50 份组织样本",
+          "evidence": "总审计 L72"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "51,72,89",
+          "note": "治疗前 AOI 与 patient 字段"
+        }
+      ],
+      "limitations": [
+        "RTS probe 到基因映射待审计；不能把 compartment 当细胞比例或以 AOI 次序造坐标。"
+      ]
+    },
+    {
+      "source_id": "MELANOMA_SLIDESEQ_GSE216055",
+      "aliases": [
+        "melanoma_slideseq",
+        "GSE216055",
+        "GSE216069"
+      ],
+      "path": "/data/yat/BC/melanoma_slideseq",
+      "role": "public",
+      "isolation_group": "MELANOMA_SLIDESEQ_GSE216055",
+      "identity_status": "3 个序贯切片的本地患者映射需核；混存 accession 的身份和跨来源重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "Slide-seq 空间表达",
+          "reason": "3 个切片 X/P 按 barcode 对应。"
+        },
+        "B": {
+          "status": "exploratory",
+          "pathway": "序贯切片案例",
+          "reason": "存在 pre/on/on_later 标注；患者关联需明确核对，仅供病例探索，不可宣称患者泛化。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "未核实患者响应。"
+        }
+      },
+      "counts": {
+        "slide_seq_samples": {
+          "value": 3,
+          "unit": "切片",
+          "scope": "GSE216055 空间样本，不等于 3 位患者",
+          "evidence": "总审计 L52,73"
+        },
+        "mixed_tar_members": {
+          "value": 124,
+          "unit": "归档成员",
+          "scope": "GSE216069：120 TCR/contig 相关成员及 4 raw_counts 成员；非患者数",
+          "evidence": "本轮只读 tar 目录"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "52,73,92,280",
+          "note": "三个空间切片及其现有临床映射限制"
+        },
+        {
+          "path": "/data/yat/BC/melanoma_slideseq/GSE216069_RAW.tar",
+          "lines": null,
+          "note": "只读 tar 索引：30 个 GSM 各 4 个 TCR/contig 相关文件，另有 4 个 raw_counts；与其他来源关系未核实"
+        }
+      ],
+      "limitations": [
+        "GSE216069 混有 NSCLC、Mel、UMEL、ribas 命名附件；4 个 raw_counts 的 assay、患者、处理和与空间队列的重复关系未审计。不得据文件名将其认作完整其他治疗队列或加计独立患者。"
+      ]
+    },
+    {
+      "source_id": "PANCANCER_ZENODO_19586163",
+      "aliases": [
+        "pancancer_immunotherapy",
+        "Zenodo:19586163"
+      ],
+      "path": "/data/yat/BC/pancancer_immunotherapy",
+      "role": "public",
+      "isolation_group": "PANCANCER_ZENODO_19586163",
+      "identity_status": "4 个可见样本患者身份及其跨来源重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "Visium 空间表达",
+          "reason": "4 个空间样本 X/P 存在。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "样本与前后配对未核实。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "逐样本结局未读出。"
+        }
+      },
+      "counts": {
+        "visium_samples": {
+          "value": 4,
+          "unit": "样本",
+          "scope": "不是 4 名已证实互异患者",
+          "evidence": "总审计 L53,74"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "53,74,87",
+          "note": "4 Visium 样本及 qs2 读取限制"
+        }
+      ],
+      "limitations": [
+        "qs2 元数据曾因 ABI 错误无法读取；研究级 ICI 不能当成逐样本药物或响应。"
+      ]
+    },
+    {
+      "source_id": "STHELAR_S_BIAD2146",
+      "aliases": [
+        "sthelar_multitissue",
+        "S-BIAD2146"
+      ],
+      "path": "/data/yat/BC/sthelar_multitissue",
+      "role": "public",
+      "isolation_group": "STHELAR_S_BIAD2146",
+      "identity_status": "参考集提供研究级数据；实际本地完整度及跨研究重复患者未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "Xenium 空间参考",
+          "reason": "空间 transcript points 可作为待聚合的细胞/组织参考。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "未见治疗前后监督。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "无可用治疗响应标签。"
+        }
+      },
+      "counts": {
+        "sections_public_description": {
+          "value": 31,
+          "unit": "sections",
+          "scope": "公开记录口径，不断言本地均完整",
+          "evidence": "总审计 L54,75"
+        },
+        "tissue_types_public_description": {
+          "value": 16,
+          "unit": "组织类型",
+          "scope": "公开记录口径",
+          "evidence": "总审计 L54,75"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "54,75,97",
+          "note": "多组织参考及需聚合 transcript events"
+        }
+      ],
+      "limitations": [
+        "不将该参考集当作单一肿瘤或患者治疗队列；需要核验各分区和 cell 连接。"
+      ]
+    },
+    {
+      "source_id": "TNBC_ZENODO_4739739",
+      "aliases": [
+        "tnbc_4739739",
+        "Zenodo:4739739"
+      ],
+      "path": "/data/yat/BC/tnbc_4739739",
+      "role": "public",
+      "isolation_group": "TNBC_ZENODO_4739739",
+      "identity_status": "既有 metadata 含 6 个 patient/sample；跨研究重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "Visium 空间域/病理区域",
+          "reason": "可见 6 个空间表达样本和区域分类。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "未见前后处理标签。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "未见响应标签。"
+        }
+      },
+      "counts": {
+        "patients_samples": {
+          "value": 6,
+          "unit": "患者/样本",
+          "scope": "既有 metadata 病人和样本口径；含 TNBC 与 ER subtype",
+          "evidence": "总审计 L55,76"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "55,76",
+          "note": "6 患者/样本、区域分类、不同基因面板"
+        }
+      ],
+      "limitations": [
+        "不能把区域分类当疗效；存在 ER subtype，不将全部样本假定为 TNBC。"
+      ]
+    },
+    {
+      "source_id": "SMART_GSE331245_S_BIAD3655",
+      "aliases": [
+        "tnbc_chemo_geomx",
+        "GSE331245",
+        "S-BIAD3655"
+      ],
+      "path": "/data/yat/BC/tnbc_chemo_geomx",
+      "role": "public",
+      "isolation_group": "SMART_GSE331245_S_BIAD3655",
+      "identity_status": "GSM 是测序 run；DCC/AOI 到样本、患者、时间和结局的权威映射未建立。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "GeoMx 无坐标表达 / 独立图像模态",
+          "reason": "本地有 5695 列表达及 TIFF；不凭 AOI 顺序造坐标。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "缺 DCC/AOI 到患者与时间点 crosswalk。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "缺 DCC/AOI 到患者响应 crosswalk。"
+        }
+      },
+      "counts": {
+        "dcc_files": {
+          "value": 5755,
+          "unit": "DCC",
+          "scope": "tar 内成员，不是患者数",
+          "evidence": "SMART 审计 L14-L15"
+        },
+        "expression_columns": {
+          "value": 5695,
+          "unit": "表达列",
+          "scope": "矩阵为 18815 RTS × 5695 表达列",
+          "evidence": "SMART 审计 L15-L16"
+        },
+        "sequencing_runs": {
+          "value": 23,
+          "unit": "GSM 测序 run",
+          "scope": "不是患者数",
+          "evidence": "SMART 审计 L14"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/tnbc_chemo_geomx/GSE331245/SMART_GSE331245_下载与映射审计_20261207.md",
+          "lines": "7-20,22-43",
+          "note": "新表达审计、技术匹配、差异与临床映射缺口"
+        },
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "288-292",
+          "note": "旧 ROI 图像 inventory；其中无 DCC 的旧说法已过时"
+        }
+      ],
+      "limitations": [
+        "387 个 DCC 内部 ID 与文件名不同；所查 387 列中 208 列数值不一致，不能外推其余列；60 DCC 无表达同名列；5,695 列不是 5,695 人。"
+      ]
+    },
+    {
+      "source_id": "TNBC_GSE246613",
+      "aliases": [
+        "tnbc_singlecell_tcr_spacial",
+        "GSE246613"
+      ],
+      "path": "/data/yat/BC/tnbc_singlecell_tcr_spacial",
+      "role": "public",
+      "isolation_group": "TNBC_GSE246613",
+      "identity_status": "H5AD 与 TCR 仅部分 cell ID 重合；患者级标签及其跨时间点映射须验证，组合类别不能当患者数。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "无坐标单细胞表达/类型",
+          "reason": "H5AD 有单细胞表达，未见物理空间坐标。"
+        },
+        "B": {
+          "status": "exploratory",
+          "pathway": "单细胞状态探索",
+          "reason": "TCR 表含多个治疗类别，但 H5AD 自身仅 Base，跨对象仅部分 ID 匹配，前后患者级连接待审。"
+        },
+        "C": {
+          "status": "exploratory",
+          "pathway": "单细胞基线响应候选",
+          "reason": "H5AD 有 pCR/response 字段；须核实患者键、基线及患者级结局一致性和有效人数。"
+        }
+      },
+      "counts": {
+        "h5ad_cells": {
+          "value": 152817,
+          "unit": "细胞",
+          "scope": "H5AD 行数，不是患者数",
+          "evidence": "总审计 L78"
+        },
+        "exact_shared_cell_ids": {
+          "value": 30927,
+          "unit": "cell ID",
+          "scope": "H5AD 与 TCR CSV 精确 ID 交集",
+          "evidence": "总审计 L57,78"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "57,78,90,278",
+          "note": "表达/标签/ID 重叠及非空间限制"
+        }
+      ],
+      "limitations": [
+        "不要把 34 个 patient_treatment 类别当作患者数；放疗是非药物干预。"
+      ]
+    },
+    {
+      "source_id": "TONIC_MIBI_ZENODO_17065908",
+      "aliases": [
+        "tnbc_tonic_imaging",
+        "Zenodo:17065908"
+      ],
+      "path": "/data/yat/BC/tnbc_tonic_imaging",
+      "role": "public",
+      "isolation_group": "TONIC_MIBI_ZENODO_17065908",
+      "identity_status": "harmonized_metadata 含 patient 和 timepoint 字段；跨来源患者重叠、配对字段语义和可用结局需核验。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "MIBI 蛋白及现有空间/形态特征",
+          "reason": "不是 RNA 表达；细胞坐标的单位、FOV 连接须核验。"
+        },
+        "B": {
+          "status": "exploratory",
+          "pathway": "蛋白/空间特征患者内时间变化",
+          "reason": "ZIP 内有 patient/timepoint、配对标志及 timepoint_evolution_features；配对含义、数据覆盖及 QC 待核。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "现有审计未证实本地样本可连接响应标签。"
+        }
+      },
+      "counts": {
+        "harmonized_fov_rows": {
+          "value": 1144,
+          "unit": "FOV 行",
+          "scope": "harmonized_metadata；并非所有均已生成 MIBI",
+          "evidence": "总审计 L79"
+        },
+        "harmonized_patient_ids": {
+          "value": 113,
+          "unit": "患者标签",
+          "scope": "harmonized_metadata 唯一 Patient_ID；不代表有配对或响应标签的患者数",
+          "evidence": "总审计 L79"
+        },
+        "per_patient_pair_flags": {
+          "value": "54 / 47 / 40",
+          "unit": "患者行",
+          "scope": "per_patient 表 117 行：baseline__pre_nivo / baseline__on_nivo / pre_nivo__on_nivo 为 True 的行数；含义与有效模态尚未核验",
+          "evidence": "本轮只读 ZIP 的 TONIC_data_per_patient.csv"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "58,79,95",
+          "note": "113 patient ID、FOV 及蛋白模态"
+        },
+        {
+          "path": "/data/yat/BC/tnbc_tonic_imaging/TONIC_Cohort.zip",
+          "lines": null,
+          "note": "压缩包内 metadata 的 patient/timepoint/pair flag 及 timepoint_evolution_features 表；未经配对语义和可用性审计"
+        }
+      ],
+      "limitations": [
+        "113 为 FOV 级 metadata 唯一患者标签；per_patient 表为 117 行，口径不同，不得混作可用配对人数。蛋白通道不当 RNA gene。"
+      ]
+    },
+    {
+      "source_id": "GSE338696",
+      "aliases": [
+        "gynecologic_cancer_GSE338696",
+        "GSE338696"
+      ],
+      "path": "/data/yat/BC/gynecologic_cancer_GSE338696",
+      "role": "public",
+      "isolation_group": "GSE338696",
+      "identity_status": "8 个患者标签；有 3 个标签出现 BL/T1，样本交叉表及临床结局未完成核验。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "无坐标 GeoMx ROI 表达",
+          "reason": "DCC 和 PKC 存在，处理及 QC 待核。"
+        },
+        "B": {
+          "status": "exploratory",
+          "pathway": "3 名 BL/T1 候选患者探索",
+          "reason": "仅候选，ROI 到样本与时间点须验证；小样本不能支持稳健调参。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "RECIST 部分缺失，当前患者级响应真值未验证。"
+        }
+      },
+      "counts": {
+        "dcc_files": {
+          "value": 408,
+          "unit": "DCC",
+          "scope": "403 ROI 与 5 blank，非患者",
+          "evidence": "总审计 L322"
+        },
+        "patient_labels": {
+          "value": 8,
+          "unit": "患者标签",
+          "scope": "其中 3 个出现 BL/T1；非已确认完整配对数",
+          "evidence": "总审计 L323"
+        },
+        "paired_timepoint_candidates": {
+          "value": 3,
+          "unit": "患者标签",
+          "scope": "BL/T1 均出现；完整配对及 QC 未验证",
+          "evidence": "总审计 L323"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "320-324",
+          "note": "DCC、PKC、患者时间标签及限制"
+        }
+      ],
+      "limitations": [
+        "无已证实 ROI 二维坐标/面积；不可从标签推断邻接。"
+      ]
+    },
+    {
+      "source_id": "GSE249568",
+      "aliases": [
+        "lung_cancer_GSE249568",
+        "GSE249568"
+      ],
+      "path": "/data/yat/BC/lung_cancer_GSE249568",
+      "role": "public",
+      "isolation_group": "GSE249568",
+      "identity_status": "现有审计为单患者时间序列；不可将 ROI 当患者。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "无坐标 GeoMx ROI 表达",
+          "reason": "series 矩阵存在，非整数及归一化方式需核。"
+        },
+        "B": {
+          "status": "exploratory",
+          "pathway": "单患者 tepotinib 前后案例",
+          "reason": "15 前 / 79 后 ROI，只能案例探索，不支持跨患者泛化。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "未验证患者级基线响应真值且仅单患者。"
+        }
+      },
+      "counts": {
+        "patients": {
+          "value": 1,
+          "unit": "患者",
+          "scope": "既有审计病例口径",
+          "evidence": "总审计 L328"
+        },
+        "roi_before": {
+          "value": 15,
+          "unit": "ROI",
+          "scope": "治疗前",
+          "evidence": "总审计 L328"
+        },
+        "roi_after": {
+          "value": 79,
+          "unit": "ROI",
+          "scope": "治疗后",
+          "evidence": "总审计 L328"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "326-329",
+          "note": "单病例、矩阵形态及缺坐标"
+        }
+      ],
+      "limitations": [
+        "未发现 PKC 与 ROI 坐标；非整数 series 矩阵不可称原始 counts。"
+      ]
+    },
+    {
+      "source_id": "GSE302960",
+      "aliases": [
+        "lung_cancer_GSE302960",
+        "GSE302960"
+      ],
+      "path": "/data/yat/BC/lung_cancer_GSE302960",
+      "role": "public",
+      "isolation_group": "GSE302960",
+      "identity_status": "15 个空间样本的患者、治疗和时相映射未确认；不得以样本编号推断患者。",
+      "tasks": {
+        "A": {
+          "status": "candidate",
+          "pathway": "Visium 空间表达候选",
+          "reason": "坐标/barcode 对齐；表达、样本与 QC 仍需审核。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "患者/阶段映射未确认。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "患者级基线和响应映射未确认。"
+        }
+      },
+      "counts": {
+        "visium_samples": {
+          "value": 15,
+          "unit": "空间样本",
+          "scope": "不是 15 名患者",
+          "evidence": "总审计 L333"
+        },
+        "barcodes": {
+          "value": 72965,
+          "unit": "barcode",
+          "scope": "其中 in_tissue 为 34738；非患者数",
+          "evidence": "总审计 L333"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "331-334",
+          "note": "样本、barcode 和患者映射限制"
+        }
+      ],
+      "limitations": [
+        "研究涉及 Durvalumab ± SBRT，不得据研究背景将方案赋给每个样本。"
+      ]
+    },
+    {
+      "source_id": "GSE296517",
+      "aliases": [
+        "breast_cancer_GSE296517",
+        "GSE296517"
+      ],
+      "path": "/data/yat/BC/breast_cancer_GSE296517",
+      "role": "public",
+      "isolation_group": "GSE296517",
+      "identity_status": "处理对象含 FOV 相关字段；患者对应和时间/干预交叉表未知。",
+      "tasks": {
+        "A": {
+          "status": "exploratory",
+          "pathway": "细胞空间表达/FOV 探索",
+          "reason": "处理对象存在 X 和坐标，但 FOV QC 标记、跨 FOV 坐标及映射待解释。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "真实患者配对未确认。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "无可验证患者基线响应映射。"
+        }
+      },
+      "counts": {
+        "cells": {
+          "value": 880617,
+          "unit": "细胞",
+          "scope": "处理 Seurat 对象，不是患者",
+          "evidence": "总审计 L338"
+        },
+        "qc_fail_flag_cells": {
+          "value": 512627,
+          "unit": "细胞",
+          "scope": "标记 qcFlagsFOV=Fail 的细胞，规则未解释，不等于可简单剔除",
+          "evidence": "总审计 L340"
+        },
+        "raw_tar_current_bytes": {
+          "value": 20902081503,
+          "unit": "字节",
+          "scope": "2026-12-08 只读 stat；不完整，filelist 所列完整大小 188529315840 字节",
+          "evidence": "总审计 L341及本轮 stat"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
+          "lines": "336-341",
+          "note": "处理对象、质控疑点、部分下载包"
+        }
+      ],
+      "limitations": [
+        "部分 RAW 不可视为完整；FUS 是非药物干预；不能自动拼接多个 FOV。"
+      ]
+    },
+    {
+      "source_id": "HCC_GSE238264",
+      "aliases": [
+        "hcc_gse238642",
+        "GSE238264"
+      ],
+      "path": "/data/yat/BC/hcc_gse238642",
+      "role": "public",
+      "isolation_group": "HCC_GSE238264",
+      "identity_status": "本地审计为 7 位术后患者；与 HCC Zenodo 及其他研究是否重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "exploratory",
+          "pathway": "术后 Visium 空间描述",
+          "reason": "有表达与空间坐标，但为术后组织，不是基线；须先核验 identity CSV。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "无已确认同患者术前/术后空间配对。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "仅有术后样本，不能充当基线预测；术后响应关联是独立扩展而非该任务。"
+        }
+      },
+      "counts": {
+        "post_surgery_patients": {
+          "value": 7,
+          "unit": "患者",
+          "scope": "4 responder / 3 non-responder，术后样本；既有审计口径",
+          "evidence": "GSE238264 README L1-L7"
+        },
+        "expression_barcodes": {
+          "value": 17292,
+          "unit": "barcode",
+          "scope": "7 个样本表达 barcode 与各自坐标匹配；不代表 QC 通过",
+          "evidence": "GSE238264 README L18-L20"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/hcc_gse238642/README.md",
+          "lines": "1-20",
+          "note": "真实 accession、术后状态、标签和 barcode 检查"
+        }
+      ],
+      "limitations": [
+        "目录名数字顺序是 238642，真正 accession 是 GSE238264；样本压缩包及 extracted 均是该研究的派生副本。"
+      ]
+    },
+    {
+      "source_id": "HNSCC_S_BIAD4011",
+      "aliases": [
+        "hnscc_s-BIAD4011",
+        "S-BIAD4011"
+      ],
+      "path": "/data/yat/BC/hnscc_s-BIAD4011",
+      "role": "public",
+      "isolation_group": "HNSCC_S_BIAD4011",
+      "identity_status": "清单含去标识患者/时点；实际下载不完整，与其他 HNSCC 来源的重叠未知。",
+      "tasks": {
+        "A": {
+          "status": "exploratory",
+          "pathway": "Xenium 部分文件探索",
+          "reason": "本轮目录仅见部分 Xenium 文件；样本级完整性、坐标和 QC 未验证。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "患者纵向",
+          "reason": "MERFISH 四个子目录当前为空，清单不代表文件已下载。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "基线响应预测",
+          "reason": "未验证本地基线表达与响应真值。"
+        }
+      },
+      "counts": {
+        "xenium_visible_files": {
+          "value": 4,
+          "unit": "文件",
+          "scope": "本轮只读列目录观察，包括未完成 morphology 文件；不是完整数量",
+          "evidence": "本轮只读目录"
+        },
+        "merfish_empty_directories": {
+          "value": 4,
+          "unit": "目录",
+          "scope": "本轮逐个只读列目录均为空",
+          "evidence": "本轮只读目录"
+        }
+      },
+      "evidence": [
+        {
+          "path": "/data/yat/BC/hnscc_s-BIAD4011/Xenium.tsv",
+          "lines": "1-9",
+          "note": "公开清单，不能当作本地完整证明"
+        },
+        {
+          "path": "/data/yat/BC/hnscc_s-BIAD4011/MERFISH.tsv",
+          "lines": "1-17",
+          "note": "前后文件清单，四个本地子目录为空"
+        },
+        {
+          "path": "/data/yat/BC/hnscc_s-BIAD4011/_sbiad4011_direct_progress.json",
+          "lines": "1-10",
+          "note": "曾因连接错误中断；进度数值为记录时口径"
+        }
+      ],
+      "limitations": [
+        "存在部分矩阵与 cells 文件不等于全套数据完整；不得恢复下载或凭清单认定配对可训练。"
+      ]
+    },
+    {
+      "source_id": "hospital_tnbc_40",
+      "aliases": [
+        "TNBC_hospital_40",
+        "TNBC_HOSPITAL_40"
+      ],
+      "path": "/data/yat/BC/TNBC_hospital_40",
+      "role": "sealed_external",
+      "isolation_group": "hospital_tnbc_40",
+      "identity_status": "封存外部队列；患者数量、身份及标签均未读取或推断。",
+      "tasks": {
+        "A": {
+          "status": "unavailable",
+          "pathway": "封存外部集",
+          "reason": "具体模态和任务适用性未读取，待最终外部评估时核定。"
+        },
+        "B": {
+          "status": "unavailable",
+          "pathway": "封存外部集",
+          "reason": "不推断配对状态；不得参与开发阶段。"
+        },
+        "C": {
+          "status": "unavailable",
+          "pathway": "封存外部集",
+          "reason": "不读取或推断响应标签；不得参与开发阶段。"
+        }
+      },
+      "counts": {},
+      "evidence": [
+        {
+          "path": "/data/yat/BC/BC_任务分组与新对话交接_20261208.md",
+          "lines": "7-10",
+          "note": "用户确定医院集为严格封存外部验证"
+        }
+      ],
+      "limitations": [
+        "禁止用于预训练、预处理拟合、特征/模型选择、调参、校准和阈值选择；冻结后才评估。任何测试时无标签拟合须明示传导式，非完全冻结归纳式。"
+      ]
+    }
+  ]
+}

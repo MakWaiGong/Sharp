@@ -213,6 +213,11 @@ class HierarchicalBackbone(nn.Module):
         self.transition_layers = nn.ModuleList([_HierarchyLayer(config)
                                                for _ in range(config.n_layers_transition)])
         self.condition_embedding = nn.Embedding(config.n_conditions, config.d_model)
+        if config.drug_vocabulary_names is not None:
+            from .drug_encoding import RegimenEncoder
+            self.regimen_encoder = RegimenEncoder(len(config.drug_vocabulary_names), config.d_model)
+        else:
+            self.regimen_encoder = None
         self.unknown_condition = nn.Parameter(torch.zeros(config.d_model))
         self.transition_mode_embedding = nn.Embedding(2, config.d_model)
         # availability(condition), availability(horizon), masked signed log time
@@ -293,29 +298,49 @@ class HierarchicalBackbone(nn.Module):
                            layer_assignments=assignments, spatial_enabled=spatial)
 
     def _condition_context(self, block: ObservationBlock, z: Tensor) -> Tensor:
-        known = block.condition_id >= 0
-        if known:
-            if block.condition_id >= self.config.n_conditions:
-                raise ValueError("condition_id outside configured vocabulary")
-            condition = self.condition_embedding.weight[block.condition_id]
+        if block.transition_mode == 'regimen':
+            from .drug_encoding import normalize_regimen
+            if self.regimen_encoder is None:
+                raise ValueError('regimen encoder is not configured')
+            regimen = normalize_regimen(block.regimen, self.config, require_complete=True)
+            condition = self.regimen_encoder(regimen)
+            known = True
         else:
-            if block.transition_mode == "drug":
-                raise ValueError("drug transition requires a known condition")
-            condition = self.unknown_condition
+            known = block.condition_id >= 0
+            if known:
+                if block.condition_id >= self.config.n_conditions:
+                    raise ValueError("condition_id outside configured vocabulary")
+                condition = self.condition_embedding.weight[block.condition_id]
+            else:
+                if block.transition_mode == "drug":
+                    raise ValueError("drug transition requires a known condition")
+                condition = self.unknown_condition
         # Never even read the unavailable horizon's numeric value.
         horizon = float(block.horizon) if block.horizon_known else 0.0
         time_value = math.copysign(math.log1p(abs(horizon)), horizon)
         metadata = z.new_tensor([float(known), float(block.horizon_known), time_value])
-        mode_index = 1 if block.transition_mode == "drug" else 0
+        mode_index = 1 if block.transition_mode in ("drug", "regimen") else 0
         context = condition + self.condition_metadata(metadata)
         context = context + self.transition_mode_embedding.weight[mode_index]
         return self.condition_norm(context)
 
-    def forward(self, block: ObservationBlock) -> dict[str, Optional[StageOutput]]:
+    def forward(self, block: ObservationBlock, *, unit_context: Optional[Tensor] = None) -> dict[str, Optional[StageOutput]]:
         from .data.graphs import build_spatial_graph
 
         # Nothing on this path accesses condition, horizon, mode, or targets.
+        # Optional context must be a caller-validated BASELINE-only covariate;
+        # the numeric tensor alone cannot prove its provenance.
         z = self.encoder(block)
+        if unit_context is not None:
+            if not isinstance(unit_context, Tensor) or unit_context.shape != z.shape:
+                raise ValueError('unit_context must have shape [N,d_model]')
+            if unit_context.dtype != z.dtype or unit_context.device != z.device:
+                raise ValueError('unit_context must use the encoded model dtype and device')
+            if not bool(torch.isfinite(unit_context).all()):
+                raise ValueError('unit_context must contain finite values')
+            z = z + unit_context
+            if not bool(torch.isfinite(z).all()):
+                raise ValueError('unit_context overflowed the baseline representation')
         groups = (torch.zeros(z.shape[0], dtype=torch.long, device=z.device)
                   if block.group_ids is None else block.group_ids)
         if groups.shape != (z.shape[0],) or groups.dtype != torch.long:
@@ -338,8 +363,8 @@ class HierarchicalBackbone(nn.Module):
 
         if block.transition_mode == "disabled":
             return {"baseline": baseline, "conditional": None}
-        if block.transition_mode not in ("cohort", "drug"):
-            raise ValueError("transition_mode must be disabled, cohort, or drug")
+        if block.transition_mode not in ("cohort", "drug", "regimen"):
+            raise ValueError("transition_mode must be disabled, cohort, drug, or regimen")
         context = self._condition_context(block, baseline.z)
         transition_z = self.transition_seed_norm(baseline.z + context.unsqueeze(0))
         transition_h = baseline.h

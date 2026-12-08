@@ -1,0 +1,676 @@
+{
+  "version": "bc_task_models_v1",
+  "notice": "Capability declarations are not executable adapters or evidence of successful real-data training. All comparisons must bind a frozen task/output-specific protocol before use.",
+  "policy": {
+    "native_only_by_default": true,
+    "unsupported_output": "unavailable",
+    "spatial_metrics_are_downstream_not_native_domains": true,
+    "composition_and_superresolution_are_separate_A_outputs": true,
+    "transductive_fit_is_not_frozen_inductive_evaluation": true,
+    "model_specific_test_selection_forbidden": true
+  },
+  "models": [
+    {
+      "model_id": "BCModel",
+      "native_tasks": [
+        "A",
+        "B",
+        "C"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding",
+          "microenvironment_metrics"
+        ],
+        "B": [
+          "post_distribution"
+        ],
+        "C": [
+          "patient_response"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "audited feature registry",
+        "baseline measurements",
+        "task-specific supervision for trained outputs"
+      ],
+      "execution_status": "existing_virtual_cli_not_yet_wired_to_task_protocol",
+      "evidence": [
+        "/home/yat/BC_model/src/bc_model/virtual_cli.py:77-120",
+        "/home/yat/BC_model/src/bc_model/virtual_training.py:770-830",
+        "/home/yat/BC_model/src/bc_model/remodeling_report.py"
+      ],
+      "limitations": [
+        "Research prototype, not clinical validation",
+        "Unsupervised or uncovered heads are unavailable, not valid predictions",
+        "A region slots are not independently validated pathology labels",
+        "Coordinate-dependent metrics require real coordinates; ROI expression-only is a separate pathway"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "spatial_coordinates"
+          ],
+          "embedding": [],
+          "microenvironment_metrics": [
+            "spatial_coordinates"
+          ]
+        },
+        "B": {
+          "post_distribution": []
+        },
+        "C": {
+          "patient_response": []
+        }
+      }
+    },
+    {
+      "model_id": "STAIG",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA measurements",
+        "real coordinates",
+        "compatible feature order and preprocessing"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md:133-143",
+        "/home/yat/BC_model/src/bc_model/staig_context.py"
+      ],
+      "limitations": [
+        "Joint fitting on test slices is transductive, not frozen unseen-patient inference",
+        "No native treatment-response head",
+        "Real-data end-to-end bridge has not been established by this registry"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "BCModel_STAIG",
+      "native_tasks": [],
+      "extension_tasks": [
+        "A",
+        "B",
+        "C"
+      ],
+      "native_outputs": {},
+      "extension_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding",
+          "microenvironment_metrics"
+        ],
+        "B": [
+          "post_distribution"
+        ],
+        "C": [
+          "patient_response"
+        ]
+      },
+      "required_inputs": [
+        "BCModel inputs",
+        "STAIG context with matching units/features",
+        "train-only fitted preprocessing and encoder"
+      ],
+      "execution_status": "optional_bridge_prototype_not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_model/src/bc_model/staig_virtual_bridge.py",
+        "/home/yat/BC_model/src/bc_model/staig_training.py",
+        "/home/yat/BC_model/src/bc_model/staig_experiment.py"
+      ],
+      "limitations": [
+        "Explicit extension, not native STAIG clinical output",
+        "Existing experiment validation entry is fail-closed",
+        "This registry does not change model weights or add a response head"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "microenvironment_metrics": [
+            "gene_expression",
+            "spatial_coordinates"
+          ]
+        },
+        "B": {
+          "post_distribution": [
+            "gene_expression",
+            "spatial_coordinates"
+          ]
+        },
+        "C": {
+          "patient_response": [
+            "gene_expression",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "GraphST",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding",
+          "cell_composition"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA measurements",
+        "spatial coordinates",
+        "single-cell reference for mapping task"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/graphst/GraphST-main/README.md:1-8"
+      ],
+      "limitations": [
+        "Mapping and spatial domains use different native procedures",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "cell_composition": [
+            "gene_expression",
+            "single_cell_reference",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "STAGATE",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding",
+          "expression_denoising"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA measurements",
+        "spatial neighbor graph"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/STAGATE-main/README.md:11-14"
+      ],
+      "limitations": [
+        "Clustering of learned embedding is not clinical prediction",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "expression_denoising": [
+            "gene_expression",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "SpaGCN",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA measurements",
+        "spatial coordinates",
+        "histology according to selected native mode"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/SpaGCN-master/README.md:3-22"
+      ],
+      "limitations": [
+        "Spatially variable genes are descriptive, not treatment effects",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "conST",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA measurements",
+        "spatial coordinates",
+        "morphology features according to mode"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/conST-main/README.md:7-15",
+        "/home/yat/BC_base/conST-main/README.md:36-38"
+      ],
+      "limitations": [
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "DeepST",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA measurements",
+        "spatial coordinates",
+        "histology according to native pipeline"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/DeepST-main/README.md:1-11"
+      ],
+      "limitations": [
+        "Batch integration involving test input is not frozen inductive evaluation",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "registered_histology",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "registered_histology",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "SiGra",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "embedding",
+          "expression_denoising"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA measurements",
+        "spatial graph",
+        "matched imaging features"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/SiGra-main/README.md:1-5"
+      ],
+      "limitations": [
+        "Enhanced expression is inferred, not measured followup",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "registered_histology",
+            "spatial_coordinates"
+          ],
+          "embedding": [
+            "gene_expression",
+            "registered_histology",
+            "spatial_coordinates"
+          ],
+          "expression_denoising": [
+            "gene_expression",
+            "registered_histology",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "BayesSpace",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "spatial_domains",
+          "expression_superresolution"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "RNA low-dimensional representation",
+        "supported spatial lattice"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/BayesSpace-devel/README.md:9-16"
+      ],
+      "limitations": [
+        "Subspot expression is imputed and requires its own evaluation",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "spatial_domains": [
+            "gene_expression",
+            "spatial_coordinates",
+            "supported_spatial_lattice"
+          ],
+          "expression_superresolution": [
+            "gene_expression",
+            "spatial_coordinates",
+            "supported_spatial_lattice"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "Tangram",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "cell_composition"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "single-cell reference",
+        "spatial RNA measurements",
+        "shared measured genes"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/Tangram-master/README.md:41-53"
+      ],
+      "limitations": [
+        "Also projects gene expression, but not registered as a spatial-domain predictor",
+        "Projected reference expression is not measured spatial or followup expression",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "cell_composition": [
+            "gene_expression",
+            "single_cell_reference"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "cell2location",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "cell_composition"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "cell-type reference signatures",
+        "spatial RNA counts"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/cell2location-master/README.md:21-26"
+      ],
+      "limitations": [
+        "Estimated cell abundance is not automatically a sum-to-one proportion",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "cell_composition": [
+            "cell_type_reference_signatures",
+            "gene_expression"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "SPOTlight",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "cell_composition"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "single-cell reference",
+        "mixed-cell expression measurements"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/SPOTlight-devel/README.md:5"
+      ],
+      "limitations": [
+        "Reference-based NMF deconvolution, not spatial-domain or clinical-response prediction",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "cell_composition": [
+            "gene_expression",
+            "single_cell_reference"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "RCTD",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "cell_composition"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "cell-type-labelled single-cell reference",
+        "spatial RNA counts"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/spacexr-master/README.md:18-38"
+      ],
+      "limitations": [
+        "C-SIDE is a separate covariate-conditioned differential-expression capability, not a B/C predictor",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "cell_composition": [
+            "gene_expression",
+            "single_cell_reference"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "istar",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "expression_superresolution"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "spatial RNA measurements",
+        "histology with matching spatial registration"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/istar-master/README.md:1-10"
+      ],
+      "limitations": [
+        "High-resolution expression is inferred, not independent measured cells",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "expression_superresolution": [
+            "gene_expression",
+            "registered_histology",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "Thor",
+      "native_tasks": [
+        "A"
+      ],
+      "extension_tasks": [],
+      "native_outputs": {
+        "A": [
+          "expression_superresolution"
+        ]
+      },
+      "extension_outputs": {},
+      "required_inputs": [
+        "histology",
+        "spatial RNA measurements",
+        "appropriate cell segmentation and registration"
+      ],
+      "execution_status": "not_integrated_in_task_cli",
+      "evidence": [
+        "/home/yat/BC_base/Thor-main/README.rst:1-9"
+      ],
+      "limitations": [
+        "Cell-level expression is inferred, not measured followup",
+        "No native B or C prediction"
+      ],
+      "required_inputs_by_output": {
+        "A": {
+          "expression_superresolution": [
+            "gene_expression",
+            "registered_histology",
+            "spatial_coordinates"
+          ]
+        }
+      }
+    }
+  ]
+}
