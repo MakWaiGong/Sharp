@@ -1,4 +1,6 @@
-# TNBC 统一评测｜开发基线、外部标杆与复算
+# TNBC 统一评测 v2｜开发基线、外部标杆与复算
+
+> 前版记录。最新 [v3 补测与矩阵](BENCHMARK_V3.md) 在同一批 Stanford 患者上增加了六个对照。下文的“本次”和数量均指 v2。
 
 2026-12-18 · `public_v1` · [科学任务](TASK_PROTOCOL.md) · [主比较设计](TNBC_BENCHMARK.md) · [证据与许可](TNBC_BENCHMARK_EVIDENCE.md) · [仅汇总的复核凭证](benchmark_data/public_v1.json)
 
@@ -50,7 +52,7 @@
 **仅看汇总，不需要患者数据。** Python 3.10+；CSV 仅依赖标准库；可加 `--xlsx` 同时生成工作簿（本次 XlsxWriter 3.2.9）。`evidence_scope` 区分技术对照、消融、外部参照和未测；`admitted_to_formal_task` 在这一版均为 False。非空 `comparison_key` 绑定子测与患者折表，只表示允许按相同患者做技术对照，不保证信息量相同；必须再查输入和监督预算。外部标杆无本地对比键，原表可能按重复运行或队列计量；没有患者配对信息时区间留空。[旧版独立汇总](benchmark_data/history_v1.json)只留档，现行导出不读取该文件。
 
 ```bash
-python -I -B tools/export_benchmark_matrix.py --out /path/to/new_release
+python -I -B tools/export_benchmark_matrix.py --release v2 --out /path/to/new_release
 ```
 
 **lqh 原地只读复算**：无需重拟合。核对 4 个报告摘要、运行锁、文件和折表绑定；用 scikit-learn 与 SciPy 从保存的预测复算，检查全部图边不跨视野且排除自身，抽检各视野三处真实及置换邻居距离；独立取面积交集并复算作者公开表。主分数、分折和配对统计的绝对容差为 10⁻¹⁰，浮点邻域 JSD 为 10⁻⁷。它验证已有记录与计算的一致性，不等于盲法复试，也不能为外部模型证明训练过程合规。
@@ -71,7 +73,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_TH
 
 运行目录在 `$W/public_v1/`；只把复核凭证的汇总留在代码库。CPython 3.12.16，NumPy 2.5.5、SciPy 1.18.0、h5py 3.16.0、scikit-learn 1.9.1；CatBoost 1.2.10 和 Plotly 6.3.0 置于 `$W/deps`，不改变共享环境。轮包指纹见 `$W/wheels/receipt.json`；BSD 聚合核仅置于隔离依赖目录并保留许可。授权范围不变且需重跑时，在**新**运行名下执行 `freeze --run 新名称`（名称仅 ASCII 字母数字和下划线），记录打印的摘要；使用同一执行器的 `stanford`、`tonic`、`gse`、`region_qc` 子命令，各传 `--run 新名称 --lock 冻结摘要`。每个动作仅能创建一次，失败留痕；新复核首次显式加 `--save` 并给出新的报告摘要。不得覆盖原锁；运行环境、方法或来源有变化时另建版本，不自动更新已发布成绩。
 
-**接入其他标量折外预测**：[接入程序](../tools/score_benchmark_oof.py)复用[严格患者计分器](../src/bc_model/paired_benchmark.py)，不读原始特征，不做训练，不自动入榜。按一个来源、目标、窗口、预算一份设计。先审查设计及已知受限来源，再读名单；医院、NeoTRIP 和未经放行的 TONIC 临床评分均拒绝。该检查不代替授权与来源审计。仅在合规环境使用，有识别风险的文件不可回传。字段与合成示例见[发布测试](../tests/test_benchmark_release.py)。
+**历史提交兼容性**：以下仅为旧标量协议。原脚本现在转发到[统一评测](OFFLINE_BENCHMARK.md)，不另算分；旧格式没有完整逐折训练回执，不能用作新实验的合规证据。医院、NeoTRIP 和未经放行的 TONIC 临床评分均拒绝。仅在合规环境使用，有识别风险的文件不可回传。字段与合成示例见[发布测试](../tests/test_benchmark_release.py)。
 
 1. 评价方持有 `roster` JSON 数组：每行 `patient,fold,target,reason`，ID 与折号为非空字符串；不可测者 `target=null` 且写原因，其余 `reason=null`。冻结文件字节摘要。设计 JSON 包含 `task`（科学任务全名）、`source,window,endpoint,unit,budget,roster_sha256,methods,reference`，方法列表预先固定。单独记录设计的 SHA-256，不向建模方发真值。
 2. 各方法交独立 JSON：`method,design_sha256,predictions`，预测数组每名合格者一行 `patient,fold,value,reason`，失败值为 null 且带原因。错折、漏行、重复、改预算或增减方法均拒绝。技术失败只计失败数，不在有利子集上重排；参照失败则不输出对比。输出仅汇总及摘要，不含患者键。

@@ -1,0 +1,741 @@
+{
+  "lock": "cc60bf4bc51f662133e6253557f58692f9d3fcb5242d805611323b424190cf87",
+  "design": {
+    "protocol": "stanford_primary_annotation_extension_1",
+    "prior": "8885aa341488e703916601faecf03ca96e520ea6a2c99e5c035887f24a4555e2",
+    "split": {
+      "assignment_sha256": "1ae3e2026303b385a0d3ebd746256bfed2f694db229295d9f9b4e1c6a62d0ae2",
+      "n": 142,
+      "outer_sizes": [
+        29,
+        29,
+        28,
+        28,
+        28
+      ]
+    },
+    "cfg": {
+      "version": "tnbc_public_development_1",
+      "scope": "public_technical_development_only",
+      "seed": 20261218,
+      "resamples": 5000,
+      "stanford": {
+        "unit": "patient",
+        "labels": "cell_cluster_broad",
+        "n_classes": 7,
+        "folds": 5,
+        "train_cells_per_patient": 512,
+        "test_cells": "all",
+        "neighbors_per_field": 8,
+        "excluded_markers": [
+          "ChyTr"
+        ],
+        "ablate_markers": [
+          "ECAD",
+          "CK17",
+          "CD45",
+          "CD3",
+          "CD4",
+          "CD8",
+          "CD20",
+          "CD56",
+          "CD14",
+          "CD68",
+          "CD163",
+          "CD11c",
+          "FAP",
+          "SMA",
+          "CD31"
+        ],
+        "linear_C": 0.1,
+        "cellcharter_kernel_sha256": "1395c7d984feb6a9849c7108b760eb409abc6610b7e9ce53f70f37c79a0a7bae"
+      },
+      "gse": {
+        "endpoint": "GSE246613_source_R_NR",
+        "development_only": "train_18_fixed_3fold",
+        "manifest": "aec1c26fd46cfccff6775cbfea5a4c5963f7a86969b0c056043466bc6816bd17",
+        "development_split_index": "1025f0c76916b2439b23fb83fd4c4800cb59aa88a1efbb85f63d0baa56b5a16c",
+        "frozen_development_labels": "dbfc2fba3743dc2aac2f2392135b3c8672dad67b547541e68663bd1564154b2c",
+        "logistic_C": 0.1,
+        "pool": "equal_cell_per_patient"
+      },
+      "tonic": {
+        "scope": "descriptive_region_qc_and_locked_38_channel_controls_only",
+        "archive_sha256": "c04d003f80e82e3daf8892fbb5b7018ad494574aa959c3e631014557a0605d8e",
+        "index_sha256": "325fd6f2328ea86747d3468643910d64ac83bf76a61bd1d2c9542edb360693ed",
+        "old_oof_sha256": "6cae1e75e416dda5ce7fed0c6da85e6eda1e90c70a425489257eb669f5574e96",
+        "area_rule": "finite_positive_for_inventory_only",
+        "eligible_for_main": false
+      },
+      "catboost": {
+        "depth": 3,
+        "iterations": 100,
+        "learning_rate": 0.03,
+        "thread_count": 1
+      },
+      "tracks": {
+        "stanford_annotation": {
+          "task": "spatial_ecology",
+          "metric": "patient_macro_f1",
+          "reference": "markers_linear",
+          "methods": [
+            "markers_linear",
+            "field_frequency",
+            "permuted_frequency",
+            "quiche_frequency",
+            "marker_dictionary",
+            "permuted_dictionary",
+            "cellcharter_dictionary"
+          ]
+        }
+      }
+    },
+    "gmm": {
+      "n_components": 12,
+      "covariance_type": "diag",
+      "reg_covar": 0.0001,
+      "n_init": 1,
+      "max_iter": 300,
+      "tol": 0.001
+    },
+    "runtime": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.0",
+      "h5py": "3.16.0",
+      "scikit-learn": "1.9.1",
+      "pandas": "3.1.1",
+      "anndata": "0.12.6",
+      "python": "3.12.16 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 20:21:38) [GCC 14.3.0]"
+    },
+    "source": "5f97f764b42a384f34c96d7356bb58684582becb9f1c0b420aff8bb3331fcb54",
+    "license": "a754a027fa279f372300b25504b03412516b20bdf89dea05fd8ca031f3449f65",
+    "kernel": "5d98f72e81623ca53811ffc0bec0328fe2e43e343345420bd8ef060e89c9f165",
+    "runner": "a481536e9629d2585e40931b4945272713a171306149272f0067bf78d6b95cbd"
+  },
+  "report": "8bbd9091cc44bd4b722ecbd1a1d6602f100eb9df86ee0b6f101881c11a3c8632",
+  "files": {
+    "fit_trace.json": "5bd70f31c957eab81012d0ea594380461a206241c7e168590566264317daa982",
+    "oof.npz": "9bcebb5750a9093b47aa8b7c6f9a81658c9df9c95d99b82de12d683241557969"
+  },
+  "verifier": "bbb0c46d28ed25b415deeb628ad5c95bd3ffc191caabfcc0ff8f363ec30e360d",
+  "rows": [
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "field_frequency",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.6801919694537722,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.6882812399737646,
+        0.675004150027288,
+        0.6785623821712206,
+        0.6810800410495336,
+        0.6779284107937145
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7159513104069062,
+        "cells": 1073456,
+        "confusion": [
+          [
+            47708,
+            176,
+            1,
+            1635,
+            13,
+            1144,
+            963
+          ],
+          [
+            320,
+            509076,
+            2663,
+            2769,
+            61,
+            9273,
+            896
+          ],
+          [
+            13,
+            633,
+            912,
+            286,
+            0,
+            532,
+            15
+          ],
+          [
+            1947,
+            6828,
+            100,
+            101849,
+            17,
+            17238,
+            6017
+          ],
+          [
+            51,
+            75,
+            1,
+            203,
+            188,
+            152,
+            89
+          ],
+          [
+            901,
+            14141,
+            392,
+            10403,
+            10,
+            258572,
+            2460
+          ],
+          [
+            1322,
+            1766,
+            10,
+            7787,
+            21,
+            4488,
+            57339
+          ]
+        ]
+      },
+      "improvement": -0.006385578695052602,
+      "median": -0.0032952093984423003,
+      "interval": [
+        -0.012328045294525093,
+        -0.00031139944669964376
+      ],
+      "wins": 46,
+      "ties": 0,
+      "losses": 96
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "permuted_frequency",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.6809518580775404,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.6892122906214456,
+        0.6803268214443273,
+        0.6692216237983547,
+        0.684423915604766,
+        0.6813019462077124
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7399106583068845,
+        "cells": 1073456,
+        "confusion": [
+          [
+            47445,
+            189,
+            1,
+            1755,
+            5,
+            1223,
+            1022
+          ],
+          [
+            249,
+            511570,
+            114,
+            2797,
+            59,
+            9365,
+            904
+          ],
+          [
+            12,
+            696,
+            795,
+            329,
+            0,
+            546,
+            13
+          ],
+          [
+            1802,
+            6833,
+            36,
+            101991,
+            9,
+            17378,
+            5947
+          ],
+          [
+            56,
+            76,
+            1,
+            204,
+            168,
+            161,
+            93
+          ],
+          [
+            862,
+            14365,
+            56,
+            10328,
+            4,
+            258884,
+            2380
+          ],
+          [
+            1212,
+            1756,
+            4,
+            7863,
+            13,
+            4557,
+            57328
+          ]
+        ]
+      },
+      "improvement": -0.005625690071284346,
+      "median": -0.0014331463124147015,
+      "interval": [
+        -0.010342536534156668,
+        -0.0011962961274326958
+      ],
+      "wins": 52,
+      "ties": 0,
+      "losses": 90
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "quiche_frequency",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.6891776827470761,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.6963541341419426,
+        0.6817973856558105,
+        0.6826994432815853,
+        0.6913795099290544,
+        0.6936652209304306
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.749390496402496,
+        "cells": 1073456,
+        "confusion": [
+          [
+            47477,
+            195,
+            1,
+            1723,
+            7,
+            1230,
+            1007
+          ],
+          [
+            237,
+            511730,
+            124,
+            2735,
+            63,
+            9349,
+            820
+          ],
+          [
+            12,
+            654,
+            849,
+            303,
+            0,
+            558,
+            15
+          ],
+          [
+            1807,
+            6729,
+            41,
+            102110,
+            12,
+            17353,
+            5944
+          ],
+          [
+            54,
+            68,
+            1,
+            194,
+            197,
+            159,
+            86
+          ],
+          [
+            871,
+            14147,
+            57,
+            10345,
+            8,
+            259044,
+            2407
+          ],
+          [
+            1191,
+            1878,
+            4,
+            7781,
+            16,
+            4419,
+            57444
+          ]
+        ]
+      },
+      "improvement": 0.002600134598251336,
+      "median": -0.0002895494699998724,
+      "interval": [
+        -0.0031712236455066637,
+        0.00815061082092548
+      ],
+      "wins": 68,
+      "ties": 0,
+      "losses": 74
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "marker_dictionary",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.7159415852355476,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.7262907570272936,
+        0.7063333894689457,
+        0.7068071596463882,
+        0.7170231646049147,
+        0.7232269920007267
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7750094971564251,
+        "cells": 1073456,
+        "confusion": [
+          [
+            47622,
+            104,
+            4,
+            1644,
+            16,
+            1174,
+            1076
+          ],
+          [
+            333,
+            509188,
+            168,
+            3439,
+            44,
+            10635,
+            1251
+          ],
+          [
+            3,
+            638,
+            1016,
+            192,
+            0,
+            528,
+            14
+          ],
+          [
+            1669,
+            5754,
+            49,
+            103840,
+            23,
+            16071,
+            6590
+          ],
+          [
+            39,
+            58,
+            0,
+            163,
+            279,
+            137,
+            83
+          ],
+          [
+            806,
+            13064,
+            91,
+            11008,
+            14,
+            259109,
+            2787
+          ],
+          [
+            1096,
+            1360,
+            3,
+            7325,
+            30,
+            3878,
+            59041
+          ]
+        ]
+      },
+      "improvement": 0.029364037086722843,
+      "median": 0.0276469133283771,
+      "interval": [
+        0.018310884393989642,
+        0.03936431551025579
+      ],
+      "wins": 116,
+      "ties": 0,
+      "losses": 26
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "permuted_dictionary",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.7050499703866029,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.7141314889926152,
+        0.6971740274635734,
+        0.7032530777517214,
+        0.7037401631414345,
+        0.7069080383092775
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7579307304850935,
+        "cells": 1073456,
+        "confusion": [
+          [
+            47600,
+            159,
+            2,
+            1703,
+            8,
+            1099,
+            1069
+          ],
+          [
+            301,
+            510485,
+            134,
+            3282,
+            53,
+            9750,
+            1053
+          ],
+          [
+            4,
+            680,
+            884,
+            262,
+            0,
+            547,
+            14
+          ],
+          [
+            1639,
+            6343,
+            45,
+            103518,
+            13,
+            16255,
+            6183
+          ],
+          [
+            46,
+            75,
+            1,
+            173,
+            221,
+            158,
+            85
+          ],
+          [
+            885,
+            13857,
+            75,
+            10766,
+            8,
+            258714,
+            2574
+          ],
+          [
+            1116,
+            1500,
+            2,
+            7690,
+            21,
+            4007,
+            58397
+          ]
+        ]
+      },
+      "improvement": 0.01847242223777804,
+      "median": 0.011141287442331449,
+      "interval": [
+        0.01090424098150147,
+        0.02594639456602092
+      ],
+      "wins": 108,
+      "ties": 0,
+      "losses": 34
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "cellcharter_dictionary",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.701964136319898,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.706939050734502,
+        0.6912236446083443,
+        0.7052125948709325,
+        0.6978496184032,
+        0.7088016864574022
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7576262493950174,
+        "cells": 1073456,
+        "confusion": [
+          [
+            47460,
+            177,
+            3,
+            1715,
+            11,
+            1187,
+            1087
+          ],
+          [
+            292,
+            510318,
+            121,
+            3074,
+            55,
+            10180,
+            1018
+          ],
+          [
+            5,
+            666,
+            903,
+            242,
+            0,
+            561,
+            14
+          ],
+          [
+            1719,
+            6340,
+            39,
+            102937,
+            13,
+            16733,
+            6215
+          ],
+          [
+            48,
+            70,
+            0,
+            189,
+            217,
+            147,
+            88
+          ],
+          [
+            836,
+            13818,
+            67,
+            10474,
+            10,
+            259161,
+            2513
+          ],
+          [
+            1134,
+            1594,
+            5,
+            7614,
+            21,
+            4141,
+            58224
+          ]
+        ]
+      },
+      "improvement": 0.01538658817107318,
+      "median": 0.006714136556498662,
+      "interval": [
+        0.0074468727668833175,
+        0.023360354184704567
+      ],
+      "wins": 103,
+      "ties": 0,
+      "losses": 39
+    }
+  ],
+  "paired": [
+    {
+      "method": "quiche_frequency",
+      "reference": "field_frequency",
+      "improvement": 0.00898571329330394,
+      "median": 0.004730645919461984,
+      "interval": [
+        0.003135028117794928,
+        0.014677492646443557
+      ],
+      "wins": 91,
+      "ties": 0,
+      "losses": 51
+    },
+    {
+      "method": "quiche_frequency",
+      "reference": "permuted_frequency",
+      "improvement": 0.008225824669535682,
+      "median": 0.0025772398431279098,
+      "interval": [
+        0.0039625429284323955,
+        0.012877558751371376
+      ],
+      "wins": 94,
+      "ties": 0,
+      "losses": 48
+    },
+    {
+      "method": "cellcharter_dictionary",
+      "reference": "marker_dictionary",
+      "improvement": -0.013977448915649655,
+      "median": -0.009581983608243971,
+      "interval": [
+        -0.022199353529477748,
+        -0.004552330389517815
+      ],
+      "wins": 36,
+      "ties": 0,
+      "losses": 106
+    },
+    {
+      "method": "cellcharter_dictionary",
+      "reference": "permuted_dictionary",
+      "improvement": -0.0030858340667048595,
+      "median": -0.0015764236468346904,
+      "interval": [
+        -0.010162369892336532,
+        0.004148036263838432
+      ],
+      "wins": 60,
+      "ties": 0,
+      "losses": 82
+    }
+  ]
+}

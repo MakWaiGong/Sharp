@@ -64,7 +64,7 @@ def test_external_lock_and_budget(tools, tmp_path):
 
 def test_csv_release_has_no_cross_protocol_promotion(tools, tmp_path):
     _, matrix = tools
-    doc, rows = matrix.collect()
+    doc, rows = matrix.collect('v2')
     assert len(doc['rows']) == 19 and len(rows) == 62
     assert not any(r['admitted_to_formal_task'] or r['protocol']=='legacy_aggregate' for r in rows)
     assert sum(r['protocol']=='not_evaluated' for r in rows)==22
@@ -88,6 +88,46 @@ def test_csv_release_has_no_cross_protocol_promotion(tools, tmp_path):
                 assert sum(int(r[k]) for k in ('wins','ties','losses')) == int(r['n_patients'])
     with pytest.raises(FileExistsError): matrix.export_csv(path,rows)
     with pytest.raises(ValueError): matrix.pinned(path,'0'*64)
+
+
+def test_v3_protocols_sources_and_completeness(tools, tmp_path):
+    from collections import Counter
+    _, matrix = tools
+    doc, rows = matrix.collect()
+    assert len(rows) == 215 and len(doc['rows']) == 25
+    assert Counter(r['evidence_type'] for r in rows) == dict(
+        development=25,paper=30,author_table=27,reaggregated=111,gap=22)
+    assert all(not r['admitted_to_formal_task'] for r in rows)
+    assert all((r['score'] is None) == (r['protocol_key'] is None) == (r['evidence_type']=='gap') for r in rows)
+    assert all(not r['comparison_key'] for r in rows if r['evidence_type'] != 'development')
+    assert sum(r['group']==matrix.MAIN_GROUP and r['score'] is None for r in rows)==11
+    local = {r['method_id']:r for r in rows if r['evidence_type']=='development'}
+    old = [r for r in matrix.collect('v2')[1] if r['protocol'] in matrix.TRACKS]
+    assert all(local[r['method_id']]['score']==r['score'] for r in old)
+    assert local['marker_dictionary']['protocol_key'] == local['markers_linear']['protocol_key']
+    assert local['cellcharter_dictionary']['protocol_key'] != local['marker_dictionary']['protocol_key']
+    assert local['quiche_frequency']['comparison_key'] == local['markers_linear']['comparison_key']
+    assert all(r['wins']+r['ties']+r['losses']==142 for r in doc['extension']['paired'])
+    assert len({r['protocol_key'] for r in rows if r['method']=='IMIREG'}) == 6
+    assert len({r['protocol_key'] for r in rows if r['method']=='NicheFlow'}) == 36
+    assert next(r for r in rows if r['method']=='VirTues 四簇联合')['score'] == .823
+    path = tmp_path/'v3.csv'
+    matrix.export_csv(path,rows)
+    with path.open(encoding='utf-8-sig') as f:
+        assert len(list(csv.DictReader(f))) == len(rows)
+
+
+@pytest.mark.parametrize('query,change',[
+    ('gap', {'score':0.}), ('paper',{'comparison_key':'invalid'}),
+    ('reaggregated',{'score':float('nan')}), ('development',{'n_patients':1}),
+    ('development',{'comparison_key':None}), ('development',{'metric':'AUROC ↑'}),
+])
+def test_v3_rejects_evidence_drift(tools,query,change):
+    _, matrix = tools
+    doc,rows = matrix.collect('v3')
+    next(r for r in rows if r['evidence_type']==query).update(change)
+    with pytest.raises(ValueError):
+        matrix.annotate_v3(rows,doc)
 
 
 @pytest.mark.parametrize('source', ['hospital_development_v1','NeoTRIP','TONIC_MIBI_ZENODO_17065908'])

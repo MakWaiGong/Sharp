@@ -2,15 +2,16 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import sys
 
 if __package__:
+    from . import benchmark_receipts as receipts
     from . import task_protocol as protocol
     from .task_json import read_json
 else:
+    import benchmark_receipts as receipts
     import task_protocol as protocol
     from task_json import read_json
 
@@ -18,11 +19,7 @@ else:
 def status(root):
     """Read-only aggregate status, separate from clinical design validation."""
     design = protocol.validate_manifest(read_json(root/'configs/task_protocol_draft_v2.json'))
-    source = root/'docs/benchmark_data/public_v1.json'
-    sha = hashlib.sha256(source.read_bytes()).hexdigest()
-    if sha != '8885aa341488e703916601faecf03ca96e520ea6a2c99e5c035887f24a4555e2':
-        raise ValueError('unrecognized development receipt; issue a new release')
-    doc = read_json(source)
+    doc = receipts.development(root)
     area = doc['area_screen']
     result = []
     for t in design['tasks']:
@@ -31,7 +28,8 @@ def status(root):
                        'technical_rows': len(evidence), 'formal_score': None,
                        'remaining': design['pending'][t['task']]})
     return {'tasks': result, 'training_authorized': False, 'executes_model': False,
-            'clinical_design': design['status'], 'technical_evidence_sha256': sha,
+            'clinical_design': design['status'], 'technical_evidence_sha256': receipts.PRIOR,
+            'extension_sha256': receipts.EXTENSION, 'matrix_version': 'v3',
             'area_screen_only': {k: area[k] for k in ('candidate_n','common_positive_area_n','both_core_repeated_n')},
             'clinical_eligibility': None, 'historical_results_admitted': False}
 

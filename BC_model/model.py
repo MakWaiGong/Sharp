@@ -11,7 +11,8 @@ _SOURCE = str(Path(__file__).resolve().parent / 'src')
 if _SOURCE not in sys.path:
     sys.path.insert(0, _SOURCE)
 
-from bc_model import BCModel, FeatureRegistry, ModelConfig, ObservationBlock  # noqa: E402
+if __name__ != '__main__':
+    from bc_model import BCModel, FeatureRegistry, ModelConfig, ObservationBlock
 from bc_model.cli import main  # noqa: E402
 
 __all__ = ['BCModel', 'FeatureRegistry', 'ModelConfig', 'ObservationBlock']

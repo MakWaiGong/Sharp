@@ -1,0 +1,158 @@
+[
+  {
+    "task": "微环境空间生态状态表征",
+    "group": "Meyer｜队列内线性探针",
+    "scope": "乳腺 IMC（全队列 215 人）；患者 8:2 固定划分，测试集有明确标注的细胞，原生十类",
+    "metric": "宏 F1 ↑",
+    "evidence": "spora 预印本表 1",
+    "source": "https://arxiv.org/html/2610.24002",
+    "note": "同队列标签训练逻辑回归；非患者等权。原表区间为单法自助法区间，非配对差值。",
+    "records": [
+      {"method": "VirTues sp32", "score": 0.718, "note": "表 A3：预训练含 Meyer；原文 95% CI 0.714–0.722。"},
+      {"method": "KRONOS", "score": 0.480, "note": "表 A3：未列为预训练暴露；原文 95% CI 0.476–0.484。"}
+    ]
+  },
+  {
+    "task": "微环境空间生态状态表征",
+    "group": "Meyer｜跨队列七类注释",
+    "scope": "乳腺 IMC（全队列 215 人）；训练禁用目标标签，按患者 8:2 划分，仅测目标测试集明确标注细胞",
+    "metric": "宏 F1 ↑",
+    "evidence": "spora 预印本表 A5",
+    "source": "https://arxiv.org/html/2610.24002",
+    "note": "七类为跨队列统一标签；监督来源不同。原表区间为单法自助法区间，非配对差值。",
+    "records": [
+      {"method": "VirTues sp32", "score": 0.605, "note": "其余七队列训练分割头，预训练含目标；原文 95% CI 0.602–0.608。"},
+      {"method": "astir", "score": 0.596, "note": "专家标记集，无标签训练；原文 95% CI 0.594–0.599。"},
+      {"method": "MAPS", "score": 0.693, "note": "从 Cords（2023）迁移；原文 95% CI 0.691–0.696。"}
+    ]
+  },
+  {
+    "task": "微环境空间生态状态表征",
+    "group": "Danenberg｜跨队列七类注释",
+    "scope": "乳腺 IMC（全队列 718 人）；训练禁用目标标签，按患者 8:2 划分，仅测目标测试集明确标注细胞",
+    "metric": "宏 F1 ↑",
+    "evidence": "spora 预印本表 A5",
+    "source": "https://arxiv.org/html/2610.24002",
+    "note": "七类为跨队列统一标签；监督来源不同。原表区间为单法自助法区间，非配对差值。",
+    "records": [
+      {"method": "VirTues sp32", "score": 0.553, "note": "其余七队列训练分割头，预训练含目标；原文 95% CI 0.551–0.556。"},
+      {"method": "astir", "score": 0.407, "note": "专家标记集，无标签训练；原文 95% CI 0.404–0.410。"},
+      {"method": "MAPS", "score": 0.390, "note": "从 Meyer（2025）迁移；原文 95% CI 0.387–0.392。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "GSE246613｜应答样轨迹·基线",
+    "scope": "基线单细胞 RNA；CODEX 早期或晚期应答样对非应答样；该时点全可评样本，队列内 ROC",
+    "metric": "AUROC ↑",
+    "evidence": "IMIREG 原文图 6a",
+    "source": "https://doi.org/10.1038/s41698-026-01453-7",
+    "note": "按纵向空间聚类区分 R1/R2 与 NR，不是 pCR 或治疗后核心区密度；分母随时点和终点变化。",
+    "records": [
+      {"method": "IMIREG", "score": 0.90, "note": "仅用治疗前评分；未报告该图的独立留出划分。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "GSE246613｜应答样轨迹·首周期后",
+    "scope": "帕博利珠单抗首周期后、放疗前单细胞 RNA；CODEX R1/R2 对 NR；当期全可评样本，队列内 ROC",
+    "metric": "AUROC ↑",
+    "evidence": "IMIREG 原文图 6a",
+    "source": "https://doi.org/10.1038/s41698-026-01453-7",
+    "note": "纵向空间聚类的应答样轨迹分类，不是 pCR 或治疗后核心区密度；分母随时点和终点变化。",
+    "records": [
+      {"method": "IMIREG", "score": 0.84, "note": "使用真实治疗中活检；未报告该图的独立留出划分。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "GSE246613｜应答样轨迹·联合放疗后",
+    "scope": "帕博利珠单抗联合放疗后、化疗前单细胞 RNA；CODEX R1/R2 对 NR；当期全可评样本，队列内 ROC",
+    "metric": "AUROC ↑",
+    "evidence": "IMIREG 原文图 6a",
+    "source": "https://doi.org/10.1038/s41698-026-01453-7",
+    "note": "纵向空间聚类的应答样轨迹分类，不是 pCR 或治疗后核心区密度；分母随时点和终点变化。",
+    "records": [
+      {"method": "IMIREG", "score": 0.84, "note": "使用真实联合治疗后活检；未报告该图的独立留出划分。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "GSE246613｜手术 pCR·基线",
+    "scope": "基线单细胞 RNA；手术 pCR 对非 pCR；该时点全可评样本，队列内 ROC",
+    "metric": "AUROC ↑",
+    "evidence": "IMIREG 原文图 6a",
+    "source": "https://doi.org/10.1038/s41698-026-01453-7",
+    "note": "pCR 指乳房和淋巴结均无浸润性病变，不同于含 RCB1 的 R；分母随时点和终点变化。",
+    "records": [
+      {"method": "IMIREG", "score": 0.67, "note": "仅用治疗前评分；未报告该图的独立留出划分。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "GSE246613｜手术 pCR·首周期后",
+    "scope": "帕博利珠单抗首周期后、放疗前单细胞 RNA；手术 pCR 对非 pCR；该时点全可评样本，队列内 ROC",
+    "metric": "AUROC ↑",
+    "evidence": "IMIREG 原文图 6a",
+    "source": "https://doi.org/10.1038/s41698-026-01453-7",
+    "note": "pCR 指乳房和淋巴结均无浸润性病变，不同于含 RCB1 的 R；分母随时点和终点变化。",
+    "records": [
+      {"method": "IMIREG", "score": 0.78, "note": "使用真实治疗中活检；未报告该图的独立留出划分。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "GSE246613｜手术 pCR·联合放疗后",
+    "scope": "帕博利珠单抗联合放疗后、化疗前单细胞 RNA；手术 pCR 对非 pCR；该时点全可评样本，队列内 ROC",
+    "metric": "AUROC ↑",
+    "evidence": "IMIREG 原文图 6a",
+    "source": "https://doi.org/10.1038/s41698-026-01453-7",
+    "note": "pCR 指乳房和淋巴结均无浸润性病变，不同于含 RCB1 的 R；分母随时点和终点变化。",
+    "records": [
+      {"method": "IMIREG", "score": 0.77, "note": "使用真实联合治疗后活检；未报告该图的独立留出划分。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "TONIC｜抗 PD-1 临床获益",
+    "scope": "治疗前活检；CR、PR 或 SD＞24 周对 PD；转移性 TNBC 队列 D 共 53 人，队列内 ROC",
+    "metric": "AUROC ↑",
+    "evidence": "Hammerl 原文图 2f",
+    "source": "https://doi.org/10.1038/s41467-021-25962-0",
+    "note": "图 2f 未逐项列有效人数；各项输入不同。原文 CI 针对单项 AUC，非配对差值。",
+    "records": [
+      {"method": "免疫排斥型基因集", "score": 0.72, "note": "平均表达，高分与无应答相关；原文 CI 0.52–0.89。"},
+      {"method": "炎症型基因集", "score": 0.73, "note": "平均表达，高分与应答相关；原文 CI 0.54–0.94。"},
+      {"method": "免疫排斥型＋炎症型基因集", "score": 0.75, "note": "两组基因表达联合；原文 CI 0.55–0.95。"},
+      {"method": "免疫细胞 PD-L1 阳性率", "score": 0.66, "note": "22C3 染色；原文 CI 0.51–0.82。"},
+      {"method": "间质肿瘤浸润淋巴细胞比例（sTIL）", "score": 0.67, "note": "病理评估；原文 CI 0.48–0.82。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "NeoTRIP｜VirTues 单簇",
+    "scope": "化疗＋免疫臂依方案 111 人；基线 IMC 预测 pCR；患者分层四折交叉验证，重复 10 次",
+    "metric": "平均 AUROC ↑",
+    "evidence": "VirTues 正刊图 5e 及正文",
+    "source": "https://europepmc.org/article/PMC/PMC13581600",
+    "note": "预训练含 NeoTRIP，逐折暴露未核；同队列按 AUROC 选簇，未见嵌套选择，成绩可能偏乐观。",
+    "records": [
+      {"method": "VirTues RS1", "score": 0.783, "note": "应答簇 1 频率分级，单变量逻辑回归。"},
+      {"method": "VirTues RS2", "score": 0.707, "note": "应答簇 2 频率分级，单变量逻辑回归。"},
+      {"method": "VirTues NRS1", "score": 0.599, "note": "非应答簇 1 频率分级，单变量逻辑回归。"},
+      {"method": "VirTues NRS2", "score": 0.577, "note": "非应答簇 2 频率分级，单变量逻辑回归。"}
+    ]
+  },
+  {
+    "task": "重塑辅助的临床响应预测",
+    "group": "NeoTRIP｜VirTues 四簇联合",
+    "scope": "化疗＋免疫臂依方案 111 人；基线 IMC 预测 pCR；患者分层 75/25 随机留出 100 次",
+    "metric": "平均 AUROC ↑",
+    "evidence": "VirTues 正刊图 5e 及正文",
+    "source": "https://europepmc.org/article/PMC/PMC13581600",
+    "note": "预训练含 NeoTRIP，逐折暴露未核；同队列先选簇再评估，未见嵌套选择，成绩可能偏乐观。",
+    "records": [
+      {"method": "VirTues 四簇联合", "score": 0.823, "note": "两应答簇与两非应答簇频率分级，多变量逻辑回归；非单簇四折协议。"}
+    ]
+  }
+]

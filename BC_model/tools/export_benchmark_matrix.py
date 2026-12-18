@@ -6,14 +6,22 @@ files are required. The release is deliberately pinned, not a mutable leaderboar
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
+import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT/'src/bc_model'))
+from benchmark_receipts import PRIOR as RECEIPT, EXTENSION, development, digest, pinned
+
 DATA = PROJECT/'docs/benchmark_data'
-RECEIPT = '8885aa341488e703916601faecf03ca96e520ea6a2c99e5c035887f24a4555e2'
+PAPERS = '78317c6549d33f35651480a128903525e185f25eea9a9fc400dfc93e92be45c6'
+TABLES = 'f3fdb308e3e49886259e05dbe54a9a483764c5055c9e828d26cdbaa4b625bac6'
+TABLE_READER = '10bd36ed6b7dd3fd75b8ebf1c923c84493e8b42825a7609f2c2ec503924a18ca'
 PLAN = '41e6bb3d4a800aaf77063685dd7e0f42d580c92d867457687657ee51d0e9e39a'
 CONFIG = '009b758a4b0c8e3c36a3886d4db397f634d19e03af361a3909b088f5c9ef9014'
 ECO = '微环境空间生态状态表征'
@@ -46,6 +54,12 @@ METHODS = {
     'rna_logistic': ('细胞等权逻辑回归', '基线 54 个基因，先按患者对细胞等权平均。'),
     'rna_catboost': ('细胞等权 CatBoost', '同一患者均值向量；不选阈值。'),
     'bag_equal_logistic': ('输入包等权逻辑回归', '各包内取细胞均值，再在患者内对输入包等权。'),
+    'field_frequency': ('标记＋视野类型频率', '交叉预测七类，排除中心后统计视野内其余细胞。'),
+    'permuted_frequency': ('标记＋置换类型频率', '置换坐标后，QUICHE 组成核汇总 8 邻居预测类型。'),
+    'quiche_frequency': ('标记＋QUICHE 组成', '真实 8 邻居交叉预测类型频率；非差异丰度全流程。'),
+    'marker_dictionary': ('标记＋无图词典', '35 个自身标记＋训练折 12 分量高斯混合后验，无坐标。'),
+    'permuted_dictionary': ('标记＋置换邻域词典', '同维置换图一、二跳聚合及自身标记拟合词典。'),
+    'cellcharter_dictionary': ('标记＋真实邻域词典', 'CellCharter 一、二跳均值与自身标记拟合词典；非原版聚类。'),
 }
 OLD = {'no_change', 'train_mean_delta', 'ridge_delta'}
 COLUMNS = ['task','group','method','metric','score','evidence','scope','protocol','method_id','reference',
@@ -54,14 +68,20 @@ COLUMNS = ['task','group','method','metric','score','evidence','scope','protocol
            'source','sha256','note','evidence_scope','admitted_to_formal_task','comparison_key']
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def pinned(path, expected):
-    if digest(path) != expected:
-        raise ValueError('Changed release file: '+path.name)
-    return json.loads(path.read_bytes())
+EXTRA_COLUMNS = ['evidence_type','protocol_key','input_budget']
+TYPE_LABELS = {'development':'开发实测或折外复核','paper':'原文或摘要','author_table':'作者单表',
+               'reaggregated':'作者表复算','gap':'缺失 / 未准入'}
+INPUTS = {
+    '自身 35 标记': ['markers_linear','markers_catboost','marker_dictionary'],
+    '自身 20 标记': ['marker_ablation_linear'],
+    '整视野标记，无坐标': ['field_mean_linear','field_frequency','field_pool'],
+    '整视野标记，真实坐标': ['cellcharter_hops_linear','quiche_frequency','cellcharter_dictionary','actual_neighbors'],
+    '整视野标记，置换坐标': ['shuffled_hops_linear','permuted_frequency','permuted_dictionary','shuffled_neighbors'],
+    '仅外训折汇总': ['train_mean_followup','train_median_followup','train_prevalence'],
+    '历史基线 38 通道': ['no_change','train_mean_delta','train_median_delta','ridge_delta'],
+    '基线细胞聚合': ['rna_logistic','rna_catboost'], '基线分包聚合': ['bag_equal_logistic'],
+}
+BY_METHOD = {mid:budget for budget,methods in INPUTS.items() for mid in methods}
 
 
 def public_rows(doc):
@@ -122,8 +142,78 @@ def gaps():
         yield gap(*args)
 
 
-def collect():
-    doc = pinned(DATA/'public_v1.json', RECEIPT)
+def expanded_public(doc, assets):
+    tables = pinned(DATA/'author_tables_v3.json',TABLES)
+    if digest(PROJECT/'tools/benchmark_tables_v3.py') != TABLE_READER:
+        raise ValueError('Changed public table reader')
+    if assets is not None:
+        sys.path.insert(0,str(PROJECT/'tools'))
+        from benchmark_tables_v3 import collect_tables
+        if collect_tables(assets,doc) != tables:
+            raise ValueError('public table replay mismatch')
+    for row in public_rows(doc):
+        if row['evidence'] not in ('作者结果表','作者表复算'):
+            if row['group'] == 'spora｜线性探针':
+                row.update(evidence='spora 预印本表 1',scope='Danenberg 乳腺队列 · 患者 8:2 · 队列内八类')
+            yield row
+    for entry in pinned(DATA/'literature_v3.json',PAPERS):
+        records = entry.pop('records')
+        for r in records:
+            yield dict(entry,method=r['method'],score=r['score'],note=entry['note']+r['note'],
+                       protocol='published_native',sha256=PAPERS)
+    yield from tables
+
+
+def annotate_v3(rows, doc):
+    seen = set()
+    for r in rows:
+        track = r['protocol']
+        if r['admitted_to_formal_task'] is not False or (r['score'] is None) != (track == 'not_evaluated'):
+            raise ValueError('invalid evidence gate')
+        if r['score'] is not None and not math.isfinite(r['score']):
+            raise ValueError('nonfinite score')
+        if track in TRACKS:
+            kind = 'development'
+            if (r['group'],r['metric']) != TRACKS[track][:2] or r['score'] is None:
+                raise ValueError('inconsistent development protocol')
+            r['input_budget'] = BY_METHOD[r['method_id']]
+            split = doc['splits'][TRACKS[track][2]]
+            expected = None if r['method_id'] == 'marker_ablation_linear' else track+':'+split['assignment_sha256']
+            if r['comparison_key'] != expected:
+                raise ValueError('incorrect comparison key')
+            parts = [r['task'],track,split['assignment_sha256'],r['metric'],r['input_budget']]
+            sizes, values = split['outer_sizes'],json.loads(r['fold_scores'])
+            if (r['n_failed'] or r['n_patients'] != sum(sizes) or len(sizes) != len(values)
+                    or not math.isclose(sum(a*b for a,b in zip(values,sizes))/sum(sizes),r['score'],rel_tol=0,abs_tol=1e-10)
+                    or (r['improvement'] is not None and sum(r[k] for k in ('wins','ties','losses')) != sum(sizes))):
+                raise ValueError('incomplete patient denominator')
+        else:
+            if r['comparison_key'] is not None or r.get('improvement') is not None:
+                raise ValueError('unpaired evidence cannot enter local comparisons')
+            if track == 'published_native':
+                kind = {'作者结果表':'author_table','作者表复算':'reaggregated'}.get(r['evidence'],'paper')
+                parts = [r['task'],r['source'],r['group'],r['scope'],r['metric']]
+            elif track == 'not_evaluated':
+                kind, parts = 'gap', None
+            else:
+                raise ValueError('unregistered track')
+        r['evidence_type'] = kind
+        r['protocol_key'] = hashlib.sha256(json.dumps(parts,ensure_ascii=False).encode()).hexdigest() if parts else None
+        key = (r['task'],r['group'],r['method'],r['scope'],r['metric'])
+        if key in seen:
+            raise ValueError('duplicate matrix entry')
+        seen.add(key)
+    if Counter(r['evidence_type'] for r in rows) != dict(development=25,paper=30,author_table=27,reaggregated=111,gap=22):
+        raise ValueError('release coverage changed')
+
+
+def collect(release='v3', assets=None):
+    doc = development(PROJECT,release)
+    ext = doc.get('extension')
+    if ext and (digest(PROJECT/'tools/stanford_extension.py') != ext['design']['runner'] or
+                digest(PROJECT/'tools/verify_stanford_extension.py') != ext['verifier']):
+        raise ValueError('extension code changed')
+    new_methods = {r['method'] for r in ext['rows']} if ext else set()
     cfg = pinned(PROJECT/'configs/benchmark_public_v1.json', CONFIG)
     plan = pinned(PROJECT/'configs/task_protocol_draft_v2.json', PLAN)
     if (plan['status'] != 'design_only' or cfg['tonic']['eligible_for_main'] or
@@ -146,8 +236,12 @@ def collect():
         for k in ('pooled_macro_f1','brier','auroc'):
             row[k] = aux.get(k)
         row.update(ap=aux.get('auprc'), sensitivity_at_05=aux.get('sensitivity'), specificity_at_05=aux.get('specificity'))
+        if mid in new_methods:
+            row.update(source='stanford_ext_v3/results',sha256=ext['report'],evidence='v3 补测')
+        elif ext and mid not in OLD:
+            row['evidence'] = '既有开发实测'
         rows.append(row)
-    rows.extend(public_rows(doc))
+    rows.extend(expanded_public(doc,assets) if ext else public_rows(doc))
     rows.extend(gaps())
     for row in rows:
         # Never mistake a numeric proxy, a paper or a blank control for a released clinical task.
@@ -165,18 +259,25 @@ def collect():
         else:
             row['evidence_scope'] = 'not_evaluated'
             row['comparison_key'] = None
+            if ext and row['group'] == '归纳式生态位':
+                row['note'] = '已测组成核与词典的注释读出；无独立区域真值，不能记作聚类 ARI/NMI。'
+            if ext and row['group'] == '时空轨迹':
+                row.update(evidence='已复算未重跑',note='原表 27 个配置均已复算；缺授权核验、安全转换和分类器，不重复训练填表。')
+    if ext:
+        annotate_v3(rows,doc)
     return doc, rows
 
 
 def export_csv(path, rows):
     with path.open('x', encoding='utf-8-sig', newline='') as handle:
-        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS + (EXTRA_COLUMNS if 'evidence_type' in rows[0] else []))
         writer.writeheader()
         writer.writerows(rows)
 
 
 def render(path, doc, rows):
     import xlsxwriter
+    ext = doc.get('extension')
     wb = xlsxwriter.Workbook(path, {'strings_to_formulas': False, 'strings_to_urls': False})
     wb.set_properties({'title':'TNBC | 统一评测与 SOTA 成绩矩阵', 'author':'BC_model · Research'})
     navy, teal, blue, rust = '#132F46', '#096C68', '#365D96', '#92531F'
@@ -202,8 +303,8 @@ def render(path, doc, rows):
     def sheet(name, heading, sub, heads, widths, data, height=38, freeze=2, accent=teal, kinds=None):
         ws = wb.add_worksheet(name)
         ws.hide_gridlines(2); ws.set_zoom(85); ws.set_tab_color(accent); ws.set_landscape(); ws.set_paper(8)
-        ws.set_margins(.30,.30,.42,.44); ws.fit_to_pages(1,1); ws.repeat_rows(0,3)
-        ws.set_footer('&LTNBC   /   PUBLIC V1&C仅限科研 · 不含患者明细&R&P  /  &N')
+        ws.set_margins(.30,.30,.42,.44); ws.fit_to_pages(1,0 if len(data)>20 else 1); ws.repeat_rows(0,3)
+        ws.set_footer('&LTNBC   /   '+('MATRIX V3' if ext else 'PUBLIC V1')+'&C仅限科研 · 不含患者明细&R&P  /  &N')
         last = len(heads)-1
         for j, size in enumerate(widths):
             ws.set_column(j,j,size)
@@ -236,22 +337,43 @@ def render(path, doc, rows):
         [ECO,'邻域组成恢复','已补测',f"真实位置 JSD {idx['actual_neighbors']:.4f}，视野汇总 {idx['field_pool']:.4f}，置换 {idx['shuffled_neighbors']:.4f}。",'几何位置直接参与汇总。检验的是邻域构成恢复，不证明学到纵向状态。',jump('折别结果')],
         [RESP,'GSE246613 非空间','已补测',f"训练阳性率对数损失 {idx['train_prevalence']:.4f}，三项特征基线均更高。",'R 包含 RCB1，非严格 pCR。只有 5 名阴性；不能推断空间重塑增益。',jump('响应诊断')],
         [RESP,'相同基线下的重塑增量','待终点','尚无同来源、同终点、同预算的合格空间与纵向监督比较。','不将真实早期活检当作基线可用输入。',jump('未测清单')]]
-    ws = sheet('结论索引','TNBC   /   统一评测与 SOTA 成绩矩阵     ·     2026-12-18',
-               f"公开开发：16 行新补测＋3 行同折复核   |   原协议外部参照 {len(public)} 行   |   {len(missing)} 行未测   |   正式任务暂不计分；旧版试点诊断另存，不参与排名。",
+    if ext:
+        summary[2][3:5] = [f"患者宏 F1：无图词典 {idx['marker_dictionary']:.4f}，真实邻域词典 {idx['cellcharter_dictionary']:.4f}，QUICHE 组成 {idx['quiche_frequency']:.4f}。",
+                           '真实邻域词典落后无图词典；组成特征相对仅标记探针的改善区间跨零。不是生态位真值评测。']
+    subtitle = ('v3   |   开发 25 行（新增 6）   |   原文或摘要 30 行   |   作者单表 27 行   |   作者表复算 111 行   |   未测 22 项   |   正式任务未准入，不跨协议排名。'
+                if ext else f"公开开发：16 行新补测＋3 行同折复核   |   原协议外部参照 {len(public)} 行   |   {len(missing)} 行未测   |   正式任务暂不计分；旧版试点诊断另存，不参与排名。")
+    ws = sheet('结论索引','TNBC   /   统一评测与 SOTA 成绩矩阵     ·     2026-12-18',subtitle,
                ['科学任务','问题','当前状态','可核验结果','解释边界','转到'],[31,25,15,48,46,20],summary,63,1,navy,{2:'gate'})
     for i, (name, text) in enumerate([('外部标杆','仅在原论文与对应公开结果表内比较。留意同名方法的版本、暴露、组织来源和输入时相。'),
                                       ('类别诊断','七类的支持数、汇总 F1 与召回率。细胞汇总指标不代替患者等权主指标。'),
-                                      ('开发成绩','19 行限于各自技术问题。历史联合消融、医院试点共 7 行只保留在归档，不计入现行矩阵。'),
+                                      ('开发成绩',f'{len(local)} 行限于各自技术问题。历史联合消融、医院试点共 7 行只保留在归档，不计入现行矩阵。'),
                                       ('证据索引','运行锁、外折分配、报告与预测的 SHA-256；含来源链接和软件版本。')],11):
         ws.set_row(i,31); ws.write_url(i,0,jump(name)[1],cell('link',i%2),jump(name)[0]); ws.merge_range(i,1,i,5,text,caption)
     ws.print_area('A1:F15')
+    if ext:
+        for i,(name,text) in enumerate([('作者探针','CentiGraph：9 个队列分别列示，另附等权均值。Meyer 子集 43 人，不是 spora 全队列。'),
+                                        ('动态原表','3 个数据集 × 3 个训练目标 × 3 个方法 × 4 个指标。每项由 5 次运行复算，不当作患者。'),
+                                        ('补测决策','按科学任务分解证据覆盖。逐项准入条件见未测清单；不从异协议成绩填入空项。')],15):
+            ws.set_row(i,31); ws.write_url(i,0,jump(name)[1],cell('link',i%2),jump(name)[0]); ws.merge_range(i,1,i,5,text,caption)
+        ws.print_area('A1:F18')
+        counts = [(t,Counter(r['evidence_type'] for r in rows if r['task']==t)) for t in (ECO,MAIN,RESP)]
+        guidance = ['新增 6 个注释对照；独立生态位真值、原始图像及同平台区域标签仍缺。',
+                    '先核许可、计划、时间窗与测量重复性。原生动态表已复算，不替代临床目标。',
+                    '先定同来源终点、响应患者和合规纵向监督；按真实可见信息拆分输入窗口。']
+        sheet('补测决策','00   /   证据覆盖与下一步','数字是条目数而非患者数、独立研究数或已完成比例。缺项含方法族；临床任务不以开发对照和外部数字验收。',
+              ['科学任务',*TYPE_LABELS.values(),'正式成绩','下一步'],[32,20,17,16,17,17,15,55],
+              [[t,*[c[k] for k in TYPE_LABELS],'未准入',msg] for (t,c),msg in zip(counts,guidance)],68,1,navy,{6:'gate'})
     sheet('开发成绩','01   /   同一技术问题内比较','每行覆盖全部登记患者；预测失败为 0。仅在各自比较组内解读。标记消融、空间位置输入、额外监督改变信息量，不作为同输入架构排名。',
           ['比较组','方法','证据','范围','主指标','分数','参照方法','输入与限制'],[25,28,17,16,20,16,26,46],
-          [[r[k] for k in ('group','method','evidence','scope','metric','score','reference','note')] for r in local],41,kinds={5:'primary'})
+          [[r[k] for k in ('group','method','evidence','scope','metric','score','reference','note')] for r in local],55,kinds={5:'primary'})
     paired = [[r[k] for k in ('group','method','reference','improvement','median','lower95','upper95','wins','ties','losses')]+['预设参照'] for r in local if r['improvement'] is not None]
     for key, track, method, ref in [('annotation','stanford_annotation','标记＋真实邻域','标记＋置换邻域'),('neighborhood','stanford_neighborhood','真实位置的近邻','置换位置的近邻')]:
         v = doc['stanford_checks']['true_vs_permuted_'+key]
         paired.append([TRACKS[track][0],method,ref,v['improvement'],v['median'],*v['interval'],v['wins'],v['ties'],v['losses'],'补充负对照'])
+    if ext:
+        for v in ext['paired']:
+            paired.append([TRACKS['stanford_annotation'][0],METHODS[v['method']][0],METHODS[v['reference']][0],
+                           v['improvement'],v['median'],*v['interval'],v['wins'],v['ties'],v['losses'],'v3 匹配对照'])
     sheet('配对差值','02   /   同一患者上的改善量','正数为改善：F1 用候选减参照，误差用参照减候选。患者成对重采样 5,000 次，种子 20261218。95% 分位区间条件于固定折外预测，不含重拟合；无多重检验或显著性宣称。',
           ['比较组','候选','参照','平均改善 ↑','改善中位数','区间下限','区间上限','改善人数','持平人数','变差人数','类型'],[25,25,25,16,16,16,16,12,12,12,17],paired,37,kinds={3:'primary'})
     def fold_row(r):
@@ -284,23 +406,35 @@ def render(path, doc, rows):
                               '待检验：全组织＋核心＋计划作为参照，只增加基线边缘密度。主量为参照绝对误差减增强版绝对误差。'],9):
         ws.merge_range(i,0,i,7,text,caption); ws.set_row(i,34)
     ws.print_area('A1:H12')
-    sheet('外部标杆','07   /   SOTA 参照矩阵 · 按原协议列示','原文数字保留发表精度；作者表复算不等于本地模型复现。不同目标、队列、读出、预训练暴露、取材窗口不可横排。没有可直接移入核心区密度主实验的分数。',
-          ['原比较组','样本 / 输入','方法','指标','成绩','证据','可比性说明','来源'],[27,27,25,19,16,17,52,14],
-          [[r[k] for k in ('group','scope','method','metric','score','evidence','note')]+[('查看',r['source'])] for r in public],40,2,blue,{4:'primary'})
+    def external(name,heading,caption_,subset,height):
+        return sheet(name,heading,caption_,['原比较组','样本 / 输入','方法','指标','成绩','证据','可比性说明','来源'],[31,40,26,21,15,23,58,11],
+                     [[r[k] for k in ('group','scope','method','metric','score','evidence','note')]+[('查看',r['source'])] for r in subset],height,2,blue,{4:'primary'})
+    if ext:
+        authors = [r for r in public if r['evidence_type'] != 'paper']
+        public = [r for r in public if r['evidence_type'] == 'paper']
+        external('作者探针','07.1   /   CentiGraph · 原生线性探针','同名队列不等于相同子集与协议。九队列均值不重复计算为新样本；KRONOS 修正接口单列。',
+                 [r for r in authors if r['task']==ECO],52)
+        dynamic = sorted([r for r in authors if r['task']==MAIN],key=lambda r:(r['group'],r['metric'],r['method']))
+        external('动态原表','07.2   /   NicheFlow · 5 次运行等权','原生分布内评测。PSD：生成点到真值；SPD：真值到生成点。均为最近点平方距离的平均值，未乘 100。类型 F1 为加权 1NN-F1。',dynamic,52)
+    external('外部标杆','07   /   SOTA 参照矩阵 · 按原协议列示','原文数字保留发表精度；作者表复算不等于本地模型复现。不同目标、队列、读出、预训练暴露、取材窗口不可横排。没有可直接移入核心区密度主实验的分数。',public,86 if ext else 48)
     ws = wb.get_worksheet_by_name('外部标杆')
     plain = [style(font_name='Calibri',font_size=11,bold=True,align='right',indent=1,font_color=teal,num_format=fmt) for fmt in ('0.000','0.00')]
     for i, r in enumerate(public,4):
-        if r['evidence'] in ('原文表 1','原文图 6','论文摘要'):
-            ws.write_number(i,4,r['score'],plain[int(r['task']==RESP)])
+        if ext or r['evidence'] in ('原文表 1','原文图 6','论文摘要'):
+            ws.write_number(i,4,r['score'],plain[int(r['task']==RESP and 'VirTues' not in r['evidence'])])
     sheet('未测清单','08   /   缺失对照及其启用条件','空白分数表示不具备同协议实测条件，并非模型得分为零。前十项已用合成数据测试实现；尚未获准在真实 CD8 T 密度任务拟合。其他行按方法族归类。',
           ['问题','对照','目标指标','成绩','状态','角色或前置条件','尚缺什么 / 适用边界'],[30,33,20,11,17,37,53],
-          [[r[k] for k in ('group','method','metric','score','evidence','scope','note')] for r in missing],48,2,rust,{4:'gate'})
+          [[r[k] for k in ('group','method','metric','score','evidence','scope','note')] for r in missing],66,2,rust,{4:'gate'})
     audit = [['版本','聚合凭证',RECEIPT],['版本','运行设计锁',doc['lock']],['版本','计分复核脚本',doc['verifier_sha256']],['版本','作者表读取程序',doc['aggregate_reader_sha256']],['版本','临床设计（未批准训练）',PLAN]]
     for k,s in doc['splits'].items():
         audit.append(['患者折表',k+' · '+str(s['outer_sizes']),s['assignment_sha256']])
     for title_, key in [('原始报告','reports'),('折外预测，仅 lqh','oof_sha256'),('运行环境','runtime')]:
         audit.extend([title_,k,v] for k,v in doc[key].items())
     audit.extend([['数据登记',s,(s+' ↗',url)] for s,url in [('Stanford TNBC MIBI','https://zenodo.org/records/14290163'),('TONIC MIBI','https://zenodo.org/records/17065908'),('GSE246613','https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE246613')]])
+    if ext:
+        audit.extend(['v3',label,value] for label,value in [('文献增补',PAPERS),('作者表快照',TABLES),('作者表复算器',TABLE_READER),
+                     ('Stanford 补测凭证',EXTENSION),('运行设计锁',ext['lock']),('执行器',ext['design']['runner']),('独立复核器',ext['verifier']),
+                     ('结果报告',ext['report']),('折外预测，仅 lqh',ext['files']['oof.npz']),('拟合轨迹，仅 lqh',ext['files']['fit_trace.json'])])
     sheet('证据索引','09   /   复算与审计线索','所有摘要均为 SHA-256。聚合凭证可随代码保存；个体预测、视野图和训练轨迹只留服务器。所有结果是技术开发或来源内参照，非前瞻性验证。',
           ['证据','版本 / 项目','内容或摘要'],[28,40,112],audit,30,1,navy)
     wb.close()
@@ -310,10 +444,14 @@ if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--out',required=True,type=Path,help='new directory, never overwritten')
     cli.add_argument('--xlsx',action='store_true',help='also render XLSX with XlsxWriter')
+    cli.add_argument('--release',choices=['v2','v3'],default='v3')
+    cli.add_argument('--assets',type=Path,help='also require exact replay of both public CSV archives (v3 only)')
     args = cli.parse_args()
-    doc, records = collect()
+    if args.assets and args.release != 'v3':
+        cli.error('--assets requires v3')
+    doc, records = collect(args.release,args.assets)
     args.out.mkdir(exist_ok=False,parents=True)
-    export_csv(args.out/'TNBC_benchmark_matrix_v2.csv',records)
+    export_csv(args.out/f'TNBC_benchmark_matrix_{args.release}.csv',records)
     if args.xlsx:
-        render(args.out/'TNBC_SOTA_统一评测矩阵_v2.xlsx',doc,records)
+        render(args.out/f'TNBC_SOTA_统一评测矩阵_{args.release}.xlsx',doc,records)
     print('Exported',len(records),'scores and explicit gaps')
