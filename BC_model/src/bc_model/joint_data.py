@@ -76,9 +76,9 @@ def validate_manifest(manifest):
         if rid in by_id:
             raise ValueError('duplicate record_id')
         by_id[rid] = row
-        if row.get('phase') not in PHASES or row.get('unit') not in ('cell', 'spot', 'roi'):
+        if row.get('phase') not in PHASES or row.get('unit') not in ('cell', 'spot', 'roi', 'aoi', 'fov'):
             raise ValueError('invalid phase or observation unit')
-        if row.get('modality') not in ('rna', 'protein', 'image_embedding'):
+        if row.get('modality') not in ('rna', 'probe', 'protein', 'image_embedding'):
             raise ValueError('invalid modality')
         if row.get('source_role') not in ('public', 'sealed_external'):
             raise ValueError('invalid source role')
@@ -232,6 +232,8 @@ def _read_observation(row, root, *, max_units, max_features, ledger):
         mask = np.asarray(data['feature_mask'])
         if x.ndim != 2 or not min(x.shape) or keys.shape != (x.shape[1],) or len(set(keys)) != len(keys):
             raise ValueError('invalid expression or feature axis')
+        if row.get('modality') == 'probe' and any(not key.startswith('PROBE:') for key in keys):
+            raise ValueError('probe observations require exclusively PROBE namespace keys')
         if x.size > 4000000 or mask.dtype != np.bool_ or mask.shape not in ((x.shape[1],), x.shape):
             raise ValueError('invalid measurement mask or oversized prepared matrix')
         source_feature_keys = None
@@ -315,7 +317,8 @@ def prepare_development_data(manifest, assignments, *, task_mode='joint', max_un
     config = ModelConfig(n_features=registry.n_features, feature_registry_sha256=registry.sha256,
         d_model=16, n_regions=4, n_layers_base=1, n_layers_transition=1,
         n_conditions=len(condition_names), n_response_endpoints=len(endpoint_names),
-        n_assays=len(kinds), use_pi_branch=False, k_neighbors=4, dropout=0.0).validate()
+        n_assays=len(kinds), n_unit_types=5 if any(k[1] == 'fov' for k in kinds) else 4,
+        use_pi_branch=False, k_neighbors=4, dropout=0.0).validate()
     known_keys = set(registry.keys)
     bundles = {split: {'observations': [], 'distributions': [], 'endpoints': [], 'unavailable': []} for split in ('train', 'validation')}
     raw_val = [_read_observation(r, root, max_units=max_units, max_features=max_features, ledger=ledger) for r in val_rows]
@@ -354,7 +357,7 @@ def prepare_development_data(manifest, assignments, *, task_mode='joint', max_un
             pos=None if data['pos'] is None else torch.tensor(data['pos'][valid_rows]),
             group_ids=torch.tensor(data['groups'][valid_rows], dtype=torch.long),
             sample_id=row['sample_id'], patient_id=row.get('patient_key') or 'unknown',
-            assay_id=kind_ids[row['modality'], row['unit']], unit_id={'cell': 0, 'spot': 1, 'roi': 2}[row['unit']],
+            assay_id=kind_ids[row['modality'], row['unit']], unit_id={'cell': 0, 'spot': 1, 'roi': 2, 'aoi': 3, 'fov': 4}[row['unit']],
             modality=row['modality'], metadata=metadata, transition_mode='disabled', condition_id=-1,
             pi_prior=None, lr_prior=None, u=None, targets={}, target_masks={}).validate(config)
         bundle['observations'].append({**{k: row.get(k) for k in ('record_id', 'source_id', 'patient_key', 'sample_id', 'phase', 'split', 'modality', 'unit')},

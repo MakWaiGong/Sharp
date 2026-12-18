@@ -64,7 +64,7 @@ def _rows(rows):
             _text(row[key], key)
         for key in ("patient_key", "isolation_key", "endpoint", "reason"):
             _text(row[key], key, nullable=True)
-        if row["task"] not in ("A", "B", "C") or row["unit"] not in ("cell", "spot", "roi"):
+        if row["task"] not in ("A", "B", "C") or row["unit"] not in ("cell", "spot", "roi", "aoi", "fov"):
             raise ValueError("invalid task or unit")
         if row["status"] not in ("available", "unavailable"):
             raise ValueError("invalid status")

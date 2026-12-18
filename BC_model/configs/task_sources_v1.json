@@ -190,7 +190,7 @@
         "A": {
           "status": "candidate",
           "pathway": "Visium RNA / CODEX 蛋白分模态",
-          "reason": "已见空间坐标；跨模态 cell-to-spot 未配准。"
+          "reason": "已有 22 样本、104418 spot × 18085 特征的源 H5AD 只读索引；空间坐标单位未核，跨模态 cell-to-spot 未配准。"
         },
         "B": {
           "status": "candidate",
@@ -525,7 +525,7 @@
         "A": {
           "status": "candidate",
           "pathway": "GeoMx 无坐标表达 / 独立图像模态",
-          "reason": "本地有 5695 列表达及 TIFF；不凭 AOI 顺序造坐标。"
+          "reason": "已整理 18815 RTS × 5695 技术列表达及列级质量描述；原始量纲与 DCC 的差异待核，不凭 AOI 顺序造坐标。"
         },
         "B": {
           "status": "unavailable",
@@ -559,6 +559,11 @@
         }
       },
       "evidence": [
+        {
+          "path": "/data/yat/BC/output/data_preparation_20261209/smart/README.md",
+          "lines": "1-11",
+          "note": "完整原始量纲表达分块、样本技术运行映射及缺失说明；不是训练授权"
+        },
         {
           "path": "/data/yat/BC/tnbc_chemo_geomx/GSE331245/SMART_GSE331245_下载与映射审计_20261207.md",
           "lines": "7-20,22-43",
@@ -598,7 +603,7 @@
         "C": {
           "status": "exploratory",
           "pathway": "单细胞基线响应候选",
-          "reason": "H5AD 有 pCR/response 字段；须核实患者键、基线及患者级结局一致性和有效人数。"
+          "reason": "旧面板有 26 个来源字段 R/NR 端点候选，R 包含 RCB1，不能宣称严格 pCR；全量 H5AD 患者前缀映射隔离待核，端点与基线证据须复核。"
         }
       },
       "counts": {
@@ -616,6 +621,11 @@
         }
       },
       "evidence": [
+        {
+          "path": "/data/yat/BC/output/data_preparation_20261209/existing_cohorts/README.md",
+          "lines": "1-8",
+          "note": "既有输入和来源标签语义；非独立全量表达载荷"
+        },
         {
           "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
           "lines": "57,78,90,278",
@@ -643,9 +653,9 @@
           "reason": "不是 RNA 表达；细胞坐标的单位、FOV 连接须核验。"
         },
         "B": {
-          "status": "exploratory",
-          "pathway": "蛋白/空间特征患者内时间变化",
-          "reason": "ZIP 内有 patient/timepoint、配对标志及 timepoint_evolution_features；配对含义、数据覆盖及 QC 待核。"
+          "status": "candidate",
+          "pathway": "MIBI 蛋白/成像通道患者内时间变化，非 RNA",
+          "reason": "已有患者/时间点蛋白汇总；同患者两时点实际细胞覆盖为 60/54/48 人，非通过 QC 或同病灶人数。两套历史分区 30 人冲突，保守保护后仍须确认分区和模态适配。"
         },
         "C": {
           "status": "unavailable",
@@ -666,6 +676,12 @@
           "scope": "harmonized_metadata 唯一 Patient_ID；不代表有配对或响应标签的患者数",
           "evidence": "总审计 L79"
         },
+        "two_timepoint_cell_coverage": {
+          "value": "60 / 54 / 48",
+          "unit": "患者标签",
+          "scope": "baseline-pre_nivo / baseline-on_nivo / pre_nivo-on_nivo；同患者两时点均有细胞数据的覆盖数，不等于同病灶或通过 QC；与既有配对 flag 口径不同",
+          "evidence": "data_preparation_20261209/tonic/README.md"
+        },
         "per_patient_pair_flags": {
           "value": "54 / 47 / 40",
           "unit": "患者行",
@@ -674,6 +690,11 @@
         }
       },
       "evidence": [
+        {
+          "path": "/data/yat/BC/output/data_preparation_20261209/tonic/README.md",
+          "lines": "3-31",
+          "note": "蛋白时点覆盖、分布汇总和两套历史分区冲突；仅候选"
+        },
         {
           "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
           "lines": "58,79,95",
@@ -698,22 +719,22 @@
       "path": "/data/yat/BC/gynecologic_cancer_GSE338696",
       "role": "public",
       "isolation_group": "GSE338696",
-      "identity_status": "8 个患者标签；有 3 个标签出现 BL/T1，样本交叉表及临床结局未完成核验。",
+      "identity_status": "8 个患者标签；DCC 与样本元数据技术键已核对；3 人有 BL/T1，7 人有基线及来源 RECIST 字段，终点含义、判定时点、QC 和隔离待核。",
       "tasks": {
         "A": {
           "status": "candidate",
           "pathway": "无坐标 GeoMx ROI 表达",
-          "reason": "DCC 和 PKC 存在，处理及 QC 待核。"
+          "reason": "已整理 408 个 DCC × 18815 RTS 计数及记录存在掩码；5 水对照须单列，缺失记录不视为测量零，QC 与模型适配待做。"
         },
         "B": {
           "status": "exploratory",
           "pathway": "3 名 BL/T1 候选患者探索",
-          "reason": "仅候选，ROI 到样本与时间点须验证；小样本不能支持稳健调参。"
+          "reason": "3 名患者的 DCC 技术键及 BL/T1 元数据已核对，可做未配准患者分布探索；同 ROI 编号不证明同一位置，QC 和小样本限制仍在。"
         },
         "C": {
-          "status": "unavailable",
-          "pathway": "基线响应预测",
-          "reason": "RECIST 部分缺失，当前患者级响应真值未验证。"
+          "status": "exploratory",
+          "pathway": "基线 RECIST 来源字段小样本探索",
+          "reason": "7 名患者具有基线记录及原始 RECIST 元数据（PR/SD/PD），标签判定时点及临床定义仍须核实；禁止擅自二分类，不是严格 pCR。"
         }
       },
       "counts": {
@@ -732,11 +753,22 @@
         "paired_timepoint_candidates": {
           "value": 3,
           "unit": "患者标签",
-          "scope": "BL/T1 均出现；完整配对及 QC 未验证",
-          "evidence": "总审计 L323"
+          "scope": "BL/T1 技术键已核对；非逐 ROI 物理配对，QC 未完成",
+          "evidence": "data_preparation_20261209/gse338696/summary.json"
+        },
+        "baseline_recist_candidates": {
+          "value": 7,
+          "unit": "患者标签",
+          "scope": "基线记录带来源 RECIST：SD 4、PR 1、PD 2；判定时点和临床语义待核，不可作为稳健评估",
+          "evidence": "data_preparation_20261209/gse338696/summary.json"
         }
       },
       "evidence": [
+        {
+          "path": "/data/yat/BC/output/data_preparation_20261209/gse338696/README.md",
+          "lines": "1-12",
+          "note": "DCC 探针计数、记录存在掩码、B 和原始 RECIST 候选"
+        },
         {
           "path": "/data/yat/BC/BC_10datasets_algorithm_compatibility_audit.md",
           "lines": "320-324",

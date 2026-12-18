@@ -177,7 +177,7 @@ def _metadata(input_manifest, model, training_metadata, preprocessing, assignmen
     kind_ids = {}
     for kind in kinds:
         if (not isinstance(kind, dict) or set(kind) != {'modality', 'unit', 'id'} or
-                kind['modality'] not in ('rna', 'protein', 'image_embedding') or kind['unit'] not in ('cell', 'spot', 'roi') or
+                kind['modality'] not in ('rna', 'probe', 'protein', 'image_embedding') or kind['unit'] not in ('cell', 'spot', 'roi', 'aoi', 'fov') or
                 type(kind['id']) is not int or not 0 <= kind['id'] < model.config.n_assays or
                 (kind['modality'], kind['unit']) in kind_ids or kind['id'] in kind_ids.values()):
             raise ValueError('invalid/duplicate frozen assay kind ID')
@@ -302,7 +302,7 @@ def load_public_prediction_inputs(input_manifest, *, model, training_metadata,
             pos=None if raw['pos'] is None else torch.tensor(raw['pos']),
             group_ids=torch.tensor(raw['groups'], dtype=torch.long), patient_id=patient_key,
             sample_id=row['sample_id'], assay_id=kind_ids[row['modality'], row['unit']],
-            unit_id={'cell': 0, 'spot': 1, 'roi': 2}[row['unit']], modality=row['modality'],
+            unit_id={'cell': 0, 'spot': 1, 'roi': 2, 'aoi': 3, 'fov': 4}[row['unit']], modality=row['modality'],
             metadata=meta, targets={}, target_masks={}, pi_prior=None, lr_prior=None, u=None).validate(model.config)
         observations.append({key: row[key] for key in ('record_id', 'source_id', 'patient_key', 'sample_id',
             'phase', 'split', 'modality', 'unit')} | {'isolation_key': row['isolation_key'] or 'patient:' + patient_key,

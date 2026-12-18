@@ -2,12 +2,18 @@
 
 本项目实现两阶段的表达—空间—动态区域层级模型，包含可选 π 类型分支、区域与表型头、治疗后数量/分布/空间头、患者 response 头，以及组成和潜在通讯变化辅助头。区域软归属在每层参与区域图与回传，基线阶段不依赖药物条件。详见 `CONTRACT.md` 和 `docs/FORMULA_AUDIT.md`。
 
+新增的可选虚拟组织研究管线见 [`docs/VIRTUAL_TISSUE.md`](docs/VIRTUAL_TISSUE.md)：包括条件化逐单元表达、可选单细胞几何提案、显式基质、候选通讯、空间分析、患者生存和训练/可视化。该扩展不是经验证的治疗后组织重建或临床模型；未监督的输出头不可视为已训练。旧 `BCModel` 与原有命令仍保留。
+
+单药独立向量、联合及序贯方案的显式输入和检查点限制见 [`docs/DRUG_ENCODING.md`](docs/DRUG_ENCODING.md)。`bc-virtual` 的训练、预测和评价命令默认生成可用的科研风格图片；支持的图种、格式、数据限制和关闭开关见 [`docs/PUBLICATION_FIGURES.md`](docs/PUBLICATION_FIGURES.md)。这些能力不代表药物向量已用真实数据训练，或临床结果已经验证。
+
+基础表达/空间输入与遮蔽重建入口见 [`docs/BASIC_INPUT.md`](docs/BASIC_INPUT.md)：支持 cell、spot、ROI 及可选坐标，不要求临床结局；这是独立预训练原型，不替代虚拟组织/患者预测的监督和门控。GeoMx 示例转换见 [`docs/GEO_BASIC_ADAPTER.md`](docs/GEO_BASIC_ADAPTER.md)。
+
 **重要边界：**这是工程验证原型，不是临床决策工具，也不是已经验证的药效预测模型。`artifacts/` 的合成训练结果和真实数据 smoke 不能当作治疗效果证据。部分模块使用简单首版实现；真正训练前必须完成数据字典、患者/时间点映射、模型选择、终点定义和独立验证。
 
 ## 目录与数据边界
 
 - `src/bc_model/`：schema、特征编码、空间图/层级骨干、任务头、损失和指标。
-- `tests/`：标准库 unittest；测试用合成数据和只读小块 BRAF 数据。
+- `tests/`：标准库 unittest；主体为合成数据。若可选 BRAF 或 HCC 文件存在，默认全量测试还会只读取各自的小块数据并执行无临床标签的单步工程 smoke；这不是临床训练或性能验证。
 - `docs/`：公式/泄漏审查及已知限制。
 - `configs/`：首版样例配置。配置取值是工程默认，不是生物学常数。
 - `artifacts/`：本地训练输出和检查点，被 `.gitignore` 排除，不应上传到 Git。
@@ -28,6 +34,17 @@ $PY model.py --help  # 根目录便捷入口，实际模型实现在 src/bc_mode
 $PY -m bc_model.cli --help
 $PY -m unittest discover -s tests -v
 ```
+
+若只希望运行合成数据回归、跳过可选真实 BRAF/HCC 文件及 GPU，用下面的命令；运行前确认两个 `__disabled_...` 路径不存在：
+
+```bash
+BC_MODEL_BRAF_H5AD="$PWD/tests/__disabled_real_braf_for_synthetic_regression__.h5ad" \
+BC_MODEL_HCC_X_H5AD="$PWD/tests/__disabled_real_hcc_for_synthetic_regression__.h5ad" \
+CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/src" \
+$PY -m unittest discover -s tests -v
+```
+
+该回归仍会只读药物词表；若本地提供与已知哈希匹配的旧合成 checkpoint，也会运行兼容性测试。跳过不代表相应真实数据或 GPU 已获验证。
 
 ## 运行合成数据 smoke
 

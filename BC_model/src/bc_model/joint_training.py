@@ -116,6 +116,14 @@ def _check_bundle(model, data, split):
         keys = meta.get("selected_canonical_keys")
         if keys is None or model.registry.encode(keys) != block.feature_ids.detach().cpu().tolist():
             raise ValueError("observation feature IDs differ from canonical keys")
+        # New probe-capable models enforce disjoint feature namespaces before
+        # optimizer work. Legacy models preserve their historical behavior.
+        from .probe_model import ProbeBCModel
+        if isinstance(model.core, ProbeBCModel):
+            expected = {'probe': 'PROBE:', 'rna': 'RNA:', 'protein': 'PROTEIN:',
+                        'image_embedding': 'IMAGE_EMBEDDING:'}.get(block.modality)
+            if expected is None or any(not key.startswith(expected) for key in keys):
+                raise ValueError('observation modality differs from feature namespace')
         model.virtual._type_vocabulary_required(block)
         by_id[rid] = obs
     endpoint_keys, clinical_keys, distribution_ids = set(), set(), set()
@@ -128,6 +136,8 @@ def _check_bundle(model, data, split):
             if _hospital(item["source_id"]):
                 raise PermissionError("hospital task access is sealed")
             _check_context(item, model, clinical=task == "C")
+            if task == "C" and _weak_model(model) and item['transition_mode'] != 'disabled':
+                raise ValueError('weak C currently supports baseline-only inputs, not treatment-conditioned response')
             base_ids = item.get("baseline_ids")
             if not isinstance(base_ids, list) or not base_ids or len(set(base_ids)) != len(base_ids):
                 raise ValueError("baseline_ids must be nonempty and unique")
@@ -143,6 +153,8 @@ def _check_bundle(model, data, split):
                 raise ValueError("task observations must share source and patient identity")
             if any(by_id[rid]["phase"] != "baseline" for rid in base_ids):
                 raise ValueError("B/C forward inputs must be baseline")
+            if task == "C" and _weak_model(model) and len({(by_id[rid]["modality"], by_id[rid]["unit"]) for rid in base_ids}) != 1:
+                raise ValueError("weak C patient bags require one modality and unit; multimodal pairing is not inferred")
             if any(by_id[rid]["phase"] not in ("on_treatment", "post") for rid in post_ids):
                 raise ValueError("B target must be an observed later phase")
             if len({by_id[rid]["sample_id"] for rid in base_ids}) != len(base_ids):
@@ -295,8 +307,22 @@ def _b_losses(pred, pmask, target, tmask, ids):
     return loss, components, common, variance
 
 
+def _weak_model(model):
+    from .weak_joint_model import WeakJointBCModel
+    return isinstance(model, WeakJointBCModel)
+
+
+def _weak_key(item, obs):
+    # A source/endpoint head trained on one modality/unit is not evidence for
+    # another; coverage must not be borrowed across RNA, protein, or probes.
+    return _json(['weak-source-endpoint-modality-unit-v1', item['source_id'],
+                  item['endpoint_name'], obs['modality'], obs['unit']])
+
+
 def _c_forward(model, item, by_id):
     blocks = [_device_block(model, by_id[rid]) for rid in item["baseline_ids"]]
+    if _weak_model(model):
+        return model.weak_forward(blocks, source=item['source_id'], endpoint=item['endpoint_name'])
     return model.forward_context(blocks, condition_id=item["condition_id"],
         transition_mode=item["transition_mode"], endpoint_id=item["endpoint_id"])
 
@@ -328,6 +354,12 @@ def _update_coverage(coverage, events):
         else:
             entry = coverage[task].setdefault(key, {"updates": 0, "stage": payload["stage"],
                 "endpoint_id": payload["endpoint_id"], "endpoint_name": payload["endpoint_name"]})
+            if payload.get('stage') == 'weak_baseline':
+                label = payload.get('observed_train_label')
+                if type(label) not in (int, float) or label not in (0, 1):
+                    raise ValueError('weak coverage requires a binary observed training label')
+                counts = entry.setdefault('train_label_exposure_counts', {'0': 0, '1': 0})
+                counts[str(int(label))] += 1
         entry["updates"] += 1
     coverage["successful_optimizer_steps"] += 1
 
@@ -349,6 +381,13 @@ def _observed_mean(value, mask):
 def evaluate_joint(model, data, *, coverage, seed=20261208, task_mode="joint"):
     """Validation only, fixed per-record A masks, no parameter/coverage mutation."""
     tasks = _mode(task_mode)
+    if _weak_model(model):
+        if task_mode != 'C':
+            raise ValueError('weak C currently requires C-only mode to protect baseline-only representations')
+        if not isinstance(data, dict):
+            raise ValueError('weak C validation bundle must be a mapping')
+        if any(not isinstance(obs, dict) or obs.get('phase') != 'baseline' for obs in data.get('observations', [])):
+            raise ValueError('weak C validation bundle must contain baseline observations only')
     by_id = _check_bundle(model, data, "validation")
     if not isinstance(coverage, dict) or coverage.get("registry_sha256") != model.registry.sha256:
         raise ValueError("coverage must be bound to the same feature registry")
@@ -416,14 +455,29 @@ def evaluate_joint(model, data, *, coverage, seed=20261208, task_mode="joint"):
                 for item in data["endpoints"]:
                     obs = by_id[item["baseline_ids"][0]]
                     row = _row(obs, "C", record_id=item["endpoint_key"], endpoint=item["endpoint_name"])
-                    if _context_key(item, obs, True) not in coverage["C"]:
-                        row.update(status="unavailable", reason="C stage/context/endpoint head was not trained")
+                    key = _weak_key(item, obs) if _weak_model(model) else _context_key(item, obs, True)
+                    if key not in coverage["C"]:
+                        row.update(status="unavailable", reason=("C source/endpoint head was not trained" if _weak_model(model)
+                                   else "C stage/context/endpoint head was not trained"))
+                    elif _weak_model(model) and not all(
+                            type(coverage['C'][key].get('train_label_exposure_counts', {}).get(label)) is int
+                            and coverage['C'][key]['train_label_exposure_counts'][label] > 0
+                            for label in ('0', '1')):
+                        row.update(status='unavailable', reason='weak C did not consume both training classes for this source/endpoint/modality/unit')
                     else:
                         output = _c_forward(model, item, by_id)
-                        loss = compute_virtual_patient_losses(output, response=item["response"])["response"]
+                        if _weak_model(model):
+                            from .weak_supervision import patient_binary_loss
+                            loss = patient_binary_loss([output], [item['response']], [True])
+                            logit = output['logit']
+                            row['selected_sample_ids'] = list(output['sample_ids'])
+                        else:
+                            loss = compute_virtual_patient_losses(output, response=item["response"])["response"]
+                            logit = output['response_logit']
                         row.update(metrics={"log_loss": float(loss)}, y_true=float(item["response"]),
-                                   probability=float(output["response_logit"].sigmoid()), metric_scale="binary_endpoint",
-                                   n_units=sum(int(by_id[r]["block"].x.shape[0]) for r in item["baseline_ids"]))
+                                   probability=float(logit.sigmoid()), metric_scale="binary_endpoint",
+                                   n_units=sum(int(by_id[r]["block"].x.shape[0]) for r in item["baseline_ids"]
+                                               if not _weak_model(model) or by_id[r]['sample_id'] in output['sample_ids']))
                     rows.append(row)
     finally:
         model.train(was_training)
@@ -515,7 +569,8 @@ def _exposure_counts(history):
 
 def train_joint(model, train_data, *, validation_data=None, output_dir, epochs=1,
                 max_optimizer_steps=24, lr=1e-3, seed=20261208, task_mode="joint",
-                task_weights=None, device="cpu", bindings=None, selection_policy="fixed_epochs"):
+                task_weights=None, device="cpu", bindings=None, selection_policy="fixed_epochs",
+                artifact_prefix=None):
     """One AdamW; each bounded step contains at most one A/B/C objective.
 
     Sources and then patients/isolation groups cycle with equal exposure;
@@ -523,10 +578,24 @@ def train_joint(model, train_data, *, validation_data=None, output_dir, epochs=1
     Each epoch has the longest eligible task-list length, capped by the global
     step budget. C remains one pooled patient/endpoint term per sampled event.
     Repeated exposure from balancing is explicit in history and coverage.
+
+    artifact_prefix=None preserves new-directory output. A safe nonempty ASCII
+    prefix selects an existing, symlink-free directory and exclusive flat files
+    named prefix + '__' + original_name. Its immutable reservation is retained
+    on failure and never claims successful completion; no directories are made.
     """
     if not isinstance(model, JointBCModel):
         raise TypeError("model must be JointBCModel")
     tasks = _mode(task_mode)
+    if _weak_model(model):
+        if task_mode != 'C':
+            raise ValueError('weak C currently requires C-only mode to protect baseline-only representations')
+        if not isinstance(train_data, dict) or (validation_data is not None and not isinstance(validation_data, dict)):
+            raise ValueError('weak C bundles must be mappings')
+        if any(not isinstance(obs, dict) or obs.get('phase') != 'baseline' for obs in train_data.get('observations', [])):
+            raise ValueError('weak C training bundle must contain baseline observations only')
+        if validation_data is not None and any(not isinstance(obs, dict) or obs.get('phase') != 'baseline' for obs in validation_data.get('observations', [])):
+            raise ValueError('weak C validation bundle must contain baseline observations only')
     if selection_policy != "fixed_epochs":
         raise ValueError("only fixed_epochs is implemented; no early stopping/model selection is claimed")
     if type(epochs) is not int or epochs < 1 or type(max_optimizer_steps) is not int or max_optimizer_steps < 1:
@@ -551,11 +620,36 @@ def train_joint(model, train_data, *, validation_data=None, output_dir, epochs=1
                 {o["isolation_key"] for o in by_id.values()} & {o["isolation_key"] for o in val_ids.values()}):
             raise ValueError("train/validation patient, record, or isolation leakage")
     output = resolve_artifact_path(output_dir)
-    if output.exists() or output.is_symlink():
-        raise FileExistsError("refusing existing output directory")
-    if not output.parent.is_dir():
-        raise FileNotFoundError("output parent must already exist")
+    artifact_names = ("loss_history.json", "config.json", "bindings.json",
+                      "coverage.json", "validation.json", "checkpoint.pt")
+    if artifact_prefix is None:
+        if output.exists() or output.is_symlink():
+            raise FileExistsError("refusing existing output directory")
+        if not output.parent.is_dir():
+            raise FileNotFoundError("output parent must already exist")
+        artifacts = {name: output / name for name in artifact_names}
+    else:
+        import re
+        if not isinstance(artifact_prefix, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", artifact_prefix) is None:
+            raise ValueError("artifact_prefix must be 1-80 safe ASCII characters")
+        # Check both the supplied path and configured artifact-path mapping.
+        for directory in (Path(output_dir).absolute(), output.absolute()):
+            if ".." in directory.parts or any(p.is_symlink() for p in (directory, *directory.parents)):
+                raise ValueError("flat output requires a directory path without symlinks or '..'")
+        if not output.is_dir():
+            raise NotADirectoryError("flat output directory must already exist")
+        artifacts = {name: output / (artifact_prefix + "__" + name) for name in artifact_names}
+        reservation = output / (artifact_prefix + "__reservation.json")
+        for path in (*artifacts.values(), reservation):
+            if path.exists() or path.is_symlink():
+                raise FileExistsError("refusing existing flat artifact: " + str(path))
     bindings = copy.deepcopy({} if bindings is None else bindings)
+    if artifact_prefix is not None:
+        if "output_layout" in bindings:
+            raise ValueError("output_layout is reserved for actual flat output bindings")
+        bindings["output_layout"] = {"mode": "flat_prefixed", "artifact_prefix": artifact_prefix,
+            "output_dir": str(output), "artifacts": {name: str(path) for name, path in artifacts.items()},
+            "reservation": str(reservation)}
     _json(bindings)
     device = torch.device(device)
     if device.type != "cpu":
@@ -566,6 +660,26 @@ def train_joint(model, train_data, *, validation_data=None, output_dir, epochs=1
         "B": list(train_data["distributions"]), "C": list(train_data["endpoints"])}
     candidates = {t: v for t, v in candidates.items() if t in tasks and weights[t] > 0 and v}
     training_unavailable = copy.deepcopy(train_data["unavailable"])
+    if _weak_model(model):
+        groups = {}
+        for item in train_data['endpoints']:
+            head = (item['source_id'], item['endpoint_name'])
+            if head not in model.weak_supervisor.endpoint_keys:
+                raise ValueError('training source/endpoint not registered in weak model')
+            obs = by_id[item['baseline_ids'][0]]
+            key = (head[0], head[1], obs['modality'], obs['unit'])
+            groups.setdefault(key, set()).add(item['response'])
+        eligible = {key for key, labels in groups.items() if labels == {0, 1}}
+        for key in sorted(set(groups) - eligible):
+            training_unavailable.append({'task': 'C', 'source_id': key[0], 'endpoint': key[1],
+                'modality': key[2], 'unit': key[3], 'status': 'unavailable',
+                'reason': 'training_fold_requires_both_classes_per_modality_unit'})
+        if 'C' in candidates:
+            candidates['C'] = [item for item in candidates['C']
+                if (item['source_id'], item['endpoint_name'],
+                    by_id[item['baseline_ids'][0]]['modality'], by_id[item['baseline_ids'][0]]['unit']) in eligible]
+            if not candidates['C']:
+                del candidates['C']
     if "A" in tasks and weights["A"] > 0:
         maskable_ids = {o["record_id"] for o in candidates.get("A", [])}
         for obs in train_data["observations"]:
@@ -594,7 +708,15 @@ def train_joint(model, train_data, *, validation_data=None, output_dir, epochs=1
     contract_hash = _digest(plan)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
     coverage, history = _empty_coverage(model), []
-    output.mkdir()
+    if artifact_prefix is None:
+        output.mkdir()
+    else:
+        _write(reservation, {"format": "bc-joint-flat-reservation-v1",
+            "status": "reserved", "notice": "Reservation only; not evidence of successful completion. Retained on failure.",
+            "output_layout": bindings["output_layout"], "contract_sha256": contract_hash})
+        for path in artifacts.values():
+            if path.exists() or path.is_symlink():
+                raise FileExistsError("refusing existing flat artifact after reservation: " + str(path))
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(seed)
         for epoch in range(epochs):
@@ -627,10 +749,20 @@ def train_joint(model, train_data, *, validation_data=None, output_dir, epochs=1
                         sampled[task] = item["distribution_id"]
                     else:
                         result = _c_forward(model, item, by_id)
-                        loss = compute_virtual_patient_losses(result, response=item["response"])["response"]
-                        events.append(("C", _context_key(item, by_id[item["baseline_ids"][0]], True),
-                            {"stage": "baseline" if item["transition_mode"] == "disabled" else "conditional",
-                             "endpoint_id": item["endpoint_id"], "endpoint_name": item["endpoint_name"]}))
+                        if _weak_model(model):
+                            from .weak_supervision import patient_binary_loss
+                            loss = patient_binary_loss([result], [item['response']], [True])
+                            key = _weak_key(item, by_id[item['baseline_ids'][0]])
+                            sampling_event['selected_sample_ids'] = list(result['sample_ids'])
+                            sampling_event['bag_seed'] = model.weak_seed
+                        else:
+                            loss = compute_virtual_patient_losses(result, response=item["response"])["response"]
+                            key = _context_key(item, by_id[item["baseline_ids"][0]], True)
+                        c_event = {"stage": "weak_baseline" if _weak_model(model) else ("baseline" if item["transition_mode"] == "disabled" else "conditional"),
+                                   "endpoint_id": item["endpoint_id"], "endpoint_name": item["endpoint_name"]}
+                        if _weak_model(model):
+                            c_event['observed_train_label'] = item['response']
+                        events.append(("C", key, c_event))
                         sampled[task] = item["endpoint_key"]
                     if not bool(torch.isfinite(loss)):
                         raise FloatingPointError("nonfinite " + task + " loss")
@@ -675,16 +807,18 @@ def train_joint(model, train_data, *, validation_data=None, output_dir, epochs=1
                               "untrained: no eligible observed supervision"),
                 "status": "trained" if history else "unavailable",
                 "task_source_exposures": exposure_counts, "training_unavailable": training_unavailable}
-    _write(output / "loss_history.json", {"history": history, "contract_sha256": contract_hash,
+    _write(artifacts["loss_history.json"], {"history": history, "contract_sha256": contract_hash,
         "task_source_exposures": exposure_counts, "training_unavailable": training_unavailable})
-    _write(output / "config.json", {"config": model.config.to_dict(), "plan": plan, "contract_sha256": contract_hash})
-    _write(output / "bindings.json", bindings)
-    _write(output / "coverage.json", coverage)
-    _write(output / "validation.json", validation)
-    with (output / "checkpoint.pt").open("xb") as handle:
+    _write(artifacts["config.json"], {"config": model.config.to_dict(), "plan": plan, "contract_sha256": contract_hash})
+    _write(artifacts["bindings.json"], bindings)
+    _write(artifacts["coverage.json"], coverage)
+    _write(artifacts["validation.json"], validation)
+    with artifacts["checkpoint.pt"].open("xb") as handle:
         torch.save({"model_state": model.state_dict(), "optimizer_state": optimizer.state_dict(),
                     "metadata": metadata}, handle)
-    return {"output_dir": str(output), "checkpoint": str(output / "checkpoint.pt"),
+    return {"output_dir": str(output), "checkpoint": str(artifacts["checkpoint.pt"]),
+            "output_mode": "new_directory" if artifact_prefix is None else "flat_prefixed",
+            "artifact_prefix": artifact_prefix,
             "actual_optimizer_steps": len(history), "task_mode": task_mode,
             "contract_sha256": contract_hash, "coverage": coverage,
             "validation": validation, "loss_history": history, "metadata": metadata,
@@ -727,8 +861,23 @@ def load_joint_checkpoint(path, trust_checkpoint=False, *, registry=None, condit
     if "staig_fusion" in contract:
         from .joint_staig import JointSTAIGAdapter
         adapter = JointSTAIGAdapter.from_contract(contract["staig_fusion"])
-    model = JointBCModel(config, frozen, condition_names=virtual["condition_names"],
-                         response_endpoint_names=virtual["response_endpoint_names"], staig_adapter=adapter)
+    model_type = JointBCModel
+    model_options = {}
+    if 'weak_joint' in contract:
+        from .weak_joint_model import WeakJointBCModel
+        weak = contract['weak_joint']
+        if not isinstance(weak, dict) or weak.get('format') != WeakJointBCModel.FORMAT or 'probe_model_format' in contract:
+            raise ValueError('unsupported weak model contract')
+        model_type = WeakJointBCModel
+        model_options = {'endpoint_keys': weak['endpoint_keys'], 'max_blocks': weak['max_blocks'],
+                         'seed': weak['seed'], 'probe_encoder': weak['probe_encoder']}
+    elif "probe_model_format" in contract:
+        from .probe_model import ProbeJointBCModel
+        if contract["probe_model_format"] != ProbeJointBCModel.FORMAT:
+            raise ValueError("unsupported probe model contract")
+        model_type = ProbeJointBCModel
+    model = model_type(config, frozen, condition_names=virtual["condition_names"],
+                       response_endpoint_names=virtual["response_endpoint_names"], staig_adapter=adapter, **model_options)
     if model.get_extra_state() != contract:
         raise ValueError("unsupported or inconsistent model contract")
     model.load_state_dict(checkpoint["model_state"], strict=True)

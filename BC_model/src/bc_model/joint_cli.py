@@ -37,7 +37,7 @@ def shared_bc_state_sha256(model):
     import torch
     checksum = hashlib.sha256()
     for name, value in sorted(model.state_dict().items()):
-        if name.startswith('staig_adapter.') or not isinstance(value, torch.Tensor):
+        if name.startswith(('staig_adapter.', 'weak_supervisor.')) or not isinstance(value, torch.Tensor):
             continue
         checksum.update(name.encode())
         checksum.update(str((str(value.dtype), tuple(value.shape))).encode())
@@ -55,8 +55,14 @@ def run_fit(args):
         raise ValueError('output must be a new directory with an existing parent')
     if args.device != 'cpu':
         raise ValueError('initial bounded joint development entry supports explicit cpu only')
+    if getattr(args, 'weak_c', False) and args.staig_panel is not None:
+        raise ValueError('weak C does not yet support STAIG context; run a separate comparison')
+    if getattr(args, 'weak_c', False) and args.task_mode != 'C':
+        raise ValueError('weak C requires --task-mode C for baseline-only data projection')
     manifest = read_json(args.manifest)
     validate_manifest(manifest)
+    if any(row.get('modality') == 'probe' for row in manifest['observations']) and not getattr(args, 'probe_encoder', False):
+        raise ValueError('probe observations require explicit --probe-encoder')
     plan = read_json(args.split_plan)
     validate_plan(split_records(manifest), plan)
     selected = select_run(plan, args.run)
@@ -84,9 +90,23 @@ def run_fit(args):
                         'proj_dim': args.staig_hidden_dim, 'n_layers': 1, 'activation': 'prelu'})
         # Constructing the extra native net must not alter the shared BC initialization.
         torch.manual_seed(args.seed)
-    model = JointBCModel(prepared['config'], prepared['registry'],
-        condition_names=prepared['condition_names'], response_endpoint_names=prepared['endpoint_names'],
-        staig_adapter=adapter)
+    if getattr(args, 'weak_c', False):
+        from .weak_joint_model import WeakJointBCModel
+        endpoint_keys = sorted({(e['source_id'], e['endpoint_name']) for e in prepared['train_data']['endpoints']})
+        if not endpoint_keys:
+            raise ValueError('weak C requires at least one declared training source/endpoint')
+        model = WeakJointBCModel(prepared['config'], prepared['registry'],
+            condition_names=prepared['condition_names'], response_endpoint_names=prepared['endpoint_names'],
+            endpoint_keys=endpoint_keys, max_blocks=getattr(args, 'weak_max_blocks', 8), seed=args.seed,
+            probe_encoder=getattr(args, 'probe_encoder', False), staig_adapter=adapter)
+    else:
+        model_type = JointBCModel
+        if getattr(args, 'probe_encoder', False):
+            from .probe_model import ProbeJointBCModel
+            model_type = ProbeJointBCModel
+        model = model_type(prepared['config'], prepared['registry'],
+            condition_names=prepared['condition_names'], response_endpoint_names=prepared['endpoint_names'],
+            staig_adapter=adapter)
     initial_shared_sha = shared_bc_state_sha256(model)
     bindings['shared_bc_initial_state_sha256'] = initial_shared_sha
     bindings['staig_fusion_request'] = {'enabled': adapter is not None,
@@ -209,6 +229,9 @@ def main(argv=None):
     fit.add_argument('--weight-c', type=float, default=1.0)
     fit.add_argument('--seed', type=int, default=20261208)
     fit.add_argument('--device', choices=['cpu'], default='cpu')
+    fit.add_argument('--weak-c', action='store_true', help='explicitly enable patient-bag weak C heads; baseline-only, no STAIG context')
+    fit.add_argument('--weak-max-blocks', type=int, default=8, help='predeclared maximum baseline blocks per weak C patient')
+    fit.add_argument('--probe-encoder', action='store_true', help='explicitly enable independent PROBE encoder; new probe weights are untrained')
     fit.add_argument('--staig-panel', help='explicit shared RNA panel JSON; omission retains BC-only')
     fit.add_argument('--staig-pretrain-steps', type=int, default=8)
     fit.add_argument('--staig-pretrain-lr', type=float, default=0.001)

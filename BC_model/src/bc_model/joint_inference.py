@@ -149,7 +149,7 @@ def _validate(model, observations, coverage):
                 block.metadata.get("spatial_unit") != obs["unit"] or block.modality != obs["modality"] or
                 block.patient_id != obs["patient_key"] or block.sample_id != obs["sample_id"]):
             raise ValueError("observation phase/unit/modality/identity differs from block")
-        if obs["unit"] not in ("cell", "spot", "roi") or block.unit_id != {"cell": 0, "spot": 1, "roi": 2}[obs["unit"]]:
+        if obs["unit"] not in ("cell", "spot", "roi", "aoi", "fov") or block.unit_id != {"cell": 0, "spot": 1, "roi": 2, "aoi": 3, "fov": 4}[obs["unit"]]:
             raise ValueError("unit must match the joint_data unit ID contract")
         # Loaded blocks are neutral. All treatment/endpoint selection belongs to this API.
         if block.transition_mode != "disabled" or block.condition_id != -1 or block.endpoint_id != 0:
@@ -343,6 +343,9 @@ def predict_joint_patient(model, observations, *, coverage, endpoint_name=None,
     A separate explicit call with disabled mode can request a baseline response;
     a conditional request never silently falls back to that baseline head.
     """
+    from .weak_joint_model import WeakJointBCModel
+    if isinstance(model, WeakJointBCModel) and endpoint_name is not None:
+        raise ValueError('weak C inference is not implemented here; refusing to use the legacy response head')
     _validate(model, observations, coverage)
     context = _context(model, transition_mode, condition_name, endpoint_name)
     preprocessing = _preprocessing(model, observations, preprocessing)

@@ -265,7 +265,7 @@ def propose_comparison_budget(manifest, assignments, *, task, output_kind, model
         _text(row.get("value_transform"), "value_transform")
         if row.get("phase") not in {"baseline", "post", "on_treatment", "unknown"}:
             raise ValueError("invalid observation phase")
-        if row.get("unit") not in {"cell", "spot", "roi"} or row.get("modality") not in {"rna", "protein", "image_embedding"}:
+        if row.get("unit") not in {"cell", "spot", "roi", "aoi", "fov"} or row.get("modality") not in {"rna", "probe", "protein", "image_embedding"}:
             raise ValueError("invalid observation modality/unit")
     if set(selection["subsets"]) - set(rows):
         raise ValueError("subset refers to unknown record")

@@ -202,7 +202,7 @@ class ObservationBlock:
         if self.group_ids is not None:
             if self.group_ids.dtype != torch.long or tuple(self.group_ids.shape) != (n,):
                 raise ValueError("group_ids must be long [N]")
-        if self.modality not in ("rna", "protein", "image_embedding"):
+        if self.modality not in ("rna", "probe", "protein", "image_embedding"):
             raise ValueError("unsupported modality; raw pixels require a separate validated image pipeline")
         if self.assay_id < 0 or self.unit_id < 0:
             raise ValueError("assay_id/unit_id must be nonnegative")
