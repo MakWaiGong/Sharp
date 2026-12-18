@@ -1,0 +1,209 @@
+{
+  "version": "tnbc_benchmark_assets_v1",
+  "status": "offline_inventory_not_execution",
+  "root_hint": "/data/yat/BC/benchmarks/tnbc_spatial_20261218",
+  "sources": [
+    {
+      "repo": "angelolab/SpaceCat",
+      "commit": "38ba70ecde65b524238cdb37d8103b4f2cfcc99e",
+      "url": "https://github.com/angelolab/SpaceCat/tree/38ba70ecde65b524238cdb37d8103b4f2cfcc99e",
+      "license": "MIT",
+      "scope": "source_subset",
+      "included_blob_count": 7,
+      "original_blob_count": 69,
+      "manifest": "upstream/angelolab__SpaceCat.manifest.json",
+      "sha256": "a8b318b8d931b8a2cc2cf2d7743be015b8d3bb1a924d76971aced7e46efd90af"
+    },
+    {
+      "repo": "bunnech/cellot",
+      "commit": "522d2b953da8ad244fcf36f64521487fdf763788",
+      "url": "https://github.com/bunnech/cellot/tree/522d2b953da8ad244fcf36f64521487fdf763788",
+      "license": "BSD-3-Clause",
+      "scope": "all_git_blobs",
+      "included_blob_count": 57,
+      "original_blob_count": 57,
+      "manifest": "upstream/bunnech__cellot.manifest.json",
+      "sha256": "8ae4ed650f8a0b5bbf8f2ff222a54355bb15634c747fa1209fdd52c4c2fc13c9"
+    },
+    {
+      "repo": "bunnelab/spora-bench",
+      "commit": "4aa9e05098ee602a0b2b5986fd25c790b18999e2",
+      "url": "https://github.com/bunnelab/spora-bench/tree/4aa9e05098ee602a0b2b5986fd25c790b18999e2",
+      "license": "CC-BY-NC-ND-4.0",
+      "scope": "all_git_blobs",
+      "included_blob_count": 145,
+      "original_blob_count": 145,
+      "manifest": "upstream/bunnelab__spora-bench.manifest.json",
+      "sha256": "feefb74ca7e178442a5935a628ba62efebf0e79dc0a645916b6ff2d55b78d992"
+    },
+    {
+      "repo": "bunnelab/spora-io",
+      "commit": "ef15868cb8eae512c79eadf6014732165ec6996a",
+      "url": "https://github.com/bunnelab/spora-io/tree/ef15868cb8eae512c79eadf6014732165ec6996a",
+      "license": "MIT",
+      "scope": "source_subset",
+      "included_blob_count": 36,
+      "original_blob_count": 54,
+      "manifest": "upstream/bunnelab__spora-io.manifest.json",
+      "sha256": "8c5c45fcaceb056a9afc8703c382ccc06569cbe344ba1e91ff99ce48660ff878"
+    },
+    {
+      "repo": "bunnelab/virtues",
+      "commit": "d2c25e1c1ea7184f98802c5cfe19f0afe53a2c7e",
+      "url": "https://github.com/bunnelab/virtues/tree/d2c25e1c1ea7184f98802c5cfe19f0afe53a2c7e",
+      "license": "MIT",
+      "scope": "source_subset",
+      "included_blob_count": 33,
+      "original_blob_count": 94,
+      "manifest": "upstream/bunnelab__virtues.manifest.json",
+      "sha256": "00ec57ec2e5244ea5a1ec1463a044eb4269d403c125f7a50c257a5e4d194422a"
+    },
+    {
+      "repo": "CSOgroup/cellcharter",
+      "commit": "be3e7e87de26220491abfa4c374156e95a544ea4",
+      "url": "https://github.com/CSOgroup/cellcharter/tree/be3e7e87de26220491abfa4c374156e95a544ea4",
+      "license": "BSD-3-Clause",
+      "scope": "source_subset",
+      "included_blob_count": 42,
+      "original_blob_count": 176,
+      "manifest": "upstream/CSOgroup__cellcharter.manifest.json",
+      "sha256": "b86dd50399f63e00ade9ca1e0987ea946428b721ce1dc6e1ac05678f646dd8f0"
+    },
+    {
+      "repo": "jranek/QUICHE",
+      "commit": "a9077f242ead80577c2aa4aedd46e25798e4475b",
+      "url": "https://github.com/jranek/QUICHE/tree/a9077f242ead80577c2aa4aedd46e25798e4475b",
+      "license": "MIT",
+      "scope": "source_subset",
+      "included_blob_count": 21,
+      "original_blob_count": 24,
+      "manifest": "upstream/jranek__QUICHE.manifest.json",
+      "sha256": "703f919e562e6d612644326e5722bf2a10f8d180139a9317032aa4808e3a9431"
+    },
+    {
+      "repo": "kristiyansakalyan/nicheflow",
+      "commit": "61c79f445c7d282a49fe69b55ddf7ea9e03aad17",
+      "url": "https://github.com/kristiyansakalyan/nicheflow/tree/61c79f445c7d282a49fe69b55ddf7ea9e03aad17",
+      "license": "MIT",
+      "scope": "all_git_blobs",
+      "included_blob_count": 124,
+      "original_blob_count": 124,
+      "manifest": "upstream/kristiyansakalyan__nicheflow.manifest.json",
+      "sha256": "3dbde6589eb50a88ed28a76acb9c0da907f307244de3fade0e8ce8ef9c38700c"
+    },
+    {
+      "repo": "mahmoodlab/KRONOS",
+      "commit": "26f1bc02f9ee3a7da3d37ebc63179b2f73e5bc0b",
+      "url": "https://github.com/mahmoodlab/KRONOS/tree/26f1bc02f9ee3a7da3d37ebc63179b2f73e5bc0b",
+      "license": "CC-BY-NC-ND-4.0",
+      "scope": "all_git_blobs",
+      "included_blob_count": 40,
+      "original_blob_count": 40,
+      "manifest": "upstream/mahmoodlab__KRONOS.manifest.json",
+      "sha256": "fcfe1f521a7f6733b96e6c3bb46b11fe1c86b01f916b433f5fd0c69ecca89004"
+    },
+    {
+      "repo": "s4n9hyun/CentiGraph",
+      "commit": "9c97629e0c20f8a65761fb95cf804a6f0dcf058a",
+      "url": "https://github.com/s4n9hyun/CentiGraph/tree/9c97629e0c20f8a65761fb95cf804a6f0dcf058a",
+      "license": "Apache-2.0",
+      "scope": "all_git_blobs",
+      "included_blob_count": 66,
+      "original_blob_count": 66,
+      "manifest": "upstream/s4n9hyun__CentiGraph.manifest.json",
+      "sha256": "ea6ba48cdcbd07437c0227ff09f18776fec2b36be458bf313455e9dea3c31fbf"
+    },
+    {
+      "repo": "saezlab/SpaCEy",
+      "commit": "2811c531b6b2dd2b3883b3029a0a74b4d51e1072",
+      "url": "https://github.com/saezlab/SpaCEy/tree/2811c531b6b2dd2b3883b3029a0a74b4d51e1072",
+      "license": "GPL-3.0",
+      "scope": "all_git_blobs",
+      "included_blob_count": 58,
+      "original_blob_count": 58,
+      "manifest": "upstream/saezlab__SpaCEy.manifest.json",
+      "sha256": "2d179bfece4d32da026af9a41378be0314c01b79880076787ad0399279bfd89c"
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "source_distribution",
+      "path": "tabular/catboost-1.2.10.tar.gz",
+      "url": "https://pypi.org/pypi/catboost/1.2.10/json",
+      "license": "Apache-2.0 (source; third-party and weights separate)",
+      "sha256": "26ae6d423acaf0e9d8160f2477a990431057ed04522d993c2f42dac62743b4f7",
+      "bytes": 39925863
+    },
+    {
+      "kind": "source_distribution",
+      "path": "tabular/tabpfn-10.5.0.tar.gz",
+      "url": "https://pypi.org/pypi/tabpfn/10.5.0/json",
+      "license": "Apache-2.0 (source; third-party and weights separate)",
+      "sha256": "6a3190aaa228cc1f851dd99a7742abace9166875238bebb06fb679c9bc98a745",
+      "bytes": 1085690
+    },
+    {
+      "kind": "static_proteomics",
+      "path": "assets/14290163/stanford_preprocessed.h5ad",
+      "url": "https://zenodo.org/api/records/14290163/files/stanford_preprocessed.h5ad/content",
+      "license": "CC-BY-4.0",
+      "md5": "6400951955a5538250646b38d759c36f",
+      "sha256": "b6bcf96598cbecb2a0ae8842109e13a33d35c09163391f7f604f1c0733fbb11f",
+      "bytes": 791282152
+    },
+    {
+      "kind": "annotation_metadata",
+      "path": "assets/23672783/README.md",
+      "url": "https://zenodo.org/api/records/23672783/files/README.md/content",
+      "license": "CC-BY-4.0",
+      "md5": "2c684a9223c67934a6193c03f68d208d",
+      "sha256": "e20c19ad3d5d3410dc9ac9d39fdd19fe0d1304df256284bce4cf96223be07f95",
+      "bytes": 16745
+    },
+    {
+      "kind": "annotation_metadata",
+      "path": "assets/23672783/niche_vocabulary.json",
+      "url": "https://zenodo.org/api/records/23672783/files/niche_vocabulary.json/content",
+      "license": "CC-BY-4.0",
+      "md5": "390944bac271e2f3410c99080b15ed1e",
+      "sha256": "78c618a5401b453728fde1245058f66f1512f5e700768952bc632b03a7613e60",
+      "bytes": 47425
+    },
+    {
+      "kind": "annotation_metadata",
+      "path": "assets/23672783/niche_queries.csv",
+      "url": "https://zenodo.org/api/records/23672783/files/niche_queries.csv/content",
+      "license": "CC-BY-4.0",
+      "md5": "f201cf29adec880c29457dff422ca76a",
+      "sha256": "dd2c403c97e480c06b47b59ed38e9643688001d20766eb408058956eada9294e",
+      "bytes": 17677
+    },
+    {
+      "kind": "published_probe_results",
+      "path": "assets/25217313/centigraph_zenodo_results_20261210 (1).zip",
+      "url": "https://zenodo.org/api/records/25217313/files/centigraph_zenodo_results_20261210%20(1).zip/content",
+      "license": "CC-BY-4.0",
+      "md5": "5eb972bcd55ba07c72082fd43305d0b2",
+      "sha256": "cb2e27272cf29b0452d74a3b125946dacafa11fe7505c4ef7197606970f9935c",
+      "bytes": 558670
+    },
+    {
+      "kind": "published_dynamics_results",
+      "path": "dynamics/main_results.zip",
+      "url": "https://ndownloader.figshare.com/files/59022332",
+      "license": "DataCite CC-BY-4.0; Figshare license field unset; verify source terms before use",
+      "md5": "e02d90fd512fe6e581eb44d84d76e4f1",
+      "sha256": "a1b0c534ebc1fdf53b0538db9e479567f87b1d7fb5d743099f229d3eb2900605",
+      "bytes": 22133
+    },
+    {
+      "kind": "dynamics_quarantine_only",
+      "path": "dynamics/data.zip",
+      "url": "https://ndownloader.figshare.com/files/59022341",
+      "license": "DataCite CC-BY-4.0; Figshare license field unset; verify source terms before use",
+      "md5": "07c46bc6b4d954c7a7c1094827ec3b66",
+      "sha256": "b27a3dd1ef1b39cb988cae6d213ecdfeaef892ae912a351979a84c30998c4457",
+      "bytes": 154399912
+    }
+  ]
+}

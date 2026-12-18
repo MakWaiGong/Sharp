@@ -10,7 +10,7 @@
 
 **首轮只设计 TONIC 分区密度检验。** 控制全组织及核心区基线 CD8 T 细胞密度与已知诱导计划，检验加入边缘区密度后预测治疗中核心区密度的误差是否下降。23 人是历史开发候选上限，不是通过质控人数。先核对分母和重复性，不读取响应标签。
 
-从[现行科学任务协议](docs/TASK_PROTOCOL.md)和[研究设计草案](configs/task_protocol_draft_v2.json)开始。以下命令只读设计，不训练、不划分患者、不解除封存：
+从[现行科学任务协议](docs/TASK_PROTOCOL.md)和[研究设计草案](configs/task_protocol_draft_v2.json)开始。对照顺序、同输入要求与止步条件见[主实验和各分支基准](docs/TNBC_BENCHMARK.md)，下载状态、原始论文及公开结果复算见[基准证据与源码签收](docs/TNBC_BENCHMARK_EVIDENCE.md)。以下命令只读设计，不训练、不划分患者、不解除封存：
 
 ```bash
 python -B src/bc_model/task_cli.py list
