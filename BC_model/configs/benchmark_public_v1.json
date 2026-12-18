@@ -1,0 +1,43 @@
+{
+  "version": "tnbc_public_development_1",
+  "scope": "public_technical_development_only",
+  "seed": 20261218,
+  "resamples": 5000,
+  "stanford": {
+    "unit": "patient",
+    "labels": "cell_cluster_broad",
+    "n_classes": 7,
+    "folds": 5,
+    "train_cells_per_patient": 512,
+    "test_cells": "all",
+    "neighbors_per_field": 8,
+    "excluded_markers": ["ChyTr"],
+    "ablate_markers": ["ECAD", "CK17", "CD45", "CD3", "CD4", "CD8", "CD20", "CD56", "CD14", "CD68", "CD163", "CD11c", "FAP", "SMA", "CD31"],
+    "linear_C": 0.1,
+    "cellcharter_kernel_sha256": "1395c7d984feb6a9849c7108b760eb409abc6610b7e9ce53f70f37c79a0a7bae"
+  },
+  "gse": {
+    "endpoint": "GSE246613_source_R_NR",
+    "development_only": "train_18_fixed_3fold",
+    "manifest": "aec1c26fd46cfccff6775cbfea5a4c5963f7a86969b0c056043466bc6816bd17",
+    "development_split_index": "1025f0c76916b2439b23fb83fd4c4800cb59aa88a1efbb85f63d0baa56b5a16c",
+    "frozen_development_labels": "dbfc2fba3743dc2aac2f2392135b3c8672dad67b547541e68663bd1564154b2c",
+    "logistic_C": 0.1,
+    "pool": "equal_cell_per_patient"
+  },
+  "tonic": {
+    "scope": "descriptive_region_qc_and_locked_38_channel_controls_only",
+    "archive_sha256": "c04d003f80e82e3daf8892fbb5b7018ad494574aa959c3e631014557a0605d8e",
+    "index_sha256": "325fd6f2328ea86747d3468643910d64ac83bf76a61bd1d2c9542edb360693ed",
+    "old_oof_sha256": "6cae1e75e416dda5ce7fed0c6da85e6eda1e90c70a425489257eb669f5574e96",
+    "area_rule": "finite_positive_for_inventory_only",
+    "eligible_for_main": false
+  },
+  "catboost": {"depth": 3, "iterations": 100, "learning_rate": 0.03, "thread_count": 1},
+  "tracks": {
+    "stanford_annotation": {"task": "spatial_ecology", "metric": "patient_macro_f1", "reference": "markers_linear", "methods": ["markers_linear", "field_mean_linear", "shuffled_hops_linear", "cellcharter_hops_linear", "markers_catboost", "marker_ablation_linear"]},
+    "stanford_neighborhood": {"task": "spatial_ecology", "metric": "field_patient_jsd", "reference": "field_pool", "methods": ["field_pool", "shuffled_neighbors", "actual_neighbors"]},
+    "tonic_panel": {"task": "treatment_remodeling", "metric": "patient_channel_scaled_mae", "reference": "no_change", "methods": ["no_change", "train_mean_delta", "ridge_delta", "train_mean_followup", "train_median_followup", "train_median_delta"]},
+    "gse_static": {"task": "remodeling_assisted_response", "metric": "log_loss", "reference": "train_prevalence", "methods": ["train_prevalence", "rna_logistic", "rna_catboost", "bag_equal_logistic"]}
+  }
+}

@@ -1,0 +1,1095 @@
+{
+  "lock": "7bfeb68a488a2f7c82d43ac8d42868e053727ffe712b7319a3df5c2dba33461e",
+  "scope": "public_technical_development_only",
+  "splits": {
+    "stanford": {
+      "assignment_sha256": "1ae3e2026303b385a0d3ebd746256bfed2f694db229295d9f9b4e1c6a62d0ae2",
+      "n": 142,
+      "outer_sizes": [
+        29,
+        29,
+        28,
+        28,
+        28
+      ]
+    },
+    "gse": {
+      "assignment_sha256": "694bb8c9dd90061ba5b820982a226cfe4bab2a1c569f764271a11ebc675d7952",
+      "n": 18,
+      "outer_sizes": [
+        7,
+        6,
+        5
+      ]
+    },
+    "tonic": {
+      "assignment_sha256": "311d50678571895c4818069387df04e0a2cd11f5287a5d569559b7fd762e4387",
+      "n": 23,
+      "outer_sizes": [
+        5,
+        5,
+        5,
+        4,
+        4
+      ]
+    }
+  },
+  "runtime": {
+    "python": "3.12.16 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 20:21:38) [GCC 14.3.0]",
+    "numpy": "2.5.5",
+    "scipy": "1.18.0",
+    "h5py": "3.16.0",
+    "scikit-learn": "1.9.1",
+    "catboost": "1.2.10"
+  },
+  "verifier_sha256": "0c69111835d835c4f5192377335a3af65197804cb321c19e3ed68a02e60c3c4e",
+  "reports": {
+    "stanford": "ac0096f66e5356284853472f3a8db35143b28dae51756fe21e5978d35084c5bd",
+    "tonic": "738a25ee2df1f9735d7e9fa0d702255f209c25dee21497734440e44b063bad49",
+    "gse": "8b2aad9307fe3bfebc08a55ae55f89a319094217d349829d25a71a3bb37f2bc1",
+    "region_qc": "883e9555a97d5afa90f04f8cf0f9f3d7d0faed23ded4887c45bbf48e5affba7f"
+  },
+  "oof_sha256": {
+    "stanford": "4d2b89259d7dadab8393ef8a08c3c7dea66288b2323956849cd0d32dfb6096c3",
+    "tonic": "a460b53c4158ed141388383a2b9e5447a2ec2d7896a35017f7e1b9208ce89df6",
+    "gse": "6033ab6c96ffcb8dfe5c8a0f1015545dc70b89e213631f642f84b080737bb494"
+  },
+  "rows": [
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "markers_linear",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.6865775481488249,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.6869618312878042,
+        0.6858136990239708,
+        0.6748156610881039,
+        0.6907652367983486,
+        0.6945448684739635
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7387059782540533,
+        "cells": 1073456,
+        "confusion": [
+          [
+            46778,
+            335,
+            2,
+            1984,
+            4,
+            1437,
+            1100
+          ],
+          [
+            190,
+            511646,
+            112,
+            2810,
+            55,
+            9357,
+            888
+          ],
+          [
+            9,
+            722,
+            775,
+            322,
+            0,
+            551,
+            12
+          ],
+          [
+            1359,
+            6958,
+            41,
+            102108,
+            10,
+            17566,
+            5954
+          ],
+          [
+            53,
+            76,
+            1,
+            204,
+            169,
+            169,
+            87
+          ],
+          [
+            706,
+            14765,
+            56,
+            10154,
+            5,
+            258850,
+            2343
+          ],
+          [
+            1032,
+            1726,
+            5,
+            7899,
+            17,
+            4641,
+            57413
+          ]
+        ]
+      },
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "field_mean_linear",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.6784011052476641,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.6842747618272508,
+        0.6676247520716477,
+        0.673597902553373,
+        0.6845156302887457,
+        0.6821675758043176
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7107745669517158,
+        "cells": 1073456,
+        "confusion": [
+          [
+            46562,
+            232,
+            0,
+            2529,
+            5,
+            1358,
+            954
+          ],
+          [
+            305,
+            509168,
+            2584,
+            2955,
+            64,
+            9045,
+            937
+          ],
+          [
+            10,
+            653,
+            878,
+            289,
+            0,
+            542,
+            19
+          ],
+          [
+            1762,
+            6668,
+            69,
+            101722,
+            8,
+            17409,
+            6358
+          ],
+          [
+            56,
+            79,
+            1,
+            199,
+            167,
+            159,
+            98
+          ],
+          [
+            934,
+            14158,
+            204,
+            10470,
+            5,
+            258564,
+            2544
+          ],
+          [
+            1425,
+            1761,
+            9,
+            7694,
+            9,
+            4398,
+            57437
+          ]
+        ]
+      },
+      "improvement": -0.00817644290116089,
+      "median": -0.005713612747030805,
+      "interval": [
+        -0.014146771222463312,
+        -0.0021999100391994243
+      ],
+      "wins": 55,
+      "ties": 0,
+      "losses": 87,
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "shuffled_hops_linear",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.6766232580001055,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.6792542242849071,
+        0.6692268240621455,
+        0.6675389821957507,
+        0.6856053553645166,
+        0.6816610993665343
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7306540179441738,
+        "cells": 1073456,
+        "confusion": [
+          [
+            46080,
+            299,
+            1,
+            2677,
+            72,
+            1412,
+            1099
+          ],
+          [
+            253,
+            511303,
+            307,
+            2942,
+            67,
+            9262,
+            924
+          ],
+          [
+            12,
+            693,
+            795,
+            327,
+            0,
+            550,
+            14
+          ],
+          [
+            1421,
+            6800,
+            50,
+            102298,
+            12,
+            17339,
+            6076
+          ],
+          [
+            51,
+            77,
+            0,
+            209,
+            171,
+            152,
+            99
+          ],
+          [
+            763,
+            14054,
+            79,
+            10584,
+            12,
+            258906,
+            2481
+          ],
+          [
+            1113,
+            1779,
+            4,
+            7920,
+            15,
+            4517,
+            57385
+          ]
+        ]
+      },
+      "improvement": -0.009954290148719342,
+      "median": -0.005028525962074926,
+      "interval": [
+        -0.017208958840155473,
+        -0.0026268717192358556
+      ],
+      "wins": 49,
+      "ties": 0,
+      "losses": 93,
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "cellcharter_hops_linear",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.6833134807367557,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.6907350432764099,
+        0.6820341680063899,
+        0.6698868190676279,
+        0.677421218379925,
+        0.6962707888888092
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.7391530137195598,
+        "cells": 1073456,
+        "confusion": [
+          [
+            46768,
+            321,
+            4,
+            1962,
+            8,
+            1466,
+            1111
+          ],
+          [
+            228,
+            512063,
+            219,
+            2738,
+            69,
+            8895,
+            846
+          ],
+          [
+            13,
+            654,
+            864,
+            312,
+            0,
+            531,
+            17
+          ],
+          [
+            1577,
+            6582,
+            55,
+            101697,
+            18,
+            17798,
+            6269
+          ],
+          [
+            50,
+            83,
+            0,
+            202,
+            171,
+            158,
+            95
+          ],
+          [
+            778,
+            13657,
+            113,
+            10477,
+            9,
+            259345,
+            2500
+          ],
+          [
+            1101,
+            1819,
+            11,
+            7860,
+            15,
+            4514,
+            57413
+          ]
+        ]
+      },
+      "improvement": -0.0032640674120689877,
+      "median": -0.003229236321294293,
+      "interval": [
+        -0.00970814576578206,
+        0.003182971080748387
+      ],
+      "wins": 51,
+      "ties": 0,
+      "losses": 91,
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "markers_catboost",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.5652300593422911,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.5740185078032591,
+        0.5607066012053447,
+        0.5635787604024489,
+        0.5632386106265479,
+        0.5644554955908535
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.5688185990399923,
+        "cells": 1073456,
+        "confusion": [
+          [
+            43866,
+            495,
+            0,
+            2043,
+            0,
+            3895,
+            1341
+          ],
+          [
+            152,
+            496736,
+            0,
+            1316,
+            0,
+            26113,
+            741
+          ],
+          [
+            13,
+            1208,
+            0,
+            58,
+            0,
+            1105,
+            7
+          ],
+          [
+            2568,
+            9790,
+            0,
+            75040,
+            0,
+            40870,
+            5728
+          ],
+          [
+            56,
+            48,
+            0,
+            206,
+            0,
+            281,
+            168
+          ],
+          [
+            1333,
+            21139,
+            0,
+            10171,
+            0,
+            251342,
+            2894
+          ],
+          [
+            2168,
+            3572,
+            0,
+            10166,
+            0,
+            9219,
+            47608
+          ]
+        ]
+      },
+      "improvement": -0.12134748880653382,
+      "median": -0.11503905834524714,
+      "interval": [
+        -0.13354884670961903,
+        -0.10915331459524694
+      ],
+      "wins": 6,
+      "ties": 0,
+      "losses": 136,
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_annotation",
+      "task": "spatial_ecology",
+      "method": "marker_ablation_linear",
+      "metric": "patient_macro_f1",
+      "n": 142,
+      "score": 0.4259633153289649,
+      "reference": "markers_linear",
+      "fold_scores": [
+        0.4419798491732784,
+        0.41067654619806765,
+        0.41950851291097496,
+        0.4387093753273906,
+        0.4189162300096339
+      ],
+      "aux": {
+        "pooled_macro_f1": 0.49894368816188644,
+        "cells": 1073456,
+        "confusion": [
+          [
+            17466,
+            11232,
+            0,
+            10972,
+            4,
+            2626,
+            9340
+          ],
+          [
+            767,
+            492455,
+            25,
+            5986,
+            7,
+            24609,
+            1209
+          ],
+          [
+            3,
+            856,
+            657,
+            252,
+            0,
+            608,
+            15
+          ],
+          [
+            3348,
+            26597,
+            42,
+            60736,
+            4,
+            31759,
+            11510
+          ],
+          [
+            129,
+            105,
+            0,
+            179,
+            0,
+            91,
+            255
+          ],
+          [
+            395,
+            49473,
+            25,
+            12227,
+            2,
+            221136,
+            3621
+          ],
+          [
+            5961,
+            6338,
+            0,
+            17077,
+            2,
+            11849,
+            31506
+          ]
+        ]
+      },
+      "improvement": -0.26061423281985985,
+      "median": -0.2540359383351299,
+      "interval": [
+        -0.27367581504150357,
+        -0.24783581501390184
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 142,
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_neighborhood",
+      "task": "spatial_ecology",
+      "method": "field_pool",
+      "metric": "field_patient_jsd",
+      "n": 142,
+      "score": 0.1969245587782908,
+      "reference": "field_pool",
+      "fold_scores": [
+        0.18802709097948245,
+        0.19356154994841906,
+        0.18819950274009306,
+        0.21331175288975232,
+        0.20196077149901695
+      ],
+      "aux": {},
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_neighborhood",
+      "task": "spatial_ecology",
+      "method": "shuffled_neighbors",
+      "metric": "field_patient_jsd",
+      "n": 142,
+      "score": 0.23671097256885176,
+      "reference": "field_pool",
+      "fold_scores": [
+        0.2234272594549834,
+        0.23344325753149806,
+        0.23030790303102291,
+        0.2569170407127018,
+        0.24005052454802472
+      ],
+      "aux": {},
+      "improvement": -0.03978641379056097,
+      "median": -0.03875390646914825,
+      "interval": [
+        -0.04187257573940852,
+        -0.037677565017245576
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 142,
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "stanford_neighborhood",
+      "task": "spatial_ecology",
+      "method": "actual_neighbors",
+      "metric": "field_patient_jsd",
+      "n": 142,
+      "score": 0.02884939184456182,
+      "reference": "field_pool",
+      "fold_scores": [
+        0.023915915095204444,
+        0.03193401657415802,
+        0.029122109777478675,
+        0.0338810486049295,
+        0.025459899600315607
+      ],
+      "aux": {},
+      "improvement": 0.16807516693372893,
+      "median": 0.1743752562183707,
+      "interval": [
+        0.15919565223144083,
+        0.1767388881126341
+      ],
+      "wins": 142,
+      "ties": 0,
+      "losses": 0,
+      "name": "微环境空间生态状态表征"
+    },
+    {
+      "track": "tonic_panel",
+      "task": "treatment_remodeling",
+      "method": "no_change",
+      "metric": "patient_channel_scaled_mae",
+      "n": 23,
+      "score": 0.9651852400394911,
+      "reference": "no_change",
+      "fold_scores": [
+        0.6034184659231544,
+        1.0187970614181707,
+        1.0499626842402687,
+        1.0296978695404495,
+        1.1798944962096327
+      ],
+      "aux": {},
+      "name": "治疗条件下的微环境重塑预测"
+    },
+    {
+      "track": "tonic_panel",
+      "task": "treatment_remodeling",
+      "method": "train_mean_delta",
+      "metric": "patient_channel_scaled_mae",
+      "n": 23,
+      "score": 1.0230743243185347,
+      "reference": "no_change",
+      "fold_scores": [
+        0.6889106913209243,
+        1.105166494222621,
+        1.0752564358236667,
+        1.093444490999869,
+        1.2025658471226903
+      ],
+      "aux": {},
+      "improvement": -0.057889084279043435,
+      "median": -0.06532648479671965,
+      "interval": [
+        -0.09961277566066874,
+        -0.016950026613322365
+      ],
+      "wins": 9,
+      "ties": 0,
+      "losses": 14,
+      "name": "治疗条件下的微环境重塑预测"
+    },
+    {
+      "track": "tonic_panel",
+      "task": "treatment_remodeling",
+      "method": "ridge_delta",
+      "metric": "patient_channel_scaled_mae",
+      "n": 23,
+      "score": 1.4205925830502155,
+      "reference": "no_change",
+      "fold_scores": [
+        1.236267658986159,
+        1.8781120174214032,
+        1.177631806904643,
+        1.3693030871435634,
+        1.4340899112549184
+      ],
+      "aux": {},
+      "improvement": -0.4554073430107241,
+      "median": -0.28816243108080125,
+      "interval": [
+        -0.6838516364226196,
+        -0.2629583941931289
+      ],
+      "wins": 2,
+      "ties": 0,
+      "losses": 21,
+      "name": "治疗条件下的微环境重塑预测"
+    },
+    {
+      "track": "tonic_panel",
+      "task": "treatment_remodeling",
+      "method": "train_mean_followup",
+      "metric": "patient_channel_scaled_mae",
+      "n": 23,
+      "score": 0.9605157592872958,
+      "reference": "no_change",
+      "fold_scores": [
+        0.8897319004412105,
+        1.1006775670001523,
+        0.9687214855466204,
+        0.9876935238251767,
+        0.8363584008417945
+      ],
+      "aux": {},
+      "improvement": 0.004669480752195575,
+      "median": 0.03724633062785654,
+      "interval": [
+        -0.14470605681899487,
+        0.15467084255351782
+      ],
+      "wins": 14,
+      "ties": 0,
+      "losses": 9,
+      "name": "治疗条件下的微环境重塑预测"
+    },
+    {
+      "track": "tonic_panel",
+      "task": "treatment_remodeling",
+      "method": "train_median_followup",
+      "metric": "patient_channel_scaled_mae",
+      "n": 23,
+      "score": 0.8969528574158012,
+      "reference": "no_change",
+      "fold_scores": [
+        0.7774171146256142,
+        0.9854458576363208,
+        0.9793144713812056,
+        0.9097202491512031,
+        0.8200368764357283
+      ],
+      "aux": {},
+      "improvement": 0.06823238262369005,
+      "median": 0.04605712327321543,
+      "interval": [
+        -0.07530958884688291,
+        0.21895100330581033
+      ],
+      "wins": 14,
+      "ties": 0,
+      "losses": 9,
+      "name": "治疗条件下的微环境重塑预测"
+    },
+    {
+      "track": "tonic_panel",
+      "task": "treatment_remodeling",
+      "method": "train_median_delta",
+      "metric": "patient_channel_scaled_mae",
+      "n": 23,
+      "score": 0.9856061402995628,
+      "reference": "no_change",
+      "fold_scores": [
+        0.6229490015445152,
+        1.0537348603932912,
+        1.0767829332252234,
+        1.0440936755706594,
+        1.1813081371980403
+      ],
+      "aux": {},
+      "improvement": -0.020420900260071692,
+      "median": -0.008064798844766852,
+      "interval": [
+        -0.05827184969484949,
+        0.014337904205375571
+      ],
+      "wins": 10,
+      "ties": 0,
+      "losses": 13,
+      "name": "治疗条件下的微环境重塑预测"
+    },
+    {
+      "track": "gse_static",
+      "task": "remodeling_assisted_response",
+      "method": "train_prevalence",
+      "metric": "log_loss",
+      "n": 18,
+      "score": 0.5979836529301675,
+      "reference": "train_prevalence",
+      "fold_scores": [
+        0.5986906605504564,
+        0.6538861686744841,
+        0.5299108233685832
+      ],
+      "aux": {
+        "brier": 0.20348556843312088,
+        "auroc": 0.4307692307692308,
+        "auprc": 0.6936226166995398,
+        "n_positive": 13,
+        "n_negative": 5,
+        "cells": 7482,
+        "bags": 62,
+        "specificity": 0.0,
+        "sensitivity": 1.0
+      },
+      "name": "重塑辅助的临床响应预测"
+    },
+    {
+      "track": "gse_static",
+      "task": "remodeling_assisted_response",
+      "method": "rna_logistic",
+      "metric": "log_loss",
+      "n": 18,
+      "score": 0.8906465914749838,
+      "reference": "train_prevalence",
+      "fold_scores": [
+        0.8679380632670727,
+        1.0807862576221352,
+        0.6942709315894778
+      ],
+      "aux": {
+        "brier": 0.3136330031642372,
+        "auroc": 0.18461538461538463,
+        "auprc": 0.5984155299200549,
+        "n_positive": 13,
+        "n_negative": 5,
+        "cells": 7482,
+        "bags": 62,
+        "specificity": 0.0,
+        "sensitivity": 0.6923076923076923
+      },
+      "improvement": -0.2926629385448163,
+      "median": -0.2538669679893499,
+      "interval": [
+        -0.5070837544157177,
+        -0.09834518895587666
+      ],
+      "wins": 6,
+      "ties": 0,
+      "losses": 12,
+      "name": "重塑辅助的临床响应预测"
+    },
+    {
+      "track": "gse_static",
+      "task": "remodeling_assisted_response",
+      "method": "rna_catboost",
+      "metric": "log_loss",
+      "n": 18,
+      "score": 0.976899592044516,
+      "reference": "train_prevalence",
+      "fold_scores": [
+        0.9226052119621251,
+        1.2144051622394216,
+        0.7679050399259768
+      ],
+      "aux": {
+        "brier": 0.3366303878904521,
+        "auroc": 0.13846153846153847,
+        "auprc": 0.6152209467254717,
+        "n_positive": 13,
+        "n_negative": 5,
+        "cells": 7482,
+        "bags": 62,
+        "specificity": 0.0,
+        "sensitivity": 0.6153846153846154
+      },
+      "improvement": -0.37891593911434845,
+      "median": -0.3656468913326212,
+      "interval": [
+        -0.6079579383610282,
+        -0.1690812474018932
+      ],
+      "wins": 5,
+      "ties": 0,
+      "losses": 13,
+      "name": "重塑辅助的临床响应预测"
+    },
+    {
+      "track": "gse_static",
+      "task": "remodeling_assisted_response",
+      "method": "bag_equal_logistic",
+      "metric": "log_loss",
+      "n": 18,
+      "score": 0.9592831248477458,
+      "reference": "train_prevalence",
+      "fold_scores": [
+        0.8725129762693893,
+        1.2828977571571543,
+        0.692423774086155
+      ],
+      "aux": {
+        "brier": 0.3472929414550035,
+        "auroc": 0.2153846153846154,
+        "auprc": 0.6496975812021062,
+        "n_positive": 13,
+        "n_negative": 5,
+        "cells": 7482,
+        "bags": 62,
+        "specificity": 0.0,
+        "sensitivity": 0.6153846153846154
+      },
+      "improvement": -0.3612994719175784,
+      "median": -0.2644004226325662,
+      "interval": [
+        -0.6011919574122282,
+        -0.14020789389747612
+      ],
+      "wins": 6,
+      "ties": 0,
+      "losses": 12,
+      "name": "重塑辅助的临床响应预测"
+    }
+  ],
+  "stanford_checks": {
+    "classes": [
+      "B",
+      "Cancer",
+      "Granulocyte",
+      "Mono_Mac",
+      "NK",
+      "Structural",
+      "T"
+    ],
+    "support": [
+      51640,
+      525058,
+      2391,
+      133996,
+      759,
+      286879,
+      72733
+    ],
+    "fields": 277,
+    "true_vs_permuted_annotation": {
+      "improvement": 0.006690222736650355,
+      "median": 0.0024273620721549927,
+      "interval": [
+        -0.000653740933964579,
+        0.014270446908125988
+      ],
+      "wins": 82,
+      "ties": 0,
+      "losses": 60
+    },
+    "true_vs_permuted_neighborhood": {
+      "improvement": 0.2078615807242899,
+      "median": 0.20940638947717777,
+      "interval": [
+        0.19736201139104503,
+        0.2177666197040559
+      ],
+      "wins": 142,
+      "ties": 0,
+      "losses": 0
+    }
+  },
+  "area_screen": {
+    "candidate_n": 23,
+    "fields": 93,
+    "cells_read": false,
+    "training": false,
+    "clinical_eligibility": null,
+    "area_only": true,
+    "stages": [
+      {
+        "phase": "baseline",
+        "region": "all",
+        "positive_fields": 47,
+        "patients": 23,
+        "multiple_fields": 16,
+        "cumulative_patients": 23
+      },
+      {
+        "phase": "baseline",
+        "region": "cancer_core",
+        "positive_fields": 43,
+        "patients": 21,
+        "multiple_fields": 14,
+        "cumulative_patients": 21
+      },
+      {
+        "phase": "baseline",
+        "region": "cancer_border",
+        "positive_fields": 44,
+        "patients": 22,
+        "multiple_fields": 14,
+        "cumulative_patients": 21
+      },
+      {
+        "phase": "on_nivo",
+        "region": "cancer_core",
+        "positive_fields": 33,
+        "patients": 19,
+        "multiple_fields": 10,
+        "cumulative_patients": 17
+      }
+    ],
+    "common_positive_area_n": 17,
+    "both_core_repeated_n": 4
+  },
+  "published_probe_macro_f1": {
+    "CentiGraph": {
+      "nine_cohort_equal_mean": 0.600618,
+      "danenberg2022breast": 0.415679
+    },
+    "KRONOS (corrected wrapper)": {
+      "nine_cohort_equal_mean": 0.5759532222222222,
+      "danenberg2022breast": 0.403653
+    },
+    "measured markers": {
+      "nine_cohort_equal_mean": 0.5763683333333334,
+      "danenberg2022breast": 0.379582
+    }
+  },
+  "published_med_glvfm_five_run_mean": {
+    "NicheFlow": {
+      "test/x/mae": 0.8925336599349976,
+      "test/nn_class/f1": 0.6637924313545227,
+      "test/spd/mean": 0.003975950740277767
+    },
+    "RPCFlow": {
+      "test/x/mae": 1.0451924562454225,
+      "test/nn_class/f1": 0.5864278674125671,
+      "test/spd/mean": 0.005858128704130649
+    },
+    "SPFlow": {
+      "test/x/mae": 1.0155758380889892,
+      "test/nn_class/f1": 0.25115126073360444,
+      "test/spd/mean": 0.00592244528234005
+    }
+  },
+  "aggregate_reader_sha256": "712b95e05f89960a9832ccc6665033b02bffc8b4312fef9848951795052de27c"
+}
