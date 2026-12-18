@@ -30,7 +30,7 @@ from_multimodal(data: MultimodalInput, registry: FeatureRegistry, *,
 
 build_patient_bags(inputs: Sequence[PatientBlockInput], registry: FeatureRegistry, *,
                    bag_size: int, n_bags: int, seed: int = 0,
-                   task: str = 'A') -> PatientBags
+                   task: str | None = None) -> PatientBags
 
 validate_split_isolation(inputs: Sequence[PatientBlockInput]) -> None
 
@@ -46,17 +46,17 @@ class PatientBags:
 
 ## Sampling and validation contract
 
-- `n_bags` is the maximum **per input block**, not a global patient limit. Rows are ranked by SHA-256 of seed, explicit identity/source/sample/unit IDs; successive disjoint chunks contain at most `bag_size` rows. There is no replacement within or across a block's bags, and no padding, oversampling, or duplicated cells. One ROI yields exactly one one-row bag, even when four bags are requested. The final partial bag is retained.
-- Sorting inputs by source/sample and ranking by unit ID makes selected IDs invariant to input/row ordering. Different seeds can yield different selections. Feature columns, registry numbering, biological scale and modality are not merged or fitted.
+- For [current research tasks](TASK_PROTOCOL.md) use `spatial_ecology`, `treatment_remodeling` or `remodeling_assisted_response`. With coordinates, each input spatial group becomes one bag in group-ID order. **All supplied rows** stay in their own field. If any group exceeds `bag_size` or their number exceeds `n_bags` per block, the call fails instead of subsampling. Upstream QC, completeness before the bridge, coordinate calibration and field boundaries must be audited separately. Do not split a field across input blocks.
+- `task=None` is generic sampling, not a research task. Generic calls, historical replay and nonspatial controls rank rows by SHA-256 of seed, identity/source/sample/unit IDs; successive disjoint chunks contain at most `bag_size` rows, with at most `n_bags` chunks **per input block**. No padding, replacement or duplicated cells. This path does not guarantee preserved neighborhoods.
 - Output tensors and metadata are copied. Row masks, coordinates, spatial groups, pi prior/valid/confidence, LR prior/valid, u, observation IDs and declared row metadata are sliced together. Feature IDs and scalar categorical assay/unit IDs remain unchanged. `feature_mask` is always required, and pi/LR priors require explicit validity masks.
 - The bridge's original values, reasons, presence, coordinates, spatial groups, reason details and record IDs are sliced using the original retained-row map. Output raw provenance is bag-local, `retained_row_indices` is rebased, and `original_row_indices` retains the input raw positions. Unrecognized block metadata is rejected, not heuristically sliced. Extra non-label row fields must be declared in `row_metadata` with exactly N rows; label/target/outcome/response/clinical keys are rejected there.
 - Output `targets` and `target_masks` are empty. Regimen, condition, transition, endpoint, horizon, density and target-area settings are reset to neutral values. Supplied pi/LR/u remain declared input features; the caller must ensure these are truly baseline/label-independent and not derived from outcomes. The interface cannot detect mislabeled numerical leakage.
 - Output `sample_id` is a stable JSON encoding of `[source_id, original_sample_id, bag_index]`, avoiding same-name cross-source collisions. `metadata['patient_input_v2']` retains `original_sample_id`, `parent_sample_id`, selected indices, unit IDs and source/timepoint/split/isolation declarations.
 - A patient call accepts one patient, split, and (for multiple blocks) one **explicit non-None timepoint and phase**. Multiple sources/modalities are not automatically paired, registered or co-spatial merely because these strings match. Different timepoints must be separate calls; this interface does not implement target-side pairing.
-- Unknown patient (`None`) is allowed for A with an explicit isolation key. B/C require known patient and timepoint and **baseline only**. A permits unknown/post/on-treatment phase for a standalone block. B gating does **not** establish a full B task: target-side pairing and supervision contracts remain outside this interface.
+- The full Chinese name is also accepted for each research task. All require a known patient, timepoint and **baseline only**. Declared hospital sources/paths are rejected. Unknown patients with an explicit isolation key or a standalone non-baseline block are only for generic encoding or historical replay. This gate does not validate the treatment plan, pair a follow-up target, fit a remodeling model or verify cross-fitting.
 - IDs must be unique per block and per source/modality across blocks. The same physical unit may be declared in different modalities, but this does not imply alignment. Raw images and patient summary units are rejected; finite embedding vectors must use the independent `IMAGE_EMBEDDING:<encoder>:<dimension>` namespace, never RNA/probe/protein.
 - Call `validate_split_isolation` on the **complete** training/development/validation declarations before separate patient calls. It rejects patient **or** isolation-key cross-split overlap, including unknown patients with reused isolation keys. `val` is normalized to `validation`; test/hold/protected declarations are unsupported. An omitted partition cannot be checked. Sampling does not replace partition governance.
-- Missing coordinates produce nonspatial bags. Coordinates without explicit group IDs are rejected to prevent the legacy model's implicit same-group graph. Known group IDs do not independently prove correct physical grouping or calibrated coordinate units.
+- Missing coordinates are rejected for `spatial_ecology`. Other modes can supply nonspatial controls; coordinates without explicit group IDs are never accepted. `availability.sampling` distinguishes intact input groups from nonspatial samples for research tasks.
 
 ## Availability is not trained capability
 
@@ -86,7 +86,8 @@ data = prepare_input(
     patient_id='example-patient', timepoint='t0', input_phase='baseline')
 item = from_multimodal(data, registry, sample_id='sample-1', assay_id=0,
                        unit_id=0, split='train', isolation_key='example-isolation')
-patient = build_patient_bags([item], registry, bag_size=2, n_bags=3, seed=7, task='C')
+patient = build_patient_bags([item], registry, bag_size=2, n_bags=3, seed=7,
+                             task='remodeling_assisted_response')  # nonspatial control input only
 assert [b.n_obs for b in patient.bags] == [2, 2, 1]
 config = ModelConfig(n_features=registry.n_features,
                      feature_registry_sha256=registry.sha256)
@@ -106,10 +107,10 @@ bound = [replace(b, metadata={**b.metadata,
     for b in patient.bags]
 with torch.no_grad():
     context_output = joint.forward_context(bound)
-# Engineering execution only. No prediction quality, training or B target pairing is established.
+# Engineering execution only. No prediction quality, training or target pairing is established.
 ```
 
-Use ordinary `BCModel` / `JointBCModel` for compatible RNA/protein/image inputs; probe blocks require `ProbeBCModel` / `ProbeJointBCModel`. A blocks with unknown phase can run per-block reconstruction/encoding, **not** `forward_patient` or `forward_context` because those existing APIs require baseline.
+Use ordinary `BCModel` / `JointBCModel` for compatible RNA/protein/image inputs; probe blocks require `ProbeBCModel` / `ProbeJointBCModel`. Generic blocks with unknown phase can run per-block reconstruction/encoding, **not** `forward_patient` or `forward_context` because those existing APIs require baseline.
 
 `forward_patient` and the existing weak supervisor use equal-block means. Passing sub-bags therefore gives **equal-bag weighting**, not equal-original-biological-sample weighting. A larger original sample can contribute more bags, and a short last bag gets the same weight as a full one. Preserve `original_sample_id` when designing a separately validated aggregation policy; this module does not introduce a learned MIL/fusion head or claim that its sampling defines an unbiased clinical estimator.
 

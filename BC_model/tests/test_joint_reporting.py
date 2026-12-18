@@ -103,7 +103,7 @@ class AggregationTests(unittest.TestCase):
         self.assertAlmostEqual(metric["group_equal_micro"]["value"], 0.04)
         self.assertEqual(metric["group_equal_micro"]["n_patients"], 2)
         rows[1]["y_true"] = 0
-        with self.assertRaisesRegex(ValueError, "conflicting C true labels"):
+        with self.assertRaisesRegex(ValueError, "conflicting response labels"):
             summarize_validation(rows)
 
     def test_bad_split_always_rejected(self):
@@ -135,10 +135,10 @@ class AggregationTests(unittest.TestCase):
         self.assertIsNone(no_label["per_source"][0]["metrics"]["brier"]["value"])
 
     def test_c_duplicate_patient_across_modality_rejected(self):
-        with self.assertRaisesRegex(ValueError, "duplicate C"):
+        with self.assertRaisesRegex(ValueError, "duplicate response"):
             summarize_validation([c_row("a", "p", 0, 0.1),
                                   c_row("b", "p", 0, 0.2, modality="other")])
-        with self.assertRaisesRegex(ValueError, "duplicate C"):
+        with self.assertRaisesRegex(ValueError, "duplicate response"):
             summarize_validation([c_row("a", None, 0, 0.1, isolation_key="i"),
                                   c_row("b", None, 1, 0.9, isolation_key="i")])
 
@@ -196,7 +196,7 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 write_validation_report(link, [])
 
-    def test_abc_figures_safe_paths_and_rcparams(self):
+    def test_historical_inputs_produce_named_figures_safe_paths_and_rcparams(self):
         import matplotlib
         source = "../../escape/source"
         rows = [row("a", source, "pa", "A", unit="spot"), row("b", source, "pb", "B"),
@@ -210,7 +210,10 @@ class ReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "report"
             report = write_validation_report(output, rows, examples=examples)
-            self.assertEqual(report["figure_counts"], {"total": 3, "by_task": {"A": 1, "B": 1, "C": 1}})
+            names = {"masked_reconstruction": 1, "expression_moments": 1, "direct_response": 1}
+            self.assertEqual(report["schema_version"], "2.0")
+            self.assertEqual(report["figure_counts"], {"total": 3, "by_task": names})
+            self.assertEqual({row['task'] for row in report['per_record']}, set(names))
             for figure in report["figures"]:
                 path = output / figure["path"]
                 self.assertEqual(path.parent, output / "figures")
@@ -218,7 +221,7 @@ class ReportTests(unittest.TestCase):
                 self.assertIn("NOT CLINICAL", figure["caption"])
             self.assertEqual(json.loads((output / "validation.json").read_text()), report)
             with (output / "metrics.csv").open() as stream:
-                self.assertTrue(list(csv.DictReader(stream)))
+                self.assertEqual({r['task'] for r in csv.DictReader(stream)}, set(names))
             self.assertIn("cannot be simply ranked", (output / "README.md").read_text())
             self.assertFalse((Path(temporary) / "escape").exists())
         self.assertEqual(before, dict(matplotlib.rcParams))

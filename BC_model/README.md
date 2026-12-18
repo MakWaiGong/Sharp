@@ -1,4 +1,26 @@
-# BC 空间条件模型 v0.1（研究原型）
+# TNBC｜从治疗前组织预测微环境重塑
+
+**主问题：已知治疗前浸润水平和治疗计划，空间分布还能否帮助预测未见患者治疗中的微环境？** 先验证可测性和纵向预测，再问能否改善临床响应预测。不把三项结果加成总分。
+
+| 科学任务 | 研究地位 | 需要证明什么 |
+|---|---|---|
+| 微环境空间生态状态表征 | 辅助 | 在患者留出和空间负对照下，能否识别组成、功能状态与邻域组织？ |
+| **治疗条件下的微环境重塑预测** | **核心** | 仅用基线和既定方案，能否预测规定窗口的实测表型，且优于不变、平均变化和静态水平参照？ |
+| 重塑辅助的临床响应预测 | 下游验证 | 在相同基线信息下，重塑监督或折外预测的重塑值，能否让患者响应概率更准确？ |
+
+**首轮只设计 TONIC 分区密度检验。** 控制全组织及核心区基线 CD8 T 细胞密度与已知诱导计划，检验加入边缘区密度后预测治疗中核心区密度的误差是否下降。23 人是历史开发候选上限，不是通过质控人数。先核对分母和重复性，不读取响应标签。
+
+从[现行科学任务协议](docs/TASK_PROTOCOL.md)和[研究设计草案](configs/task_protocol_draft_v2.json)开始。以下命令只读设计，不训练、不划分患者、不解除封存：
+
+```bash
+python -B src/bc_model/task_cli.py list
+python -B src/bc_model/task_cli.py describe --task 治疗条件下的微环境重塑预测
+python -B src/bc_model/task_cli.py validate --manifest configs/task_protocol_draft_v2.json
+```
+
+## 已有工程原型与复现边界
+
+下文介绍可复用的模型组件，不代表已完成以上科学验证。旧清单、目录与冻结检查请走[历史复现入口](docs/TASK_PROTOCOL_V1.md)。
 
 本项目实现两阶段的表达—空间—动态区域层级模型，包含可选 π 类型分支、区域与表型头、治疗后数量/分布/空间头、患者 response 头，以及组成和潜在通讯变化辅助头。区域软归属在每层参与区域图与回传，基线阶段不依赖药物条件。详见 `CONTRACT.md` 和 `docs/FORMULA_AUDIT.md`。
 
@@ -19,9 +41,9 @@
 - `artifacts/`：本地训练输出和检查点，被 `.gitignore` 排除，不应上传到 Git。
 - 原始数据与旧输入包继续保存在 `/data/yat/BC/`。代码不会对其执行写操作，也不操作 STHELAR 下载进程。
 
-## 当前已验证的环境
+## 早期工程原型的环境记录
 
-使用服务器现有的 Conda `cell2location` 环境：Python 3.10、PyTorch 2.5.1、NumPy、SciPy、h5py 和 AnnData。`yat_bc` 当前缺 PyTorch/AnnData，**不要为了本项目直接升级它**。真实模型训练所需独立环境应单独锁定并由用户确认。
+早期原型使用服务器 Conda `cell2location` 环境：Python 3.10、PyTorch 2.5.1、NumPy、SciPy、h5py 和 AnnData。直接运行上述科学任务命令只需 Python 3.10+ 标准库。真实模型训练所需环境应单独锁定并由用户确认。
 
 运行时不需要登录 GitHub。本项目可使用本地 Git；目前不需要远端仓库或推送。
 
@@ -90,7 +112,7 @@ PYTHONPATH=src /data/conda/miniconda3/envs/cell2location/bin/python \
 
 1. 本项目 H5AD 读取器默认是单样本、小块 **smoke 适配器**；未提供 registry 时局部 feature IDs 只对该块有意义，不能用于跨数据集联合训练。已有可选 `FeatureRegistry`，但所有输入数据的原始字段到 canonical ID 的来源映射尚未全部实现或验证；不能把未测 panel 当作零值。
 2. 外部 cell2location/RCTD 调用、STAIG 冻结模型加载、原始图像切块/encoder、生产级多模态配准和全部原始数据集 reader 未在首版实现。
-3. 没有真实 HCC 配对治疗训练、患者留出验证、外部数据集 benchmark，也没有经验证的疗效或生物学准确率。
+3. 既往表达统计试验不能验证本轮 TNBC 分区密度预测，也不能替代外部验证或证明临床增益。
 4. `List A/B`、BRAF 组名与 cSCC 临床/FOV crosswalk 未解析时不得赋具体药物或结局；不能由统一入口补造监督。
 5. 患者级响应训练必须先可靠地把每个 baseline 观测块和终点对应到患者，并保证所有切片/时间点在同一划分；`input_phase` 检查不是临床来源认证。
 

@@ -58,7 +58,7 @@ def run(*args):
                           cwd=ROOT, env=env, text=True, capture_output=True, timeout=120)
 
 
-@pytest.mark.parametrize('mode', ['joint', 'C'])
+@pytest.mark.parametrize('mode', ['joint', 'direct_response', 'expression_moments', 'masked_reconstruction'])
 def test_planning_training_reporting_and_checkpoint_roundtrip(tmp_path, mode):
     manifest = fixture_manifest(tmp_path / 'source')
     plan = tmp_path / 'plan.json'
@@ -66,18 +66,25 @@ def test_planning_training_reporting_and_checkpoint_roundtrip(tmp_path, mode):
     assert planned.returncode == 0, planned.stderr
     out = tmp_path / 'run'
     trained = run('fit', '--manifest', manifest, '--split-plan', plan, '--output', out,
-                  '--max-steps', 3, '--task-mode', mode)
+                  '--max-steps', 3, '--objective', mode, '--weight-expression-moments', '0.5')
     assert trained.returncode == 0, trained.stdout + trained.stderr
     summary = json.loads((out / 'summary.json').read_text())
+    assert summary['task_mode'] == mode
+    objectives = {'masked_reconstruction', 'expression_moments', 'direct_response'}
+    assert set(summary['task_source_exposures']) == (objectives if mode == 'joint' else {mode})
+    assert set(summary['figure_counts']['by_task']) == objectives
+    config = json.loads((out / 'training/config.json').read_text())
+    assert config['plan']['task_weights']['B'] == 0.5  # internal checkpoint key remains stable
     assert summary['actual_optimizer_steps'] > 0
     assert summary['checkpoint_validation_reproduced'] is True
     assert summary['withheld_records_not_opened_by_loader'] > 0
     ledger = json.loads((out / 'data_access_ledger.json').read_text())
     assert {row['split'] for row in ledger} <= {'train', 'validation'}
-    if mode == 'C':
+    if mode == 'direct_response':
         assert all(row['record_id'].endswith('-baseline') for row in ledger)
     validation = json.loads((out / 'validation_report/validation.json').read_text())
     assert validation['scope'] == 'validation'
+    assert all(row['task'] in objectives for row in validation['per_record'])
     assert (out / 'training/checkpoint.pt').is_file()
     refused = run('fit', '--manifest', manifest, '--split-plan', plan, '--output', out)
     assert refused.returncode == 2
@@ -92,3 +99,10 @@ def test_unknown_run_is_rejected_before_creating_output(tmp_path):
     result = run('fit', '--manifest', manifest, '--split-plan', plan, '--run', 'nonexistent', '--output', out)
     assert result.returncode == 2
     assert not out.exists()
+
+
+def test_fit_help_separates_engineering_objectives_from_research():
+    help_text = run('fit', '--help').stdout
+    assert '--weak-response' in help_text and '--objective' in help_text
+    for old in ('--weak-c', '--weight-a', '--weight-b', '--weight-c', '--task-mode'):
+        assert old not in help_text

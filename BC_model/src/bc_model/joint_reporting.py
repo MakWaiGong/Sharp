@@ -14,6 +14,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 from .artifact_paths import resolve_artifact_path
+from .joint_objectives import RECONSTRUCTION, MOMENTS, DIRECT_RESPONSE, V1_KEYS, objective_name
 
 __all__ = ["summarize_validation", "write_validation_report"]
 _DEFINITION = ("task", "endpoint", "modality", "unit", "metric_scale")
@@ -64,7 +65,8 @@ def _rows(rows):
             _text(row[key], key)
         for key in ("patient_key", "isolation_key", "endpoint", "reason"):
             _text(row[key], key, nullable=True)
-        if row["task"] not in ("A", "B", "C") or row["unit"] not in ("cell", "spot", "roi", "aoi", "fov"):
+        row["task"] = objective_name(row["task"])
+        if row["unit"] not in ("cell", "spot", "roi", "aoi", "fov"):
             raise ValueError("invalid task or unit")
         if row["status"] not in ("available", "unavailable"):
             raise ValueError("invalid status")
@@ -83,10 +85,10 @@ def _rows(rows):
         if record_key in seen:
             raise ValueError("duplicate source/record_id")
         seen.add(record_key)
-        if row["task"] == "C":
+        if row["task"] == DIRECT_RESPONSE:
             response_key = (_identity(row), row["endpoint"])
             if response_key in c_seen:
-                raise ValueError("duplicate C source/patient-or-fallback/endpoint response")
+                raise ValueError("duplicate response for source/patient-or-fallback/endpoint")
             c_seen.add(response_key)
             y, probability = original.get("y_true"), original.get("probability")
             if y is not None:
@@ -135,7 +137,7 @@ def _classification(rows, global_patients=False):
     for grouped_rows in groups.values():
         labels = {row["y_true"] for row in grouped_rows}
         if len(labels) != 1:
-            raise ValueError("conflicting C true labels for the same declared global patient/endpoint")
+            raise ValueError("conflicting response labels for the same declared global patient/endpoint")
         pairs.append((_mean([row["probability"] for row in grouped_rows]), next(iter(labels))))
     result = {"brier": _metric(_mean([(p - y) ** 2 for p, y in pairs]), identities)}
     positives = sum(y for _, y in pairs)
@@ -178,7 +180,7 @@ def _aggregate(rows, global_patients=False):
         metrics[name] = _metric(_mean([_mean(values) for values in groups.values()]), list(groups),
                                 None if groups else "no available finite metric observations")
         metrics[name]["n_sources"] = len(contributing_sources)
-    if rows and rows[0]["task"] == "C":
+    if rows and rows[0]["task"] == DIRECT_RESPONSE:
         # Never trust caller-provided values under these reserved names.
         metrics.update(_classification(rows, global_patients))
         paired_sources = {row["source_id"] for row in rows if row["status"] == "available"
@@ -250,7 +252,7 @@ def summarize_validation(rows, *, source_ids=None):
             contributing_rows = [row for row in selected if row["source_id"] in valid_sources
                                  and row["status"] == "available"
                                  and ((row.get("y_true") is not None and row.get("probability") is not None)
-                                      if row["task"] == "C" and name in _C_METRICS
+                                      if row["task"] == DIRECT_RESPONSE and name in _C_METRICS
                                       else row["metrics"].get(name) is not None)]
             macro.update(_counts([_identity(row, True) for row in contributing_rows]))
             macro["patient_count_scope"] = "distinct_declared_global_patient_keys"
@@ -258,7 +260,7 @@ def summarize_validation(rows, *, source_ids=None):
             metrics[name] = {"source_equal_macro": macro, "group_equal_micro": pooled}
         cross_source.append({**dict(zip(_DEFINITION, definition)), "n_sources_with_rows": len(corresponding),
                              "metrics": metrics})
-    result = {"schema_version": "1.0", "scope": "validation", "notice": _NOTICE,
+    result = {"schema_version": "2.0", "scope": "validation", "notice": _NOTICE,
               "per_record": rows, "source_coverage": coverage, "per_source": per_source,
               "cross_source": cross_source,
               "warnings": ["Caller-supplied status describes training coverage; it is not independently verified.",
@@ -294,13 +296,13 @@ def _prepare_examples(examples, rows):
                 raise ValueError(f"example missing {key}")
         if example["split"] != "validation":
             raise ValueError("example split must be validation")
-        source, record, task = example["source_id"], example["record_id"], example["task"]
+        source, record, task = example["source_id"], example["record_id"], objective_name(example["task"])
         row = lookup.get((source, record))
         if row is None or row["task"] != task:
             raise ValueError("example must reference a matching validation row")
         base = {"source_id": source, "record_id": record, "task": task, "endpoint": row["endpoint"]}
-        if task == "C":
-            omissions.append({**base, "reason": "C figures use only paired labels/probabilities from rows, not examples"})
+        if task == DIRECT_RESPONSE:
+            omissions.append({**base, "reason": "response figures use only paired labels/probabilities from rows, not examples"})
             continue
         if row["status"] != "available":
             omissions.append({**base, "reason": "record marked unavailable"})
@@ -308,58 +310,58 @@ def _prepare_examples(examples, rows):
         if counts[(source, task)] >= 2:
             omissions.append({**base, "reason": "maximum two examples per source/task"})
             continue
-        if task == "A":
+        if task == RECONSTRUCTION:
             if example.get("pos") is None or example.get("domain") is None:
-                omissions.append({**base, "reason": "A requires pos and latent domain labels; no spatial figure produced"})
+                omissions.append({**base, "reason": "reconstruction requires pos and latent domain labels; no spatial figure produced"})
                 continue
             position = [_vector(pair, "pos") for pair in example["pos"]]
             domain = list(example["domain"])
             if not position or any(len(pair) != 2 for pair in position) or len(domain) != len(position):
-                raise ValueError("A requires nonempty pos Nx2 and domain N")
+                raise ValueError("reconstruction requires nonempty pos Nx2 and domain N")
             for label in domain:
                 if not isinstance(label, (str, numbers.Real)) or isinstance(label, bool):
                     raise ValueError("domain labels must be strings or finite numbers")
                 if isinstance(label, numbers.Real):
                     _number(label, "domain")
-            unit = _text(example.get("unit"), "A unit")
+            unit = _text(example.get("unit"), "reconstruction unit")
             if unit != row["unit"]:
-                raise ValueError("A example unit must match its row")
+                raise ValueError("reconstruction example unit must match its row")
             prepared.append({**base, "pos": position, "domain": [str(label) for label in domain],
                              "coordinate_unit": _text(example.get("coordinate_unit"), "coordinate_unit"), "unit": unit})
-        elif task == "B":
+        elif task == MOMENTS:
             if example.get("observed_mean") is None or example.get("predicted_mean") is None:
-                omissions.append({**base, "reason": "B requires observed and predicted feature means"})
+                omissions.append({**base, "reason": "expression moments require observed and predicted feature means"})
                 continue
             observed = _vector(example["observed_mean"], "observed_mean")
             predicted = _vector(example["predicted_mean"], "predicted_mean")
             names = example.get("feature_names")
             if not isinstance(names, (list, tuple)) or not observed or len(observed) != len(predicted) or len(names) != len(observed):
-                raise ValueError("B requires matching nonempty means and feature_names")
+                raise ValueError("expression moments require matching nonempty means and feature_names")
             for name in names:
                 _text(name, "feature name")
             prepared.append({**base, "observed_mean": observed, "predicted_mean": predicted,
                              "feature_names": list(names), "scale": _text(example.get("scale"), "scale")})
         counts[(source, task)] += 1
-    # Every available A/B row without an example has an explicit omission.
+    # Every reconstruction or expression row without an example has an explicit omission.
     referenced = {(item["source_id"], item["record_id"]) for item in prepared + omissions}
     for row in rows:
-        if row["task"] in ("A", "B") and (row["source_id"], row["record_id"]) not in referenced:
+        if row["task"] in (RECONSTRUCTION, MOMENTS) and (row["source_id"], row["record_id"]) not in referenced:
             omissions.append({"source_id": row["source_id"], "record_id": row["record_id"], "task": row["task"],
                               "endpoint": row["endpoint"], "reason": "no example supplied; no spatial/feature evidence inferred"})
     c_groups = defaultdict(list)
     for row in rows:
-        if row["task"] == "C":
+        if row["task"] == DIRECT_RESPONSE:
             c_groups[(row["source_id"], row["endpoint"])].append(row)
     for (source, endpoint), selected in c_groups.items():
-        base = {"source_id": source, "record_id": None, "task": "C", "endpoint": endpoint}
+        base = {"source_id": source, "record_id": None, "task": DIRECT_RESPONSE, "endpoint": endpoint}
         usable = [row for row in selected if row["status"] == "available" and row.get("y_true") is not None and row.get("probability") is not None]
         if not usable:
             omissions.append({**base, "reason": "no available paired y_true/probability; labels are never fabricated"})
-        elif counts[(source, "C")] >= 2:
+        elif counts[(source, DIRECT_RESPONSE)] >= 2:
             omissions.append({**base, "reason": "maximum two endpoint figures per source/task; endpoints not mixed"})
         else:
             prepared.append({**base, "rows": usable})
-            counts[(source, "C")] += 1
+            counts[(source, DIRECT_RESPONSE)] += 1
     return prepared, omissions
 
 
@@ -375,9 +377,9 @@ def _draw(directory, prepared):
     with matplotlib.rc_context({"text.usetex": False, "text.parse_math": False}):
         for index, example in enumerate(prepared):
             task = example["task"]
-            figure = Figure(figsize=(8, 5 if task != "B" else 6), constrained_layout=True)
+            figure = Figure(figsize=(8, 5 if task != MOMENTS else 6), constrained_layout=True)
             canvas = FigureCanvasAgg(figure)
-            if task == "A":
+            if task == RECONSTRUCTION:
                 axis = figure.add_subplot(111)
                 domains = list(dict.fromkeys(example["domain"]))
                 for domain in domains:
@@ -387,8 +389,8 @@ def _draw(directory, prepared):
                 axis.set_ylabel(f"y ({example['coordinate_unit']})")
                 axis.set_aspect("equal", adjustable="datalim")
                 axis.legend(fontsize=7)
-                caption = f"A: latent-domain scatter; coordinate unit={example['coordinate_unit']}; unit={example['unit']}. Not H&E or cell-contact evidence."
-            elif task == "B":
+                caption = f"Masked reconstruction: latent-domain scatter; coordinate unit={example['coordinate_unit']}; unit={example['unit']}. Not H&E or cell-contact evidence."
+            elif task == MOMENTS:
                 axis = figure.add_subplot(121)
                 observed, predicted = example["observed_mean"], example["predicted_mean"]
                 axis.scatter(observed, predicted, s=20)
@@ -398,7 +400,7 @@ def _draw(directory, prepared):
                 distribution.boxplot([observed, predicted])
                 distribution.set_xticks([1, 2], ["Observed", "Predicted"])
                 distribution.set_ylabel(f"Feature means ({example['scale']})")
-                caption = f"B: {len(observed)} feature means and distribution summary; scale={example['scale']}. Not pointwise ROI registration; no paired spatial evidence inferred."
+                caption = f"Expression moments: {len(observed)} feature means and distribution summary; scale={example['scale']}. Not pointwise ROI registration; no paired spatial evidence inferred."
             else:
                 axis = figure.add_subplot(111)
                 selected = example["rows"]
@@ -411,9 +413,9 @@ def _draw(directory, prepared):
                 axis.set_ylabel("Predicted probability (0–1)")
                 axis.legend(fontsize=8)
                 identity = _counts([_identity(row) for row in selected])["identity_basis"]
-                caption = f"C: endpoint={example['endpoint']!r}; probability scale=0–1; identity={identity}. True labels supplied by caller; no threshold or clinical interpretation."
+                caption = f"Direct response: endpoint={example['endpoint']!r}; probability scale=0–1; identity={identity}. True labels supplied by caller; no threshold or clinical interpretation."
             caption = _NOTICE + ". " + caption
-            figure.suptitle(_NOTICE + "\n" + f"Task {task} | source={example['source_id']}", fontsize=9)
+            figure.suptitle(_NOTICE + "\n" + f"Objective: {task.replace('_', ' ')} | source={example['source_id']}", fontsize=9)
             relative = "figures/" + _slug(example["source_id"], task, example["endpoint"], example["record_id"], index) + ".png"
             canvas.print_png(str(directory / relative))
             figure.clear()
@@ -460,7 +462,7 @@ def write_validation_report(output, rows, *, examples=None, source_ids=None, con
                   figures=_draw(output, prepared), figure_omissions=omissions,
                   artifacts={"json": "validation.json", "metrics_csv": "metrics.csv", "readme": "README.md", "figures_directory": "figures"})
     report["figure_counts"] = {"total": len(report["figures"]),
-                              "by_task": {task: sum(item["task"] == task for item in report["figures"]) for task in ("A", "B", "C")}}
+                              "by_task": {task: sum(item["task"] == task for item in report["figures"]) for task in V1_KEYS}}
     with (output / "validation.json").open("x", encoding="utf-8") as handle:
         json.dump(report, handle, allow_nan=False, ensure_ascii=True, indent=2)
         handle.write("\n")
@@ -474,13 +476,13 @@ def write_validation_report(output, rows, *, examples=None, source_ids=None, con
              "Unknown identities use isolation_key or record_id; these are NOT established patient-independent observations.",
              "patient_key is a caller-declared global key: cross-source micro first averages within each global patient; unknown keys stay source-local.",
              "source_equal_macro averages valid source metrics (the same patient may contribute to multiple sources); group_equal_micro deduplicates declared global patients and retains source-local fallback groups.",
-             "For C micro, repeated global-patient probabilities are averaged; conflicting true labels are rejected; ROC-AUC/AP are then recomputed, not averaged over patients.",
-             "C reserves brier, roc_auc, average_precision; both classes are required for the latter two.",
+             "For response micro, repeated global-patient probabilities are averaged; conflicting true labels are rejected; ROC-AUC/AP are then recomputed, not averaged over patients.",
+             "Direct response reserves brier, roc_auc, average_precision; both classes are required for the latter two.",
              "No threshold is chosen or optimized. Endpoint names are preserved; HCCresponse is not relabeled pCR.",
              "Tiny validation samples have no clinical interpretation. Caller context (seed/fold/train-config hash) is UNVERIFIED.",
              "", f"## Figures ({len(report['figures'])})", "",
-             "At most two figures per source/task. Each B example produces ONE PNG with two panels.",
-             "C uses one endpoint per PNG; additional endpoints beyond the cap are explicitly omitted, never mixed.",
+             "At most two figures per source/objective. Each expression example produces ONE PNG with two panels.",
+             "Direct response uses one endpoint per PNG; additional endpoints beyond the cap are explicitly omitted, never mixed.",
              ""]
     for item in report["figures"]:
         lines += [f"![{item['task']} validation figure]({item['path']})", "", item["caption"], ""]

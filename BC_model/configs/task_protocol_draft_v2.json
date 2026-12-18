@@ -1,0 +1,34 @@
+{
+  "version": "bc_task_protocol_v2",
+  "status": "design_only",
+  "split_unit": "patient",
+  "preprocessing": "training_fold_only",
+  "tasks": {
+    "spatial_ecology": {
+      "input_phase": "baseline",
+      "spatial_context": "intact_field_of_view",
+      "validation": ["independent_annotation", "held_out_neighborhood_statistics"],
+      "controls": ["without_coordinates", "within_field_permutation"]
+    },
+    "treatment_remodeling": {
+      "source_id": "TONIC_MIBI_ZENODO_17065908",
+      "cohort_role": "development_candidates_only",
+      "input_phase": "baseline",
+      "target_window": "on_nivo",
+      "treatment": "planned_induction_at_baseline",
+      "target": "CD8T__cell_cluster_density__cancer_core",
+      "added_predictor": "CD8T__cell_cluster_density__cancer_border",
+      "adjust_for_baseline_area_fractions": null,
+      "missing_region": "unavailable",
+      "required_pair_evidence": ["same_patient", "same_source", "same_organ", "comparable_specimen", "comparable_assay_and_unit", "verified_window", "valid_region_denominators"]
+    },
+    "remodeling_assisted_response": {
+      "input_phase": "baseline",
+      "endpoint": null,
+      "require_observed_followup_at_inference": false,
+      "training_features": "inner_out_of_fold",
+      "held_out_features": "outer_training_only",
+      "comparisons": ["training_prevalence", "static_nonspatial", "static_spatial", "auxiliary_supervision", "predicted_remodeling"]
+    }
+  }
+}

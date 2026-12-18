@@ -1,4 +1,4 @@
-"""Isolated synthetic protocol tests: no real data, training, or model files."""
+"""Historical v1 protocol regression tests: synthetic, no data or training."""
 import copy
 import json
 import os
@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src' / 'bc_model'))
-import task_protocol as protocol
+import task_protocol_v1 as protocol
 
 
 def item(status, reason='synthetic audit'):
@@ -455,12 +455,12 @@ class ProtocolTests(unittest.TestCase):
         self.assertFalse(plan['executes_model'])
 
     def test_cli_reads_stdin_writes_only_stdout(self):
-        process = subprocess.run([sys.executable, '-B', str(ROOT / 'src' / 'bc_model' / 'task_cli.py'),
+        process = subprocess.run([sys.executable, '-B', str(ROOT / 'src' / 'bc_model' / 'task_cli_v1.py'),
                                   'validate', '--manifest', '-'], input=json.dumps(self.draft),
                                  capture_output=True, text=True, check=False)
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertEqual(json.loads(process.stdout)['status'], 'draft')
-        bad = subprocess.run([sys.executable, '-B', str(ROOT / 'src' / 'bc_model' / 'task_cli.py'),
+        bad = subprocess.run([sys.executable, '-B', str(ROOT / 'src' / 'bc_model' / 'task_cli_v1.py'),
                               'validate', '--manifest', '-'], input='{"bad": NaN}',
                              capture_output=True, text=True, check=False)
         self.assertEqual(bad.returncode, 2)

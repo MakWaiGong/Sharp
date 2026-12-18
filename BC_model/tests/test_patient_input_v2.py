@@ -1,6 +1,7 @@
 """Synthetic-only patient bag contract tests; no real data or training."""
 from dataclasses import replace
 from copy import deepcopy
+import json
 
 import pytest
 import torch
@@ -10,6 +11,7 @@ from bc_model.multimodal_input import Feature, prepare_input
 from bc_model.schemas import ObservationBlock
 from bc_model.patient_input_v2 import (PatientBlockInput, from_multimodal,
                                       build_patient_bags, validate_split_isolation)
+from bc_model.task_protocol import ECOLOGY, REMODELING, RESPONSE, TASKS
 
 
 def fixture(n=7, modality='rna', patient='p1', phase='baseline', timepoint='t0',
@@ -147,6 +149,61 @@ def test_unknown_identity_a_only():
     assert build(item, reg).patient_id is None
     with pytest.raises(ValueError, match='known patient'):
         build(item, reg, task='C')
+
+
+@pytest.mark.parametrize('task', TASKS)
+def test_research_inputs_preserve_each_field_and_reject_partial_sampling(task):
+    reg, item = fixture(coords=True)
+    raw = deepcopy(item.block.metadata['multimodal_input_v1'])
+    raw['spatial_groups'] = ['left', 'right', 'left', 'right', 'left', 'right', 'left']
+    from bc_model.multimodal_input import MultimodalInput
+    item = from_multimodal(MultimodalInput.from_json(json.dumps(raw)), reg, sample_id='fovs',
+                           assay_id=0, unit_id=0, split='train', isolation_key='i1')
+    result = build(item, reg, task=task, bag_size=4, n_bags=2)
+    assert result.availability['task'] == task
+    assert result.availability['sampling'] == ['intact_input_group'] * 2
+    assert result.availability['trained_capability'] is False
+    assert [b.metadata['patient_input_v2']['selected_indices'] for b in result.bags] == [[0, 2, 4, 6], [1, 3, 5]]
+    for b in result.bags:
+        assert len(b.group_ids.unique()) == 1
+        assert len(set(b.metadata['multimodal_input_v1']['spatial_groups'])) == 1
+        assert not b.targets and not b.target_masks
+    for size, count in ((3, 2), (4, 1)):
+        with pytest.raises(ValueError, match='intact spatial groups'):
+            build(item, reg, task=task, bag_size=size, n_bags=count)
+    wrong_group = replace(item.block, group_ids=torch.zeros_like(item.block.group_ids))
+    with pytest.raises(ValueError, match='original field of view'):
+        build(replace(item, block=wrong_group), reg, task=task, bag_size=7)
+
+
+def test_full_name_and_sealed_source_guard():
+    reg, item = fixture(coords=True)
+    assert build(item, reg, task='微环境空间生态状态表征', bag_size=7).availability['task'] == ECOLOGY
+    for field, value in [('source_id', 'TNBC-HOSPITAL-40'), ('source_file', '/sealed/hospital_tnbc_40/sample')]:
+        sealed = deepcopy(item)
+        sealed.block.metadata['multimodal_input_v1'][field] = value
+        if field == 'source_id':
+            sealed = replace(sealed, row_sources=(value,) * len(sealed.unit_ids))
+        with pytest.raises(PermissionError, match='sealed'):
+            build(replace(sealed, **{field: value}), reg, task=REMODELING, bag_size=7)
+
+
+@pytest.mark.parametrize('task', TASKS)
+def test_research_inputs_are_baseline_only(task):
+    for phase in ('unknown', 'post', 'on_treatment'):
+        reg, item = fixture(phase=phase, coords=True)
+        with pytest.raises(ValueError, match='baseline'):
+            build(item, reg, task=task)
+    reg, item = fixture(patient=None, coords=True)
+    with pytest.raises(ValueError, match='known patient'):
+        build(item, reg, task=task)
+    reg, item = fixture()
+    if task == ECOLOGY:
+        with pytest.raises(ValueError, match='coordinates'):
+            build(item, reg, task=task)
+    else:
+        assert task in (REMODELING, RESPONSE)
+        assert build(item, reg, task=task).availability['sampling'] == ['nonspatial_sample'] * 3
 
 
 def test_multiple_blocks_reject_duplicates_patients_splits_time():

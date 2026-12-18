@@ -1,6 +1,8 @@
-# 联合训练开发入口：实现、首轮试训与限制
+# 联合训练开发入口｜工程组件与历史试训
 
-## 最终研究目标与本版边界
+> 现行研究设计见[科学任务协议](TASK_PROTOCOL.md)。本训练器仅提供 `--objective masked_reconstruction`（掩码重建）、`--objective expression_moments`（表达矩）、`--objective direct_response`（直接响应）及 `joint`（联合工程试验），不是空间重塑或临床增量验证器。分别使用 `--weight-masked-reconstruction`、`--weight-expression-moments`、`--weight-direct-response`；可选 `--weak-response` 仅用于直接响应。新摘要和验证报告采用工程目标全名。下文保留旧版复现记录，旧清单、训练账本、随机种子与检查点绑定键不改写。
+
+## 早期工程目标与本版边界
 
 用户已批准一个共享表征主干、药物条件转移及多任务输出头的总体模型。治疗后预测限定为**基线位置上的表达／状态**与**患者级治疗后分布**，不声称生成真实新切片、细胞迁移或未经配准的逐位置真值。
 

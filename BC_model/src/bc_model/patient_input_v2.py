@@ -12,6 +12,8 @@ import torch
 from .schemas import ObservationBlock
 from .feature_registry import FeatureRegistry
 from .multimodal_input import MultimodalInput, to_observation_block
+from .joint_split import _hospital as is_hospital_source
+from .task_protocol import ECOLOGY, task_id
 
 _NAMESPACES = {'rna': 'RNA:', 'probe': 'PROBE:', 'protein': 'PROTEIN:',
                'image_embedding': 'IMAGE_EMBEDDING:'}
@@ -233,19 +235,52 @@ def _slice(item, indices, bag_index):
     return ObservationBlock(**values).validate()
 
 
+def _bag_indices(item, *, bag_size, n_bags, seed, preserve_fields):
+    if preserve_fields:
+        # Never rebuild neighborhoods from a truncated or interleaved cell sample.
+        groups = {}
+        metadata = item.block.metadata
+        raw = metadata.get('multimodal_input_v1')
+        labels = metadata.get('spatial_group_labels')
+        for row, group in enumerate(item.block.group_ids.detach().cpu().tolist()):
+            if raw is not None:
+                original = metadata['retained_row_indices'][row]
+                if (not raw.get('spatial_groups') or not labels or not 0 <= group < len(labels)
+                        or labels[group] != raw['spatial_groups'][original]):
+                    raise ValueError('spatial group disagrees with original field of view')
+            groups.setdefault(group, []).append(row)
+        if len(groups) > n_bags or any(len(rows) > bag_size for rows in groups.values()):
+            raise ValueError('intact spatial groups exceed bag capacity; do not truncate fields')
+        for group in sorted(groups):
+            yield groups[group]
+        return
+
+    def rank(i):
+        fields = [seed, item.patient_id, item.isolation_key, item.source_id,
+                  item.block.sample_id, item.unit_ids[i]]
+        return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode()).digest(), item.unit_ids[i]
+    order = sorted(range(item.block.n_obs), key=rank)[:bag_size * n_bags]
+    for offset in range(0, len(order), bag_size):
+        yield order[offset:offset + bag_size]
+
+
 def build_patient_bags(inputs: Sequence[PatientBlockInput], registry: FeatureRegistry, *,
-                       bag_size: int, n_bags: int, seed: int = 0, task: str = 'A') -> PatientBags:
+                       bag_size: int, n_bags: int, seed: int = 0, task: str | None = None) -> PatientBags:
     """Return at most n_bags disjoint chunks PER input block; never pad/repeat.
 
-    Blocks/modalities are not concatenated or aligned by row order. B/C are strictly
-    baseline-only and require known patient/timepoint. Priors remain input-only
-    caller assertions and never establish trained task capability.
+    With a research task, require a known patient at baseline and keep each
+    spatial group intact. None is generic sampling, not a scientific task.
+    Group completeness before ingestion remains a caller assertion.
     """
     for name, value in [('bag_size', bag_size), ('n_bags', n_bags)]:
         if type(value) is not int or value <= 0:
             raise ValueError(f'{name} must be a positive integer')
-    if type(seed) is not int or task not in {'A', 'B', 'C'}:
-        raise ValueError('invalid seed or task')
+    # Preserve historical sampling only for existing v1 scripts and generic calls.
+    research = task not in (None, 'A', 'B', 'C')
+    if research:
+        task = task_id(task)
+    if type(seed) is not int:
+        raise ValueError('invalid seed')
     items = tuple(_validate(item, registry) for item in inputs)
     if not items:
         raise ValueError('patient inputs cannot be empty')
@@ -257,10 +292,15 @@ def build_patient_bags(inputs: Sequence[PatientBlockInput], registry: FeatureReg
             raise ValueError('patient bag mixes patients or splits')
         if first.patient_id is None and item.isolation_key != first.isolation_key:
             raise ValueError('unknown patients require a shared explicit isolation key')
-        if task in {'B', 'C'} and (item.patient_id is None or item.timepoint is None):
-            raise ValueError('B/C require known patient and timepoint')
-        if task in {'B', 'C'} and item.input_phase != 'baseline':
-            raise ValueError('B/C accept baseline inputs only')
+        if research and (is_hospital_source(item.source_id) or is_hospital_source(item.source_file)):
+            raise PermissionError('hospital source is sealed')
+        if research or task in ('B', 'C'):
+            if item.patient_id is None or item.timepoint is None:
+                raise ValueError('baseline prediction requires known patient and timepoint')
+            if item.input_phase != 'baseline':
+                raise ValueError('research tasks accept baseline inputs only')
+        if task == ECOLOGY and item.block.pos is None:
+            raise ValueError('spatial ecology requires coordinates and spatial groups')
         if len(items) > 1 and (item.timepoint is None or item.timepoint != first.timepoint
                                or item.input_phase != first.input_phase):
             raise ValueError('multiple blocks require the same explicit timepoint and phase')
@@ -276,13 +316,10 @@ def build_patient_bags(inputs: Sequence[PatientBlockInput], registry: FeatureReg
         seen_units.update(units)
     bags, typed, lr, spatial = [], [], [], []
     for item in sorted(items, key=lambda i: (i.source_id, i.block.sample_id)):
-        def rank(i):
-            fields = [seed, item.patient_id, item.isolation_key, item.source_id,
-                      item.block.sample_id, item.unit_ids[i]]
-            return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode()).digest(), item.unit_ids[i]
-        order = sorted(range(item.block.n_obs), key=rank)[:bag_size * n_bags]
-        for offset in range(0, len(order), bag_size):
-            b = _slice(item, order[offset:offset + bag_size], offset // bag_size)
+        chunks = _bag_indices(item, bag_size=bag_size, n_bags=n_bags, seed=seed,
+                              preserve_fields=research and item.block.pos is not None)
+        for bag_index, indices in enumerate(chunks):
+            b = _slice(item, indices, bag_index)
             b.metadata.update(feature_index_scope='frozen_train_registry',
                               registry_sha256=registry.sha256,
                               registry_n_features=registry.n_features,
@@ -298,4 +335,6 @@ def build_patient_bags(inputs: Sequence[PatientBlockInput], registry: FeatureReg
               'spatial_input_available': spatial, 'typed_input_available': typed,
               'lr_input_available': lr, 'trained_capability': False,
               'note': 'Input availability only; no training, label inference, pairing or clinical validation performed.'}
+    if research:
+        report.update(task=task, sampling=['intact_input_group' if s else 'nonspatial_sample' for s in spatial])
     return PatientBags(first.patient_id, first.split, tuple(bags), report)

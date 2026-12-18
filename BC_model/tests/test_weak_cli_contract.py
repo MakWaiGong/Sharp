@@ -11,7 +11,7 @@ def test_weak_c_cli_roundtrip_is_explicit_and_baseline_only(tmp_path):
     assert planned.returncode == 0, planned.stderr
     out = tmp_path / 'weak-run'
     result = run('fit', '--manifest', manifest, '--split-plan', plan, '--output', out,
-                 '--max-steps', 1, '--task-mode', 'C', '--weak-c', '--weak-max-blocks', 2)
+                 '--max-steps', 1, '--objective', 'direct_response', '--weak-response', '--weak-max-blocks', 2)
     assert result.returncode == 0, result.stdout + result.stderr
     summary = json.loads((out / 'summary.json').read_text())
     assert summary['actual_optimizer_steps'] == 1

@@ -2,6 +2,8 @@
 
 **RESEARCH DEVELOPMENT VALIDATION — NOT CLINICAL**
 
+Report schema 2 names **engineering objectives**, not validated [research tasks](TASK_PROTOCOL.md). Historical row and example keys are accepted on input only. New reports use the names below; checkpoint metadata retains its original format.
+
 `bc_model.joint_reporting` is an independent in-memory aggregation and plotting
 module. It does not import a trainer, load a dataset, open hospital/test labels,
 train a model, choose thresholds, or infer clinical meaning. It consumes only the
@@ -48,7 +50,7 @@ record_id: nonempty str
 source_id: nonempty str
 patient_key: nonempty str | null
 isolation_key: nonempty str | null
-task: 'A' | 'B' | 'C'
+task: 'masked_reconstruction' | 'expression_moments' | 'direct_response'
 endpoint: nonempty str | null
 modality: nonempty str
 unit: 'cell' | 'spot' | 'roi'
@@ -61,7 +63,7 @@ n_units: nonnegative int
 n_features: nonnegative int
 ```
 
-C rows may also supply `y_true: 0 | 1 | null` and
+Direct response rows may also supply `y_true: 0 | 1 | null` and
 `probability: finite number in [0,1] | null`. Booleans are not numbers in this
 contract. The endpoint describes what a positive label means; `HCCresponse`
 remains `HCCresponse`, never automatically renamed pCR. A null endpoint is
@@ -121,16 +123,16 @@ identity or statistical independence. Different missingness may give different
 metrics different denominators. No eligible observations yields null + reason.
 Sources with validation rows but no defined metric do not contribute a zero.
 
-### Task C
+### Direct response
 
-C rejects repeated `(source_id, effective patient/fallback identity, endpoint)`
+Direct response rejects repeated `(source_id, effective patient/fallback identity, endpoint)`
 response rows, even across modality/unit/scale. An unknown identity cannot prove
 uniqueness; repeated isolation keys are conservatively rejected too.
 
 Reserved metrics are always calculated from available paired label/probability
 rows: `brier`, `roc_auc`, `average_precision`. Caller scalar values under those
 names do not override the computed values. Other scalar metrics use the common
-aggregation rule. Unpaired labels/probabilities do not contribute to C metrics.
+aggregation rule. Unpaired labels/probabilities do not contribute to response metrics.
 
 - Brier: mean squared probability error.
 - ROC-AUC: rank statistic with half credit for ties.
@@ -147,12 +149,12 @@ aggregation rule. Unpaired labels/probabilities do not contribute to C metrics.
 
 ## Figure API and figure counts
 
-Each A/B example is a dict containing `source_id`, `record_id`, `task`,
+Each reconstruction or expression example is a dict containing `source_id`, `record_id`, `task`,
 `split="validation"`. It must reference an existing matching row. Unavailable
 records are omitted with a reason. All geometry and numeric example values are
 checked for shape and finiteness.
 
-**A** additionally supplies:
+**Masked reconstruction** additionally supplies:
 
 ```text
 pos: N x 2 numeric positions
@@ -166,7 +168,7 @@ actual caller-provided coordinate units. No H&E overlay, cell-contact claim,
 spatial reconstruction or guessed positions are produced. Missing `pos` or
 `domain` means no figure plus an omission reason.
 
-**B** additionally supplies:
+**Expression moments** additionally supplies:
 
 ```text
 observed_mean: F finite feature means
@@ -180,28 +182,28 @@ scatter and observed/predicted feature-mean distribution summary. This is not
 pointwise ROI registration, a spatial match, or evidence that the feature means
 were calculated from paired locations. Scale appears in axes and captions.
 
-**C** defaults to rows, not examples: one probability-dot PNG per source and
+**Direct response** defaults to rows, not examples: one probability-dot PNG per source and
 endpoint using available paired labels/probabilities, with true-label groups.
 Each dot is a supplied unique patient/fallback response within that source.
 Endpoints are never mixed in one figure. Missing labels are not fabricated.
-C examples are ignored with an explicit explanation.
+Response examples are ignored with an explicit explanation.
 
-Each **source/task has at most two figures**. A/B use at most two examples,
-in input order; C uses at most two endpoint groups, in first-seen order.
+Each **source/objective has at most two figures**. Reconstruction and expression use at most two examples,
+in input order; direct response uses at most two endpoint groups, in first-seen order.
 Additional valid examples/endpoints are omitted with reasons, not silently
 merged. A source without validation data produces no chart and remains marked
 unavailable in coverage. Thus:
 
 ```text
 figure_counts.total = len(figures)
-figure_counts.by_task = {A: actual A PNG count, B: actual B PNG count,
-                        C: actual C PNG count}
+figure_counts.by_task = {masked_reconstruction: count, expression_moments: count,
+                         direct_response: count}
 0 <= total <= 6 * number_of_sources_with_validation_rows
 ```
 
-Actual counts depend on eligible examples, paired C labels and caps, **not**
-merely the dataset count. Each B image counts once, not twice. Figure omissions
-are exposed in `figure_omissions`; A/B rows without supplied examples also have
+Actual counts depend on eligible examples, paired response labels and caps, **not**
+merely the dataset count. Each expression image counts once, not twice. Figure omissions
+are exposed in `figure_omissions`; reconstruction and expression rows without supplied examples also have
 explicit omission entries.
 
 Every caption includes **RESEARCH DEVELOPMENT VALIDATION — NOT CLINICAL**, the
@@ -220,7 +222,7 @@ already available. Existing numpy/matplotlib are sufficient for plots.
 
 ```text
 {
-  schema_version: '1.0', scope: 'validation', notice,
+  schema_version: '2.0', scope: 'validation', notice,
   per_record: [normalized rows],
   source_coverage: [{source_id, status, reason, n_records, n_available_records}],
   per_source: [{source_id, task, endpoint, modality, unit, metric_scale,
@@ -264,5 +266,5 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/yat/BC_model/src \
 Tests use only synthetic arrays and temporary directories: patient equal weight,
 missing/unavailable/empty data, definition boundaries, global-patient micro
 deduplication, unknown identities, split rejection, finite/probability checks,
-single-class C, C duplicate/conflicting patient labels, rank AUC/AP ties,
-path traversal, no overwrite, context strictness, figure caps and A/B/C PNGs.
+single-class response, duplicate/conflicting patient labels, rank AUC/AP ties,
+path traversal, no overwrite, context strictness, figure caps and named objective PNGs.

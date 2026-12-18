@@ -384,7 +384,7 @@ def prepare_development_data(manifest, assignments, *, task_mode='joint', max_un
                         return measured
                     shared = measured_features(group['baseline_record_ids']) & measured_features(group['post_record_ids'])
                     if not shared:
-                        reason = 'no shared measured features for the declared B distribution group'
+                        reason = 'no shared measured features for the declared expression distribution group'
                 name = group.get('condition_name')
                 if name is not None and name not in condition_names:
                     reason = 'treatment context absent from training vocabulary'

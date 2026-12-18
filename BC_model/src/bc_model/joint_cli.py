@@ -16,6 +16,7 @@ import sys
 
 from .joint_data import read_json, validate_manifest, prepare_development_data, digest, split_records
 from .joint_split import propose_splits, validate_plan
+from .joint_objectives import DIRECT_RESPONSE, V1_KEYS, named_rows, objective_name
 
 
 def write_json(path, value):
@@ -56,9 +57,10 @@ def run_fit(args):
     if args.device != 'cpu':
         raise ValueError('initial bounded joint development entry supports explicit cpu only')
     if getattr(args, 'weak_c', False) and args.staig_panel is not None:
-        raise ValueError('weak C does not yet support STAIG context; run a separate comparison')
-    if getattr(args, 'weak_c', False) and args.task_mode != 'C':
-        raise ValueError('weak C requires --task-mode C for baseline-only data projection')
+        raise ValueError('weak response does not yet support STAIG context; run a separate comparison')
+    if getattr(args, 'weak_c', False) and args.task_mode != V1_KEYS[DIRECT_RESPONSE]:
+        raise ValueError('weak response requires --objective direct_response for baseline-only data projection')
+    objective = 'joint' if args.task_mode == 'joint' else objective_name(args.task_mode)
     manifest = read_json(args.manifest)
     validate_manifest(manifest)
     if any(row.get('modality') == 'probe' for row in manifest['observations']) and not getattr(args, 'probe_encoder', False):
@@ -94,7 +96,7 @@ def run_fit(args):
         from .weak_joint_model import WeakJointBCModel
         endpoint_keys = sorted({(e['source_id'], e['endpoint_name']) for e in prepared['train_data']['endpoints']})
         if not endpoint_keys:
-            raise ValueError('weak C requires at least one declared training source/endpoint')
+            raise ValueError('weak response requires at least one declared training source/endpoint')
         model = WeakJointBCModel(prepared['config'], prepared['registry'],
             condition_names=prepared['condition_names'], response_endpoint_names=prepared['endpoint_names'],
             endpoint_keys=endpoint_keys, max_blocks=getattr(args, 'weak_max_blocks', 8), seed=args.seed,
@@ -124,7 +126,7 @@ def run_fit(args):
     write_json(output / 'run_selection.json', {'run_id': selected['run_id'],
         'anchor_cluster': selected.get('anchor_cluster'), 'counts': selected['counts'],
         'validation_mode': selected['validation_mode'], 'warnings': selected['warnings'],
-        'split_plan_sha256': plan['plan_sha256'], 'task_mode': args.task_mode})
+        'split_plan_sha256': plan['plan_sha256'], 'task_mode': objective})
     label_ledger = []
     for split in ('train', 'validation'):
         for endpoint in prepared[split + '_data']['endpoints']:
@@ -147,7 +149,7 @@ def run_fit(args):
     result = train_joint(model, prepared['train_data'], validation_data=prepared['validation_data'],
         output_dir=output / 'training', epochs=args.epochs, max_optimizer_steps=args.max_steps,
         lr=args.learning_rate, seed=args.seed, task_mode=args.task_mode,
-        task_weights={'A': args.weight_a, 'B': args.weight_b, 'C': args.weight_c},
+        task_weights={key: getattr(args, 'weight_' + name) for name, key in V1_KEYS.items()},
         device='cpu', bindings=bindings, selection_policy='fixed_epochs')
     validation = result['validation']
     source_ids = sorted({row['source_id'] for row in manifest['observations']
@@ -156,10 +158,10 @@ def run_fit(args):
         sid = source.get('source_id')
         if isinstance(sid, str) and 'hospital' not in sid.casefold() and sid not in source_ids:
             source_ids.append(sid)
-    omissions = prepared['validation_data']['unavailable'] + validation.get('unavailable', [])
+    omissions = named_rows(prepared['validation_data']['unavailable'] + validation.get('unavailable', []))
     report = write_validation_report(output / 'validation_report', validation['rows'],
         examples=validation.get('examples', []), source_ids=sorted(source_ids),
-        context={'bindings': bindings, 'unavailable': omissions,
+        context={'bindings': {**bindings, 'task_mode': objective}, 'unavailable': omissions,
                  'endpoint_names': prepared['endpoint_names'],
                  'condition_names': prepared['condition_names'],
                  'parameter_selection': 'fixed budget; validation reported but not used for adaptive search',
@@ -179,9 +181,9 @@ def run_fit(args):
         raise RuntimeError('checkpoint reload did not reproduce the frozen validation result')
     summary = {'status': ('development_training_completed' if result['actual_optimizer_steps'] > 0
                           else 'unavailable_no_eligible_supervision'), 'output': str(output),
-        'task_source_exposures': result.get('task_source_exposures', {}),
-        'training_unavailable': result.get('training_unavailable', []),
-        'actual_optimizer_steps': result['actual_optimizer_steps'], 'task_mode': args.task_mode,
+        'task_source_exposures': {objective_name(k): v for k, v in result.get('task_source_exposures', {}).items()},
+        'training_unavailable': named_rows(result.get('training_unavailable', [])),
+        'actual_optimizer_steps': result['actual_optimizer_steps'], 'task_mode': objective,
         'shared_bc_initial_state_sha256': initial_shared_sha,
         'staig_enabled': adapter is not None,
         'staig_pretrain_successful_steps': 0 if staig_pretraining is None else staig_pretraining['pretraining']['successful_steps'],
@@ -206,7 +208,7 @@ def run_fit(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='Joint A/B/C development; no internal test or hospital evaluation')
+    parser = argparse.ArgumentParser(description='Engineering objectives only; see bc-tasks for research definitions. No internal test or hospital evaluation.')
     sub = parser.add_subparsers(dest='command', required=True)
     plan = sub.add_parser('plan', help='metadata-only deterministic patient/source split plans')
     plan.add_argument('--manifest', required=True)
@@ -218,19 +220,24 @@ def main(argv=None):
     fit.add_argument('--split-plan', required=True)
     fit.add_argument('--run', default='base')
     fit.add_argument('--output', required=True)
-    fit.add_argument('--task-mode', choices=['joint', 'A', 'B', 'C'], default='joint')
+    modes = fit.add_mutually_exclusive_group()
+    modes.add_argument('--objective', choices=['joint', *V1_KEYS], default='joint',
+                       help='existing trainer objectives, not longitudinal spatial validation')
+    modes.add_argument('--task-mode', choices=['joint', *V1_KEYS.values()], help=argparse.SUPPRESS)
     fit.add_argument('--epochs', type=int, default=1)
     fit.add_argument('--max-steps', type=int, default=24)
     fit.add_argument('--max-units', type=int, default=128)
     fit.add_argument('--max-features', type=int, default=128)
     fit.add_argument('--learning-rate', type=float, default=0.001)
-    fit.add_argument('--weight-a', type=float, default=1.0)
-    fit.add_argument('--weight-b', type=float, default=1.0)
-    fit.add_argument('--weight-c', type=float, default=1.0)
+    for name, key in V1_KEYS.items():
+        weights = fit.add_mutually_exclusive_group()
+        weights.add_argument('--weight-' + name.replace('_', '-'), type=float, default=1.0)
+        weights.add_argument('--weight-' + key.lower(), dest='weight_' + name, type=float, help=argparse.SUPPRESS)
     fit.add_argument('--seed', type=int, default=20261208)
     fit.add_argument('--device', choices=['cpu'], default='cpu')
-    fit.add_argument('--weak-c', action='store_true', help='explicitly enable patient-bag weak C heads; baseline-only, no STAIG context')
-    fit.add_argument('--weak-max-blocks', type=int, default=8, help='predeclared maximum baseline blocks per weak C patient')
+    fit.add_argument('--weak-response', action='store_true', dest='weak_c', help='patient-bag response heads; baseline-only, no STAIG context')
+    fit.add_argument('--weak-c', action='store_true', help=argparse.SUPPRESS)
+    fit.add_argument('--weak-max-blocks', type=int, default=8, help='predeclared maximum baseline blocks per patient')
     fit.add_argument('--probe-encoder', action='store_true', help='explicitly enable independent PROBE encoder; new probe weights are untrained')
     fit.add_argument('--staig-panel', help='explicit shared RNA panel JSON; omission retains BC-only')
     fit.add_argument('--staig-pretrain-steps', type=int, default=8)
@@ -248,6 +255,8 @@ def main(argv=None):
                       'base_counts': result['base']['counts'], 'cv_runs': len(result['runs']),
                       'warnings': result['warnings']}
         else:
+            if args.task_mode is None:
+                args.task_mode = V1_KEYS.get(args.objective, args.objective)
             answer = run_fit(args)
         print(json.dumps(answer, ensure_ascii=False, indent=2, allow_nan=False))
         return 0

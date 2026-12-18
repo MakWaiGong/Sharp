@@ -403,7 +403,7 @@ def evaluate_joint(model, data, *, coverage, seed=20261208, task_mode="joint"):
                 for obs in data["observations"]:
                     covered = coverage["A"].get(_a_key(obs), {}).get("target_counts", {})
                     if not covered or not bool((obs["block"].expanded_feature_mask.sum(1) >= 2).any()):
-                        rows.append(_row(obs, "A", status="unavailable", reason="no trained A features or no maskable observations"))
+                        rows.append(_row(obs, "A", status="unavailable", reason="no trained reconstruction features or no maskable observations"))
                         continue
                     output, block = _a_forward(model, obs, _record_seed(seed, obs["record_id"]))
                     columns = torch.tensor([covered.get(str(i), 0) > 0 for i in block.feature_ids.cpu().tolist()],
@@ -429,14 +429,14 @@ def evaluate_joint(model, data, *, coverage, seed=20261208, task_mode="joint"):
                     covered = coverage["B"].get(_context_key(item, obs), {}).get("mean_feature_counts", {})
                     row = _row(obs, "B", record_id=item["distribution_id"])
                     if not covered:
-                        row.update(status="unavailable", reason="B treatment/modality/unit context was not trained")
+                        row.update(status="unavailable", reason="expression treatment/modality/unit context was not trained")
                         rows.append(row)
                         continue
                     pred, pmask, target, tmask, ids = _b_forward(model, item, by_id)
                     selected = pmask.any(0) & tmask.any(0) & torch.tensor(
                         [covered.get(str(i), 0) > 0 for i in ids], device=pred.device, dtype=torch.bool)
                     if not bool(selected.any()):
-                        row.update(status="unavailable", reason="no common trained B features")
+                        row.update(status="unavailable", reason="no common trained expression features")
                         rows.append(row)
                         continue
                     predicted, observed = _observed_mean(pred, pmask)[selected], _observed_mean(target, tmask)[selected]
@@ -457,13 +457,13 @@ def evaluate_joint(model, data, *, coverage, seed=20261208, task_mode="joint"):
                     row = _row(obs, "C", record_id=item["endpoint_key"], endpoint=item["endpoint_name"])
                     key = _weak_key(item, obs) if _weak_model(model) else _context_key(item, obs, True)
                     if key not in coverage["C"]:
-                        row.update(status="unavailable", reason=("C source/endpoint head was not trained" if _weak_model(model)
-                                   else "C stage/context/endpoint head was not trained"))
+                        row.update(status="unavailable", reason=("response source/endpoint head was not trained" if _weak_model(model)
+                                   else "response stage/context/endpoint head was not trained"))
                     elif _weak_model(model) and not all(
                             type(coverage['C'][key].get('train_label_exposure_counts', {}).get(label)) is int
                             and coverage['C'][key]['train_label_exposure_counts'][label] > 0
                             for label in ('0', '1')):
-                        row.update(status='unavailable', reason='weak C did not consume both training classes for this source/endpoint/modality/unit')
+                        row.update(status='unavailable', reason='weak response did not consume both training classes for this source/endpoint/modality/unit')
                     else:
                         output = _c_forward(model, item, by_id)
                         if _weak_model(model):
