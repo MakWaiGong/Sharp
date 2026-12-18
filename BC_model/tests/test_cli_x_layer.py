@@ -30,8 +30,7 @@ import torch
 torch.set_num_threads(2)
 
 PROJECT = Path(__file__).resolve().parents[1]
-HCC_PATH = Path(os.environ.get('BC_MODEL_HCC_X_H5AD',
-                              '/tmp/bc_hcc_visium_readonly/visium_all.h5ad'))
+HCC_PATH = Path(os.environ['BC_MODEL_HCC_X_H5AD']) if os.environ.get('BC_MODEL_HCC_X_H5AD') else None
 REGULARIZERS = {'region_smooth', 'region_entropy', 'region_occupancy'}
 POST_KEYS = ('post_composition', 'post_density', 'post_counts', 'post_programs',
              'post_distribution', 'post_spatial', 'communication_delta')
@@ -129,6 +128,8 @@ class XLayerAssertions:
 class XOnlyFixtureCLITests(XLayerAssertions, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from h5ad_fixture_options import portable_fixture_strings
+        portable_fixture_strings(cls)
         cls.temp = tempfile.TemporaryDirectory(prefix='bc_model_test_cli_x_')
         cls.addClassCleanup(cls.temp.cleanup)
         cls.root = Path(cls.temp.name)
@@ -273,7 +274,7 @@ class XOnlyFixtureCLITests(XLayerAssertions, unittest.TestCase):
         self.assertEqual(fixture_fingerprint(changed_source), before)
 
 
-@unittest.skipUnless(HCC_PATH.is_file(), 'optional read-only HCC X fixture is unavailable on this host')
+@unittest.skipUnless(HCC_PATH is not None and HCC_PATH.is_file(), 'optional HCC fixture not supplied')
 class OptionalHCCXLayerCLITests(XLayerAssertions, unittest.TestCase):
     def test_real_hcc_x_only_smoke_is_small_read_only_and_not_clinical_training(self):
         before = bounded_real_fingerprint(HCC_PATH)

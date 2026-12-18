@@ -95,6 +95,17 @@ class ResearchTasks(unittest.TestCase):
         old = ROOT / 'configs' / 'task_protocol_draft_v1.json'
         self.assertEqual(run('validate', '--manifest', str(old)).returncode, 2)
 
+    def test_public_status_is_not_clinical_authorization(self):
+        status = run('status')
+        self.assertEqual(status.returncode, 0, status.stderr)
+        report = json.loads(status.stdout)
+        self.assertFalse(report['executes_model'] or report['training_authorized'])
+        self.assertEqual([r['technical_rows'] for r in report['tasks']], [9,6,4])
+        self.assertTrue(all(r['formal_score'] is None for r in report['tasks']))
+        self.assertIsNone(report['clinical_eligibility'])
+        self.assertEqual(report['area_screen_only']['common_positive_area_n'],17)
+        self.assertEqual(report['area_screen_only']['both_core_repeated_n'],4)
+
 
 if __name__ == '__main__':
     unittest.main()

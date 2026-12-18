@@ -17,6 +17,7 @@ from bc_model.data.h5ad import _index, _column
 from bc_model.feature_registry import FeatureRegistry
 from bc_model.schemas import ObservationBlock
 from bc_model.patient_input_v2 import PatientBlockInput, build_patient_bags, validate_split_isolation
+from bc_model.task_protocol import RESPONSE
 SOURCE_ID='TNBC_GSE246613'
 ROOT=Path('/data/yat/BC')
 SOURCE=ROOT/'tnbc_singlecell_tcr_spacial/GSE246613_cell_typist_annotated_cnv.h5ad'
@@ -188,7 +189,7 @@ def run(output=OUTPUT,seed=SEED):
                 ma=csr_subset(h['layers/measured_mask'],selected,fi,[]);require(np.isin(ma,[0,1]).all(),'invalid layer mask');mask&=ma.astype(bool)
             require(np.isfinite(values).all(),'nonfinite source value; no imputation permitted');require(mask.any(axis=1).all(),'entirely unmeasured row')
             selected_ids=[ids[i] for i in selected];item=make_item(r,selected_ids,values,mask,registry,keys,selected);all_items.append(item)
-            result=build_patient_bags([item],registry,bag_size=128,n_bags=4,seed=seed,task='C')
+            result=build_patient_bags([item],registry,bag_size=128,n_bags=4,seed=seed,task=RESPONSE)
             require([uid for b in result.bags for uid in b.metadata['patient_input_v2']['unit_ids']]==selected_ids,'v2 preselection mismatch')
             patient_bags=[]
             for j,b in enumerate(result.bags):

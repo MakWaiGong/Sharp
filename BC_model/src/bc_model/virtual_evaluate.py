@@ -327,6 +327,9 @@ def _moment_results(arr, detail, baseline, baseline_mask, ids, followup, baselin
     return result
 
 
+MOMENT_AGGREGATION = 'features equally weighted per sample; samples equally weighted within patient; patients equally weighted'
+
+
 def _aggregate_moments(samples):
     output = {}
     for dataset in sorted({x['dataset_id'] for x in samples}):
@@ -339,7 +342,7 @@ def _aggregate_moments(samples):
                 if value['status'] == 'available': grouped[row['patient_id']].append(value)
             results = {'samples_total':len(subset), 'patients_total':len({x['patient_id'] for x in subset}),
                        'samples_evaluable':sum(len(v) for v in grouped.values()), 'patients_evaluable':len(grouped),
-                       'aggregation':'features equally weighted per sample; samples equally weighted within patient; patients equally weighted',
+                       'aggregation':MOMENT_AGGREGATION,
                        'metrics':{}}
             for kind in ('mae','mse'):
                 def patient_avg(values, key):

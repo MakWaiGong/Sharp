@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""No-training patient-input smoke: explicit public train NPZ gate, no scaler fit."""
+"""Synthetic input check by default. Historical public input replay is opt-in."""
 from __future__ import annotations
 import argparse
 from dataclasses import replace
@@ -9,7 +9,6 @@ from pathlib import Path
 import re
 import sys
 import traceback
-from datetime import datetime
 import numpy as np
 import torch
 from bc_model.feature_registry import FeatureRegistry
@@ -18,6 +17,7 @@ from bc_model.patient_input_v2 import PatientBlockInput, from_multimodal, build_
 from bc_model.probe_model import ProbeJointBCModel
 from bc_model.joint_model import JointBCModel
 from bc_model.schemas import ModelConfig, ObservationBlock
+from bc_model.task_protocol import RESPONSE
 
 ROOT = Path('/data/yat/BC')
 MANIFEST_DIR = ROOT / 'output/output_2nd_full_1209'
@@ -172,7 +172,8 @@ def tensor_summary(value, path='output', results=None):
     return results
 
 def forward_bags(model, item, registry):
-    bags = build_patient_bags([item], registry, bag_size=4, n_bags=3, seed=20261216, task='A')
+    # Chunks from old panels are an engineering diagnostic, never a spatial benchmark.
+    bags = build_patient_bags([item], registry, bag_size=4, n_bags=3, seed=20261216)
     members, outputs = [], []
     for b in bags.bags:
         meta = b.metadata['patient_input_v2']; idx = meta['selected_indices']
@@ -193,9 +194,9 @@ def forward_bags(model, item, registry):
             'all_tensor_outputs_finite': finite, 'grad_enabled': False,
             'input_tensor_sha256': hashlib.sha256(b.x.numpy().tobytes()).hexdigest()})
     assert len(members) == len(set(members)), 'bags must not repeat observations'
-    patient_forward = {'executed': False, 'reason': 'not a declared baseline input'}
-    if item.input_phase == 'baseline':
-        c_bags = build_patient_bags([item], registry, bag_size=4, n_bags=3, seed=20261216, task='C')
+    patient_forward = {'executed': False, 'reason': 'requires a nonspatial baseline control'}
+    if item.input_phase == 'baseline' and item.block.pos is None:
+        c_bags = build_patient_bags([item], registry, bag_size=4, n_bags=3, seed=20261216, task=RESPONSE)
         assert [b.metadata['patient_input_v2']['unit_ids'] for b in c_bags.bags] == [b.metadata['patient_input_v2']['unit_ids'] for b in bags.bags]
         with torch.no_grad():
             context = model.forward_context([execution_block(model, b) for b in c_bags.bags], transition_mode='disabled')
@@ -204,7 +205,7 @@ def forward_bags(model, item, registry):
         assert summary and all(not t['requires_grad'] for t in summary.values())
         assert all(t.get('finite_on_available', t.get('finite', False)) for t in summary.values())
         patient_forward = {'executed': True, 'api': 'ProbeJointBCModel.forward_context -> virtual.forward_patient',
-            'bag_builder_task': 'C', 'transition_mode': 'disabled',
+            'bag_builder_task': RESPONSE, 'transition_mode': 'disabled',
             'bag_count': len(c_bags.bags), 'tensor_summary': summary,
             'interpretation': 'random untrained structure/finite smoke only, not valid treatment prediction'}
     return {'patient_forward': patient_forward, 'availability': bags.availability, 'bags': outputs, 'unique_observations': len(members),
@@ -266,7 +267,7 @@ def synthetic(registry_out, tests):
              expected='patient bag mixes patients or splits')
     negative(tests, 'api_reject_cross_split', lambda: validate_split_isolation([protein, replace(protein, split='val')]))
     negative(tests, 'api_reject_mixed_row_patients', lambda: build_patient_bags([replace(protein, row_patients=('another_patient',)+protein.row_patients[1:])], registry, bag_size=4, n_bags=3))
-    negative(tests, 'api_reject_unknown_phase_for_C', lambda: build_patient_bags([protein], registry, bag_size=4, n_bags=3, task='C'))
+    negative(tests, 'api_reject_unknown_phase_for_response', lambda: build_patient_bags([protein], registry, bag_size=4, n_bags=3, task=RESPONSE), 'baseline')
     assert before == param_hash(model)
     results['parameter_hash_unchanged'] = True
     tests.append({'name': 'synthetic_mask_preserved_and_disjoint_bags', 'passed': True})
@@ -274,19 +275,28 @@ def synthetic(registry_out, tests):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--output', type=Path, default=ROOT / 'output/patient_input_v2_smoke_20261216')
+    parser.add_argument('--output', type=Path, required=True, help='new directory only')
+    parser.add_argument('--legacy-replay', action='store_true', help='historical public input diagnostic, not a spatial benchmark')
     args = parser.parse_args()
     out = args.output
-    if out.exists():
-        out = out.with_name(out.name + '_' + datetime.now().strftime('%H%M%S_%f'))
-    out.mkdir(parents=True, exist_ok=False)
+    if out.exists() or out.is_symlink():
+        parser.error('output must be a new directory')
+    out.mkdir(mode=0o700, parents=True, exist_ok=False)
+    if not args.legacy_replay:
+        torch.set_num_threads(1); torch.manual_seed(20261216)
+        tests = []
+        result = synthetic(out, tests)
+        dump(out/'report.json', {'scope': 'synthetic_only', 'tests': tests, 'synthetic': result,
+                                 'training': False, 'payload_read_set': [], 'formal_score': None})
+        print(json.dumps({'scope':'synthetic_only','tests':len(tests),'training':False}))
+        return 0
     report = {'status': 'running', 'output_directory': str(out), 'training': False,
         'optimizer_created': False, 'scaler_fit': False, 'checkpoint_loaded': False,
         'interpretation': '随机初始化、未训练；仅 shape/finite/接口连通性，不是有效疗效预测',
         'tests': [], 'read_policy': 'only explicit allowlisted public train development NPZ after metadata gate+SHA256; no hospital/test/hold payload'}
     try:
         torch.set_num_threads(1); torch.manual_seed(20261216); np.random.seed(20261216)
-        source_root = Path('/home/yat/BC_model/src/bc_model')
+        source_root = Path(__file__).resolve().parents[1]/'src/bc_model'
         source_names = ['patient_input_v2.py', 'multimodal_input.py', 'feature_registry.py', 'probe_model.py',
                         'joint_model.py', 'model.py', 'virtual_pipeline.py', 'schemas.py', 'basic_input.py']
         source_hashes = {str(source_root / name): sha(source_root / name) for name in source_names}
@@ -336,8 +346,10 @@ def main():
         report['status'] = 'failed'; report['error'] = str(exc); report['traceback'] = traceback.format_exc()
     dump(out / 'report.json', report)
     dump(out / 'test_log.json', {'status': report['status'], 'tests': report['tests'], 'error': report.get('error')})
-    command = 'PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/yat/BC_model/src OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /data/conda/miniconda3/envs/yat_bc/bin/python /home/yat/BC_model/tools/smoke_patient_input_v2.py'
-    readme = f'''# 患者多包输入 v2 独立 smoke\n\n状态：{report['status']}。\n\n## 运行命令\n```bash\n{command}\n```\n每次创建独立输出，已存在时添加唯一时间后缀，不覆盖报告。\n\n## 真实数据与安全边界\n仅 A_multisource_development_manifest_v2.json 与 A_multisource_assignments_v1.json 中明确 public/train 的 GSE246613、HCC、HNSCC 各一个 NPZ。加载前检验 source、phase、patient、isolation、split、路径 containment，然后同一文件句柄校验 SHA256 再 np.load(allow_pickle=False)。只打开报告 payload_read_set 中的三个 NPZ；不读取医院/test/hold 数据。\n\nGSE/HCC 各取前12个真实 cell/spot、前16特征，切3个不重复的4观测 bag。HNSCC 原文件只有1个 ROI，保留1包16 probe，绝不把 probe 当细胞或复制ROI。HNSCC phase=unknown，只做A重建，不做C疗效前向。\n\n## 接口和模型\n真实数据使用 multimodal_input.prepare_input → patient_input_v2.from_multimodal → build_patient_bags → 同一 ProbeJointBCModel.reconstruct。GSE/HCC额外以task=C构造同一组3个bag，绑定固定执行词表后调用forward_context(transition_mode='disabled')完成患者级聚合，只记录shape/finite；HNSCC不进入C。报告包含接口/桥接/模型等源码运行前后SHA256绑定，必须一致。三源共享选定train特征精确并集的 frozen registry。测试保留 mask、观测成员、坐标和命名空间。source_feature_keys保留原始标识；RNA共用既有JOINT_SYMBOL键，PROBE独立命名空间。旧JointBCModel拒绝probe的对照记录在test_log。\n\n## 不训练、不拟合\n保留prepared NPZ已有尺度，输入桥接为identity；没有调用prepare_development_data，没有scaler fit、优化器、backward、checkpoint或下载。CPU eval + torch.no_grad；比较前后参数hash。输出仅记录shape/finite，不作疗效预测；随机初始化不具备临床有效性。\n\n## 合成覆盖与限制\n蛋白和image_embedding仅合成数据，独立synthetic registry与模型，不冒称真实来源。image_embedding仅代表预提取特征接口；未执行图像编码，原图不支持。TONIC summary没有读取且不当作cell。空间只报告输入可用性，HCC坐标单位仍未验证；不据此声称可靠空间生物学。所有安全拒绝、mask与不重复bag检查见test_log.json；详情、输入hash、类名、维度、成员见report.json。\n'''
+    readme = (f"# 历史公开输入接口检查：{report['status']}\n\n"
+              "仅复核预制小块的接口、掩码和数值，不构成完整视野评测。"
+              "只对明确声明基线且无坐标的小块额外检查患者汇聚；不提供临床响应预测。\n"
+              "输入来源、哈希与测试结果见本目录的报告；不覆盖已有输出。\n")
     (out / 'README_zh.md').write_text(readme, encoding='utf-8')
     print(json.dumps({'status': report['status'], 'output': str(out), 'tests': len(report['tests']),
         'error': report.get('error')}, ensure_ascii=False))

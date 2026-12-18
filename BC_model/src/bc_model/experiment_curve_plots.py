@@ -133,6 +133,34 @@ def render_curves(aggregate, output_dir, *, formats=('png', 'pdf', 'svg'), dpi=3
         table.axis('off'); table.text(0,.03,'+ = censoring; at risk immediately before time. Descriptive, not causal.\nThreshold %s; event definition: see frozen configuration' % rule['threshold'],transform=table.transAxes,fontsize=7,wrap=True)
         save(fig,'km',dataset,endpoint,'_bin_'+_slug(index)+'_'+_slug(item.get('time_edges')))
 
+    def patient_moments(dataset, controls):
+        # These are scalar errors of supervised moments, not full-distribution errors.
+        for moment in ('mean', 'variance'):
+            entry = controls.get(moment, {}) if isinstance(controls, dict) else {}
+            label = 'expression_' + moment
+            if not isinstance(entry, dict) or entry.get('status') != 'available':
+                skip('no_change', dataset, label, 'no evaluable patients for this moment')
+                continue
+            metrics = entry.get('metrics')
+            keys = ('patients_evaluable','patients_total','samples_evaluable','samples_total')
+            if (not all(_count(entry.get(k)) for k in keys)
+                    or not 0 < entry['patients_evaluable'] <= entry['patients_total'] <= entry['samples_total']
+                    or not entry['patients_evaluable'] <= entry['samples_evaluable'] <= entry['samples_total']
+                    or not isinstance(metrics, dict) or set(metrics) != {'mae','mse'}
+                    or not all(isinstance(v, dict) and all(_num(v.get(k)) and v[k] >= 0 for k in ('model','no_change'))
+                               for v in metrics.values())):
+                skip('no_change', dataset, label, 'invalid patient moment errors or counts')
+                continue
+            fig, axes = plt.subplots(1, 2, figsize=(7.5, 4.5))
+            for ax, k in zip(axes, ('mae', 'mse')):
+                ax.bar(['Model','No change'], [metrics[k]['model'],metrics[k]['no_change']], color=['#286090','#81939D'])
+                ax.set_ylabel(k.upper()+' (lower is better)')
+                ax.set_ylim(bottom=0)
+            fig.suptitle(f"{dataset} | Expression {moment} | patients {entry['patients_evaluable']}/{entry['patients_total']}")
+            fig.text(.5,.02,'Equal patient weight; matched feature masks. Not a distribution or spatial endpoint.',ha='center',fontsize=8)
+            fig.tight_layout(rect=(0,.06,1,.92))
+            save(fig,'no_change',dataset,label)
+
     for dataset, data in aggregate['by_dataset'].items():
         if not isinstance(dataset,str) or not isinstance(data,dict):
             skip('dataset',str(dataset),None,'invalid dataset'); continue
@@ -145,6 +173,8 @@ def render_curves(aggregate, output_dir, *, formats=('png', 'pdf', 'svg'), dpi=3
         if not isinstance(km,list) or not km: skip('km',dataset,None,data.get('survival_status','missing survival endpoints'))
         else:
             for item in km: survival(dataset,item)
+        if 'patient_moment_controls' in data:
+            patient_moments(dataset, data['patient_moment_controls'])
         comparisons = data.get('matched_no_change')
         if not isinstance(comparisons,dict) or not comparisons:
             skip('no_change',dataset,None,'missing matched comparison'); continue
@@ -161,4 +191,3 @@ def render_curves(aggregate, output_dir, *, formats=('png', 'pdf', 'svg'), dpi=3
             fig.text(.12,.01,'Equal matched sample weight; same feature mask. Descriptive, not causal.',fontsize=7)
             save(fig,'no_change',dataset,name)
     return result
-

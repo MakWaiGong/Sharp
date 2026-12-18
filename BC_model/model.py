@@ -17,4 +17,4 @@ from bc_model.cli import main  # noqa: E402
 __all__ = ['BCModel', 'FeatureRegistry', 'ModelConfig', 'ObservationBlock']
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

@@ -1,4 +1,7 @@
-# 异构空间数据混合训练主实验方案
+# 归档｜异构数据混合训练草案
+
+> 下文只记录当时做法，旧任务代号、划分和授权不适用于当前实验。现行定义与结果见[科学任务协议](TASK_PROTOCOL.md)和[统一评测](BENCHMARK_RESULTS.md)。
+
 
 状态：研究方案草案；尚未完成真实数据划分、训练或验证。代码对照对象为 /home/yat/BC_model，2026-12-06 工作树快照，含未提交文件；不能推断 /data/yat/BC/bc_model 的现状。
 
@@ -79,4 +82,3 @@ CLI：bc-virtual fit --manifest MANIFEST --registry REGISTRY --config MODEL_CONF
 验证 JSON 顶层必须显式指定 groups、min_patients、baseline_min、patience、min_delta；groups 每项含 dataset、task、weight，支持 expression_mean 和 response_log_loss，后者须提供 endpoint_id。所有参数应在查看测试前依据数据审计预先确定；没有预设科学权重或患者数。表达任务使用疗前不变基准，响应基准概率按训练患者、数据集和终点拟合；各组均按患者平均后以相对基准误差及固定权重汇总。缺少任务真值的患者从该任务中排除并记录覆盖，资格集合固定；有效人数不足或基准不满足阈值报错。训练响应基准要求两类均存在。
 
 现有实现仅支持上述两个验证任务，不等于支持所有模态目标；baseline-only 样本仍不自动具备监督；不支持直接从 RNA 预测未输入蛋白。患者和数据集真实独立性由上游确认，代码仅检查全局 ID 的声明冲突。独立测试使用合成数据，无真实数据训练、患者划分或临床性能证明。
-

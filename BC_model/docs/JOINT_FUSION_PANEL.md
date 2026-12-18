@@ -1,4 +1,7 @@
-# Joint source-declared symbol fusion panel v1
+# 归档｜旧版跨来源手工基因面板
+
+> 下文为历史运行记录。原命令已不再默认执行；工程复现需单独授权并显式选择 --legacy-replay。现行定义与结果见[科学任务协议](TASK_PROTOCOL.md)和[统一评测](BENCHMARK_RESULTS.md)。
+
 
 ## Scope and scientific interpretation
 

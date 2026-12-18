@@ -1,4 +1,7 @@
-# 首轮两个实验入口实现与验收
+# 归档｜旧版实验入口验收
+
+> 下文只记录当时做法，旧任务代号、划分和授权不适用于当前实验。现行定义与结果见[科学任务协议](TASK_PROTOCOL.md)和[统一评测](BENCHMARK_RESULTS.md)。
+
 
 本轮在 `feature/spatial-remodeling-metrics` 使用 `/data/conda/miniconda3/envs/yat_bc/bin/python` 实现新增接口；未训练真实数据、未导出真实蛋白表达、未读取医院或测试结局，未更改环境依赖。仅有合成夹具优化和检查点测试。此前已有未提交工作保留，本轮未提交或推送。
 

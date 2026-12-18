@@ -65,7 +65,10 @@ def test_external_lock_and_budget(tools, tmp_path):
 def test_csv_release_has_no_cross_protocol_promotion(tools, tmp_path):
     _, matrix = tools
     doc, rows = matrix.collect()
-    assert len(doc['rows']) == 19 and len(rows) == 69
+    assert len(doc['rows']) == 19 and len(rows) == 62
+    assert not any(r['admitted_to_formal_task'] or r['protocol']=='legacy_aggregate' for r in rows)
+    assert sum(r['protocol']=='not_evaluated' for r in rows)==22
+    assert all(bool(r['comparison_key']) == (r['evidence_scope']=='development_control') for r in rows)
     assert sum(r['evidence']=='本次补测' for r in rows) == 16
     assert sum(r['protocol']=='published_native' for r in rows) == 21
     path = tmp_path/'example.csv'
@@ -85,3 +88,14 @@ def test_csv_release_has_no_cross_protocol_promotion(tools, tmp_path):
                 assert sum(int(r[k]) for k in ('wins','ties','losses')) == int(r['n_patients'])
     with pytest.raises(FileExistsError): matrix.export_csv(path,rows)
     with pytest.raises(ValueError): matrix.pinned(path,'0'*64)
+
+
+@pytest.mark.parametrize('source', ['hospital_development_v1','NeoTRIP','TONIC_MIBI_ZENODO_17065908'])
+def test_clinical_scoring_rejects_unreleased_sources_before_opening_roster(tools, tmp_path, source):
+    scoring, _ = tools
+    plan, _, _ = synthetic(REMODELING)
+    plan['source'] = source
+    path = tmp_path/'design.json'
+    path.write_text(json.dumps(plan), encoding='utf8')
+    with pytest.raises(PermissionError):
+        scoring.score(path, hashlib.sha256(path.read_bytes()).hexdigest(), tmp_path/'must_not_open', [])

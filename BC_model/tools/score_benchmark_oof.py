@@ -14,24 +14,46 @@ from pathlib import Path
 import numpy as np
 
 from bc_model.benchmark_suite import require, summarize
+from bc_model.artifact_paths import resolve_artifact_path
 from bc_model.joint_features import file_sha256
 from bc_model.paired_benchmark import compare_oof
+from bc_model.research_access import check_development_source
 from bc_model.task_json import read_json
-from bc_model.task_protocol import RESPONSE, describe_task
+from bc_model.task_protocol import REMODELING, RESPONSE, describe_task, task_id
 
 
-def load_bound(path, sha):
-    require(file_sha256(path) == sha, 'changed input or incorrect SHA-256')
-    return read_json(path)
+def load_bound(path, sha=None):
+    check_development_source(path)
+    actual = resolve_artifact_path(path)
+    check_development_source(actual, actual.resolve())
+    require(actual == actual.resolve(), 'unexpected symlink in evaluation input')
+    digest = file_sha256(actual)
+    require(sha is None or digest == sha, 'changed input or incorrect SHA-256')
+    obj = read_json(actual)
+    require(file_sha256(actual) == digest, 'input changed while scoring')
+    return obj, digest
+
+
+def validate_design(plan):
+    fields = {'task', 'source', 'window', 'endpoint', 'unit', 'budget', 'roster_sha256', 'methods', 'reference'}
+    require(isinstance(plan, dict) and set(plan) == fields
+            and all(isinstance(plan[k], str) and plan[k] and plan[k] == plan[k].strip() for k in fields-{'methods'}),
+            'one explicit protocol per evaluation')
+    check_development_source(plan['source'])
+    require(task_id(plan['task']) in (REMODELING, RESPONSE), 'expected a scalar prediction task')
+    if 'tonic' in plan['source'].casefold():
+        raise PermissionError('TONIC clinical design is not released; use the locked technical replay only')
+    require(len(plan['roster_sha256']) == 64 and set(plan['roster_sha256']) <= set('0123456789abcdef'), 'invalid roster hash')
+    names = plan['methods']
+    require(isinstance(names, list) and len(names) >= 2 and all(isinstance(k, str) and k and k==k.strip() for k in names)
+            and len(set(names)) == len(names) and plan['reference'] in names, 'invalid method registry')
 
 
 def evaluate(plan, roster, predictions):
-    fields = {'task', 'source', 'window', 'endpoint', 'unit', 'budget', 'roster_sha256', 'methods', 'reference'}
-    require(set(plan) == fields and all(isinstance(plan[k], str) and plan[k].strip() for k in fields-{'methods'}),
-            'one explicit protocol per evaluation')
+    validate_design(plan)
     names = plan['methods']
-    require(isinstance(names, list) and all(isinstance(k, str) and k.strip() for k in names)
-            and len(set(names)) == len(names) and set(names) == set(predictions), 'changed method roster')
+    require(isinstance(roster, list) and isinstance(predictions, dict) and set(names) == set(predictions)
+            and all(isinstance(rows, list) for rows in predictions.values()), 'changed method roster')
     ref = plan['reference']
     result = compare_oof(plan['task'], roster, predictions, reference=ref)
     index = {r['patient']: r for r in roster if r['target'] is not None}
@@ -64,17 +86,20 @@ def evaluate(plan, roster, predictions):
 
 
 def score(plan_path, lock, roster_path, prediction_paths):
-    plan = load_bound(plan_path, lock)
-    roster = load_bound(roster_path, plan['roster_sha256'])
+    require(isinstance(lock, str) and len(lock) == 64, 'missing design lock')
+    plan, _ = load_bound(plan_path, lock)
+    validate_design(plan)  # fail before opening the roster or any submitted predictions
+    roster, _ = load_bound(roster_path, plan['roster_sha256'])
     predictions, digests = {}, {}
     for path in prediction_paths:
-        entry = read_json(path)
-        require(set(entry) == {'method', 'design_sha256', 'predictions'} and entry['design_sha256'] == lock,
+        entry, digest = load_bound(path)
+        require(isinstance(entry, dict) and set(entry) == {'method', 'design_sha256', 'predictions'}
+                and entry['design_sha256'] == lock and entry['method'] in plan['methods'],
                 'mismatched design, endpoint or information budget')
         key = entry['method']
         require(key not in predictions, 'duplicate submission')
         predictions[key] = entry['predictions']
-        digests[key] = file_sha256(path)
+        digests[key] = digest
     return {**evaluate(plan, roster, predictions), 'design_sha256': lock, 'prediction_sha256': digests}
 
 
@@ -86,6 +111,8 @@ if __name__ == '__main__':
     p.add_argument('--pred', required=True, type=Path, action='append')
     args = p.parse_args()
     os.umask(0o077)
+    check_development_source(args.out, args.out.resolve())
+    require(not args.out.exists() and not args.out.is_symlink(), 'report already exists')
     report = score(args.plan, args.lock, args.roster, args.pred)
     with args.out.open('x', encoding='utf8') as handle:
         json.dump(report, handle, ensure_ascii=False, indent=2, allow_nan=False)

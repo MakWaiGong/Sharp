@@ -496,7 +496,10 @@ def main():
     parser.add_argument('--split-plan', type=Path, default=DEFAULT_PLAN)
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument('--inspect-only', action='store_true', help='metadata-only coverage; no output directory creation')
+    parser.add_argument('--legacy-replay', action='store_true', help='historical public panel only, not current evaluation')
     args = parser.parse_args()
+    if not args.legacy_replay:
+        parser.error('Archived panel; explicit --legacy-replay required')
     args.manifest = public.resolve_artifact_path(args.manifest)
     if args.inspect_only:
         manifest = json.loads(args.manifest.read_text()); specs, aux = describe_sources(manifest)

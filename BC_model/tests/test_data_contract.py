@@ -332,6 +332,8 @@ class SyntheticContractTests(TensorTreeAssertions, unittest.TestCase):
 class H5ADContractTests(TensorTreeAssertions, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from h5ad_fixture_options import portable_fixture_strings
+        portable_fixture_strings(cls)
         cls.loader = staticmethod(importlib.import_module('bc_model.data.h5ad').load_h5ad_block)
         cls.ad = importlib.import_module('anndata')
         cls.pd = importlib.import_module('pandas')
@@ -701,11 +703,10 @@ class H5ADContractTests(TensorTreeAssertions, unittest.TestCase):
                 self.load(**args)
 
 
-BRAF_PATH = Path(os.environ.get('BC_MODEL_BRAF_H5AD',
-                               '/data/yat/BC/braf_gbm_nuclei_spatial_input/model_input.h5ad'))
+BRAF_PATH = Path(os.environ['BC_MODEL_BRAF_H5AD']) if os.environ.get('BC_MODEL_BRAF_H5AD') else None
 
 
-@unittest.skipUnless(BRAF_PATH.is_file(), 'real BRAF fixture is not available on this host')
+@unittest.skipUnless(BRAF_PATH is not None and BRAF_PATH.is_file(), 'optional BRAF fixture not supplied')
 class RealBRAFContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

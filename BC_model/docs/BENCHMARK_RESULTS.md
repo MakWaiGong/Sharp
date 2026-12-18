@@ -4,7 +4,7 @@
 
 **最重要的结论是还不能给治疗中核心区 CD8 T 细胞密度打分。** TONIC 从 23 名历史开发候选出发，四个需要的分区面积均为正者只有 17 人；其中仅 4 人在两期核心区都至少有两个正面积视野。既定治疗方案、取材可比性和有效面积标准仍未核定。此处没有用蛋白均值、静态组织、术后组织或应答分类替代纵向主结果。
 
-已完成 4 个技术子测，**16 行新补测＋3 行历史折外复核**。19 行均从服务器保存的折外预测独立核对；对应 3 组患者而非 19 个独立研究。统一矩阵另含 21 行外部原协议数值、7 行历史汇总和 22 行未测或待适配条目（部分按方法族计）。共 69 行，空白分数不是 0。没有证据支持跨协议排名或宣称取得临床 SOTA。
+已完成 4 个技术子测，**16 行新补测＋3 行历史折外复核**。19 行均从服务器保存的折外预测独立核对；对应 3 组患者而非 19 个独立研究。现行矩阵 v2 另含 21 行外部原协议数值和 22 行未测或待适配条目（部分按方法族计）。共 62 行，空白分数不是 0。旧矩阵的 7 行不同协议诊断只保留在归档。计分仍使用 `public_v1` 的相同锁和预测，并非重跑后择优。没有证据支持跨协议排名或宣称取得临床 SOTA。
 
 ## 可直接使用的参照
 
@@ -47,7 +47,7 @@
 
 [冻结配置](../configs/benchmark_public_v1.json) · [统一分折、控件及计分](../src/bc_model/benchmark_suite.py) · [限定来源执行器](../tools/run_public_benchmarks.py) · [独立复核器](../tools/verify_public_benchmarks.py) · [导出程序](../tools/export_benchmark_matrix.py)。下列命令从 BC_model 目录执行；不要覆盖既有目录。设计锁基于源文件内容、数据摘要、环境和患者折表生成，而非只依赖 Git 提交号。
 
-**仅看汇总，不需要患者数据。** Python 3.10+；CSV 仅依赖标准库；可加 `--xlsx` 同时生成工作簿（本次 XlsxWriter 3.2.9）。按 `protocol + group + metric` 筛选，仍须核对输入和监督预算；`published_native` 不是单一可比组。外部原表的计量单位可能是重复运行或队列；没有患者配对信息时区间留空。[历史汇总](benchmark_data/history_v1.json)保留来源工作簿摘要，未从医院重新取数。
+**仅看汇总，不需要患者数据。** Python 3.10+；CSV 仅依赖标准库；可加 `--xlsx` 同时生成工作簿（本次 XlsxWriter 3.2.9）。`evidence_scope` 区分技术对照、消融、外部参照和未测；`admitted_to_formal_task` 在这一版均为 False。非空 `comparison_key` 绑定子测与患者折表，只表示允许按相同患者做技术对照，不保证信息量相同；必须再查输入和监督预算。外部标杆无本地对比键，原表可能按重复运行或队列计量；没有患者配对信息时区间留空。[旧版独立汇总](benchmark_data/history_v1.json)只留档，现行导出不读取该文件。
 
 ```bash
 python -I -B tools/export_benchmark_matrix.py --out /path/to/new_release
@@ -71,7 +71,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_TH
 
 运行目录在 `$W/public_v1/`；只把复核凭证的汇总留在代码库。CPython 3.12.16，NumPy 2.5.5、SciPy 1.18.0、h5py 3.16.0、scikit-learn 1.9.1；CatBoost 1.2.10 和 Plotly 6.3.0 置于 `$W/deps`，不改变共享环境。轮包指纹见 `$W/wheels/receipt.json`；BSD 聚合核仅置于隔离依赖目录并保留许可。授权范围不变且需重跑时，在**新**运行名下执行 `freeze --run 新名称`（名称仅 ASCII 字母数字和下划线），记录打印的摘要；使用同一执行器的 `stanford`、`tonic`、`gse`、`region_qc` 子命令，各传 `--run 新名称 --lock 冻结摘要`。每个动作仅能创建一次，失败留痕；新复核首次显式加 `--save` 并给出新的报告摘要。不得覆盖原锁；运行环境、方法或来源有变化时另建版本，不自动更新已发布成绩。
 
-**接入其他标量折外预测**：[接入程序](../tools/score_benchmark_oof.py)复用[严格患者计分器](../src/bc_model/paired_benchmark.py)，不读原始特征，不做训练，不自动入榜。按一个来源、目标、窗口、预算一份设计。仅在合规环境使用，有识别风险的文件不可回传。字段与合成示例见[发布测试](../tests/test_benchmark_release.py)。
+**接入其他标量折外预测**：[接入程序](../tools/score_benchmark_oof.py)复用[严格患者计分器](../src/bc_model/paired_benchmark.py)，不读原始特征，不做训练，不自动入榜。按一个来源、目标、窗口、预算一份设计。先审查设计及已知受限来源，再读名单；医院、NeoTRIP 和未经放行的 TONIC 临床评分均拒绝。该检查不代替授权与来源审计。仅在合规环境使用，有识别风险的文件不可回传。字段与合成示例见[发布测试](../tests/test_benchmark_release.py)。
 
 1. 评价方持有 `roster` JSON 数组：每行 `patient,fold,target,reason`，ID 与折号为非空字符串；不可测者 `target=null` 且写原因，其余 `reason=null`。冻结文件字节摘要。设计 JSON 包含 `task`（科学任务全名）、`source,window,endpoint,unit,budget,roster_sha256,methods,reference`，方法列表预先固定。单独记录设计的 SHA-256，不向建模方发真值。
 2. 各方法交独立 JSON：`method,design_sha256,predictions`，预测数组每名合格者一行 `patient,fold,value,reason`，失败值为 null 且带原因。错折、漏行、重复、改预算或增减方法均拒绝。技术失败只计失败数，不在有利子集上重排；参照失败则不输出对比。输出仅汇总及摘要，不含患者键。

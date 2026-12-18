@@ -14,7 +14,6 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 DATA = PROJECT/'docs/benchmark_data'
 RECEIPT = '8885aa341488e703916601faecf03ca96e520ea6a2c99e5c035887f24a4555e2'
-HISTORY = '0a60568f616e54c559fe435279963012693cc28bb58adf9e1dd1a348cfc5d477'
 PLAN = '41e6bb3d4a800aaf77063685dd7e0f42d580c92d867457687657ee51d0e9e39a'
 CONFIG = '009b758a4b0c8e3c36a3886d4db397f634d19e03af361a3909b088f5c9ef9014'
 ECO = '微环境空间生态状态表征'
@@ -52,7 +51,7 @@ OLD = {'no_change', 'train_mean_delta', 'ridge_delta'}
 COLUMNS = ['task','group','method','metric','score','evidence','scope','protocol','method_id','reference',
            'improvement','median','lower95','upper95','wins','ties','losses','n_patients','n_failed',
            'fold_scores','pooled_macro_f1','brier','auroc','ap','sensitivity_at_05','specificity_at_05',
-           'source','sha256','note']
+           'source','sha256','note','evidence_scope','admitted_to_formal_task','comparison_key']
 
 
 def digest(path):
@@ -125,7 +124,6 @@ def gaps():
 
 def collect():
     doc = pinned(DATA/'public_v1.json', RECEIPT)
-    history = pinned(DATA/'history_v1.json', HISTORY)
     cfg = pinned(PROJECT/'configs/benchmark_public_v1.json', CONFIG)
     plan = pinned(PROJECT/'configs/task_protocol_draft_v2.json', PLAN)
     if (plan['status'] != 'design_only' or cfg['tonic']['eligible_for_main'] or
@@ -149,12 +147,24 @@ def collect():
             row[k] = aux.get(k)
         row.update(ap=aux.get('auprc'), sensitivity_at_05=aux.get('sensitivity'), specificity_at_05=aux.get('specificity'))
         rows.append(row)
-    for r in history['history']:
-        rows.append(dict(task=RESP, group=r['protocol'], method=r['method'], metric='对数损失 ↓', score=r['logloss'],
-                         evidence='历史汇总', scope=r['scope'], protocol='legacy_aggregate', brier=r['brier'],
-                         auroc=r['auroc'], source=r['source'], sha256=history['source_workbook_sha256'], note=r['limit']))
     rows.extend(public_rows(doc))
     rows.extend(gaps())
+    for row in rows:
+        # Never mistake a numeric proxy, a paper or a blank control for a released clinical task.
+        row['admitted_to_formal_task'] = False
+        track = row['protocol']
+        if track in TRACKS:
+            row['evidence_scope'] = 'development_control'
+            row['comparison_key'] = track + ':' + doc['splits'][TRACKS[track][2]]['assignment_sha256']
+            if row['method_id'] == 'marker_ablation_linear':
+                row['evidence_scope'] = 'sensitivity_only'
+                row['comparison_key'] = None
+        elif track == 'published_native':
+            row['evidence_scope'] = 'external_reference_only'
+            row['comparison_key'] = None
+        else:
+            row['evidence_scope'] = 'not_evaluated'
+            row['comparison_key'] = None
     return doc, rows
 
 
@@ -215,7 +225,6 @@ def render(path, doc, rows):
         return ws
     local = [r for r in rows if r['protocol'] in TRACKS]
     public = [r for r in rows if r['protocol']=='published_native']
-    history = [r for r in rows if r['protocol']=='legacy_aggregate']
     missing = [r for r in rows if r['protocol']=='not_evaluated']
     idx = {r['method_id']: r['score'] for r in local}
     def jump(name):
@@ -228,11 +237,11 @@ def render(path, doc, rows):
         [RESP,'GSE246613 非空间','已补测',f"训练阳性率对数损失 {idx['train_prevalence']:.4f}，三项特征基线均更高。",'R 包含 RCB1，非严格 pCR。只有 5 名阴性；不能推断空间重塑增益。',jump('响应诊断')],
         [RESP,'相同基线下的重塑增量','待终点','尚无同来源、同终点、同预算的合格空间与纵向监督比较。','不将真实早期活检当作基线可用输入。',jump('未测清单')]]
     ws = sheet('结论索引','TNBC   /   统一评测与 SOTA 成绩矩阵     ·     2026-12-18',
-               f"公开开发：16 行新补测＋3 行历史折外复核   |   原协议外部参照 {len(public)} 行   |   另存历史汇总 {len(history)} 行   |   没有跨协议总榜；未测不记零。",
+               f"公开开发：16 行新补测＋3 行同折复核   |   原协议外部参照 {len(public)} 行   |   {len(missing)} 行未测   |   正式任务暂不计分；旧版试点诊断另存，不参与排名。",
                ['科学任务','问题','当前状态','可核验结果','解释边界','转到'],[31,25,15,48,46,20],summary,63,1,navy,{2:'gate'})
     for i, (name, text) in enumerate([('外部标杆','仅在原论文与对应公开结果表内比较。留意同名方法的版本、暴露、组织来源和输入时相。'),
                                       ('类别诊断','七类的支持数、汇总 F1 与召回率。细胞汇总指标不代替患者等权主指标。'),
-                                      ('历史汇总','上版保留的 7 行诊断，不新开医院病例，不当作本次同折预测。'),
+                                      ('开发成绩','19 行限于各自技术问题。历史联合消融、医院试点共 7 行只保留在归档，不计入现行矩阵。'),
                                       ('证据索引','运行锁、外折分配、报告与预测的 SHA-256；含来源链接和软件版本。')],11):
         ws.set_row(i,31); ws.write_url(i,0,jump(name)[1],cell('link',i%2),jump(name)[0]); ws.merge_range(i,1,i,5,text,caption)
     ws.print_area('A1:F15')
@@ -283,19 +292,16 @@ def render(path, doc, rows):
     for i, r in enumerate(public,4):
         if r['evidence'] in ('原文表 1','原文图 6','论文摘要'):
             ws.write_number(i,4,r['score'],plain[int(r['task']==RESP)])
-    sheet('历史汇总','08   /   归档的开发诊断 · 未新增病例访问','来自上一版工作簿的独立历史汇总；并未确认与本次使用相同输入、定义及折表，不计算跨版患者差值。TONIC 另外三项历史参照已经进入开发成绩，不重复列出。',
-          ['原比较组','范围','配置','对数损失 ↓','Brier ↓','AUROC ↑','限制','历史索引'],[24,27,30,16,16,16,45,26],
-          [[r[k] for k in ('group','scope','method','score','brier','auroc','note','source')] for r in history],62,2,blue)
-    sheet('未测清单','09   /   缺失对照及其启用条件','空白分数表示不具备同协议实测条件，并非模型得分为零。前十项已用合成数据测试实现；尚未获准在真实 CD8 T 密度任务拟合。其他行按方法族归类。',
+    sheet('未测清单','08   /   缺失对照及其启用条件','空白分数表示不具备同协议实测条件，并非模型得分为零。前十项已用合成数据测试实现；尚未获准在真实 CD8 T 密度任务拟合。其他行按方法族归类。',
           ['问题','对照','目标指标','成绩','状态','角色或前置条件','尚缺什么 / 适用边界'],[30,33,20,11,17,37,53],
           [[r[k] for k in ('group','method','metric','score','evidence','scope','note')] for r in missing],48,2,rust,{4:'gate'})
-    audit = [['版本','聚合凭证',RECEIPT],['版本','运行设计锁',doc['lock']],['版本','计分复核脚本',doc['verifier_sha256']],['版本','作者表读取程序',doc['aggregate_reader_sha256']],['版本','历史表格',history[0]['sha256']]]
+    audit = [['版本','聚合凭证',RECEIPT],['版本','运行设计锁',doc['lock']],['版本','计分复核脚本',doc['verifier_sha256']],['版本','作者表读取程序',doc['aggregate_reader_sha256']],['版本','临床设计（未批准训练）',PLAN]]
     for k,s in doc['splits'].items():
         audit.append(['患者折表',k+' · '+str(s['outer_sizes']),s['assignment_sha256']])
     for title_, key in [('原始报告','reports'),('折外预测，仅 lqh','oof_sha256'),('运行环境','runtime')]:
         audit.extend([title_,k,v] for k,v in doc[key].items())
     audit.extend([['数据登记',s,(s+' ↗',url)] for s,url in [('Stanford TNBC MIBI','https://zenodo.org/records/14290163'),('TONIC MIBI','https://zenodo.org/records/17065908'),('GSE246613','https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE246613')]])
-    sheet('证据索引','10   /   复算与审计线索','所有摘要均为 SHA-256。聚合凭证可随代码保存；个体预测、视野图和训练轨迹只留服务器。所有结果是技术开发或来源内参照，非前瞻性验证。',
+    sheet('证据索引','09   /   复算与审计线索','所有摘要均为 SHA-256。聚合凭证可随代码保存；个体预测、视野图和训练轨迹只留服务器。所有结果是技术开发或来源内参照，非前瞻性验证。',
           ['证据','版本 / 项目','内容或摘要'],[28,40,112],audit,30,1,navy)
     wb.close()
 
@@ -307,7 +313,7 @@ if __name__ == '__main__':
     args = cli.parse_args()
     doc, records = collect()
     args.out.mkdir(exist_ok=False,parents=True)
-    export_csv(args.out/'TNBC_benchmark_matrix_v1.csv',records)
+    export_csv(args.out/'TNBC_benchmark_matrix_v2.csv',records)
     if args.xlsx:
-        render(args.out/'TNBC_SOTA_统一评测矩阵_v1.xlsx',doc,records)
+        render(args.out/'TNBC_SOTA_统一评测矩阵_v2.xlsx',doc,records)
     print('Exported',len(records),'scores and explicit gaps')

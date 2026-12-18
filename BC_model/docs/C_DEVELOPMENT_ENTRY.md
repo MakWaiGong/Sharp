@@ -1,4 +1,7 @@
-# Frozen GSE C development entry
+# 归档｜非空间 RNA 直接响应试验
+
+> 下文只记录当时做法，旧任务代号、划分和授权不适用于当前实验。现行定义与结果见[科学任务协议](TASK_PROTOCOL.md)和[统一评测](BENCHMARK_RESULTS.md)。
+
 
 `bc_model.c_development` is an additive, explicit development-only interface.
 It does not change the old joint CLI or accept its complete split plans. It does

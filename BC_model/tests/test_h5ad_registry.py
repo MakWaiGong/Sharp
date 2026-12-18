@@ -40,6 +40,8 @@ HELDOUT_CANONICAL = (TRAIN_CANONICAL[2], TRAIN_CANONICAL[3], TRAIN_CANONICAL[0])
 class H5ADRegistryIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from h5ad_fixture_options import portable_fixture_strings
+        portable_fixture_strings(cls)
         cls.Registry = importlib.import_module('bc_model.feature_registry').FeatureRegistry
         cls.loader = staticmethod(importlib.import_module('bc_model.data.h5ad').load_h5ad_block)
         cls.ModelConfig = importlib.import_module('bc_model.schemas').ModelConfig

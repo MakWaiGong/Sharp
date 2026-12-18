@@ -1,12 +1,16 @@
 """Command-line engineering checks for the BC model prototype."""
 from __future__ import annotations
-import argparse,json
-from .training import run_smoke,evaluate_checkpoint
+import argparse,json,sys
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(prog='bc-model',description='Research prototype: engineering checks only, not a clinical tool.')
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv or argv[0] == 'tasks':
+        from .task_cli import main as tasks
+        return tasks(argv[1:] or ['list'])
+    parser=argparse.ArgumentParser(prog='bc-model',description='TNBC：tasks 查看现行研究任务；其余为工程自检，不是临床评测。')
     commands=parser.add_subparsers(dest='command',required=True)
+    commands.add_parser('tasks',help='查看现行科学任务、设计与准入状态（只读）')
     smoke=commands.add_parser('smoke',help='Train a bounded synthetic or read-only H5AD smoke')
     smoke.add_argument('--output',required=True,help='new/empty output directory for generated artifacts')
     smoke.add_argument('--steps',type=int,default=5)
@@ -25,6 +29,7 @@ def main(argv=None):
     evaluate.add_argument('--trust-checkpoint',action='store_true',
         help='explicitly trust this checkpoint source; never load untrusted .pt files (PyTorch pickle risk)')
     args=parser.parse_args(argv)
+    from .training import run_smoke,evaluate_checkpoint
     if args.command=='smoke':
         out=run_smoke(args.output,steps=args.steps,seed=args.seed,input_path=args.input,
                       sample_id=args.sample,max_units=args.max_units,max_genes=args.max_genes,
@@ -33,4 +38,4 @@ def main(argv=None):
         out=evaluate_checkpoint(args.checkpoint,args.output,trusted=args.trust_checkpoint)
     print(json.dumps(out,ensure_ascii=False,allow_nan=False))
 
-if __name__=='__main__':main()
+if __name__=='__main__':raise SystemExit(main())

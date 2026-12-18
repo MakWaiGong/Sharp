@@ -18,7 +18,6 @@ import sys
 from pathlib import Path
 import tarfile
 from urllib.parse import quote
-import zipfile
 
 import h5py
 import numpy as np
@@ -28,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'bc_model')
 from artifact_paths import resolve_artifact_path
 
 ROOT = Path('/data/yat/BC')
-CATALOG = Path('/home/yat/BC_model/configs/task_sources_v1.json')
+CATALOG = Path(__file__).resolve().parents[1]/'configs/task_sources_v1.json'
 HCC_CACHE = ROOT / 'output/output_1st_full_1208/joint_dev_20261208_v1/source_cache/visium_all_retry.h5ad'
 DEFAULT_OUT = ROOT / 'output/output_1st_full_1208/joint_dev_20261208_v1/prepared/public_v1'
 HCC = 'HCC_ZENODO_19123188'
@@ -37,7 +36,6 @@ PCR = 'TNBC_GSE246613'
 TONIC = 'TONIC_MIBI_ZENODO_17065908'
 HNSCC = 'HNSCC_GEOMX_GSE226134'
 BRAF = 'BRAF_GBM_ZENODO_19852973'
-PROTEINS = ['CD11c','CD14','CD163','CD20','CD3','CD31','CD38','CD4','CD45','CD45RB','CD45RO','CD56','CD57','CD68','CD69','CD8','CK17','Calprotectin','ChyTr','Collagen1','ECAD','FAP','FOXP3','Fe','Fibronectin','GLUT1','H3K27me3','H3K9ac','HLA1','HLADR','IDO','Ki67','LAG3','PD1','PDL1','SMA','TBET','TCF1','TIM3','Vim']
 DEFERRED = {
  'GSE111672': 'Six spatial sample identity groups; patient crosswalk not verified; duplicate PDAC-D coordinates and alternate same-GSM matrices require policy.',
  'CSCC_COSMX': 'RDS cell/FOV to patient crosswalk absent; no large RDS conversion authorized.',
@@ -652,51 +650,7 @@ def prepare_hnscc(pkg):
 
 
 def prepare_tonic(pkg):
-    import pandas as pd
-    path=ROOT/'tnbc_tonic_imaging/TONIC_Cohort.zip';prefix='TONIC_Cohort/analysis_files/'
-    with zipfile.ZipFile(path) as z:
-        with z.open(prefix+'harmonized_metadata.csv') as raw:
-            meta=list(csv.DictReader(io.TextIOWrapper(raw)))
-        with z.open('TONIC_Cohort/intermediate_files/metadata/imaged_fovs.csv') as raw:
-            imaged={r['imaged_fovs'] for r in csv.DictReader(io.TextIOWrapper(raw))}
-        mapping={};seen=set()
-        for r in meta:
-            key=(r['Patient_ID'],r['Timepoint'])
-            if r['fov'] in imaged and key not in seen:
-                if not r['Patient_ID'] or r['Patient_ID'].lower()=='unknown':raise ValueError('TONIC identity absent')
-                seen.add(key);mapping[r['fov']]=r
-        selected=defaultdict(list);counts=Counter();features=PROTEINS[:pkg.max_features]
-        columns=['fov','label','centroid-0','centroid-1']+features
-        member=prefix+'combined_cell_table_normalized_cell_labels_updated.csv'
-        scanned=0
-        with z.open(member) as raw:
-            for chunk in pd.read_csv(raw,usecols=columns,chunksize=40000,low_memory=False):
-                scanned+=len(chunk)
-                part=chunk[chunk['fov'].isin(mapping)]
-                for fov,rows in part.groupby('fov',sort=False):
-                    need=pkg.max_units-counts[fov]
-                    if need>0:
-                        block=rows.iloc[:need].copy();selected[fov].append(block);counts[fov]+=len(block)
-                if len(counts)==len(mapping) and all(v>=pkg.max_units for v in counts.values()):break
-        for fov in mapping:
-            if not counts[fov]:continue
-            r=mapping[fov];data=pd.concat(selected[fov],ignore_index=True)
-            phase={'baseline':'baseline','on_nivo':'on_treatment'}.get(r['Timepoint'],'unknown')
-            pkg.add(TONIC,fov,data[features].to_numpy(dtype=np.float32),features,
-                [fov+'::'+str(v) for v in data['label']],patient=TONIC+'::'+r['Patient_ID'],
-                identity='raw cell table fov joins harmonized_metadata Patient_ID, listed in imaged_fovs',
-                phase=phase,modality='protein',unit='cell',pos=data[['centroid-0','centroid-1']].to_numpy(),
-                coordinate_unit='source_centroid_units_unverified',coordinate_evidence='same FOV cell centroid-0/1; no across-FOV edges',
-                transform='source_normalized_protein_preserved',
-                provenance={'input':source_stat(path),'member':member,'raw_timepoint':r['Timepoint'],
-                    'Tissue_ID':r['Tissue_ID'],'selection':'first imaged FOV per Patient_ID/raw Timepoint in metadata order; first source cells',
-                    'coordinates_local_to_FOV':True,'protein_panel':'explicit source protein channels; not RNA',
-                    'feature_selection':'fixed documented protein channel list, no fitting'})
-    pkg.details[TONIC]={'current_blocker':'A only: same-organ longitudinal evidence and clinical outcomes not verified. pre_nivo/primary retained as raw timepoint with phase unknown.',
-        'available_cell_identity_rows':1984723,'available_FOVs':678,'available_patient_keys':111,
-        'selected_FOVs':len(mapping),'observed_selected_FOVs':len(selected),'matrix_rows_streamed':scanned,
-        'selected_missing_numeric_FOVs':sorted(set(mapping)-set(selected)),
-        'max_FOVs_per_patient_raw_timepoint':1,'coordinate_units_verified':False}
+    raise PermissionError('Archived: no mixed TONIC payloads in the development workflow')
 
 
 def main(argv=None):
@@ -706,10 +660,13 @@ def main(argv=None):
     parser.add_argument('--hcc-cache',type=Path,default=HCC_CACHE)
     parser.add_argument('--max-units',type=int,default=128)
     parser.add_argument('--max-features',type=int,default=128)
-    parser.add_argument('--include-tonic',action='store_true')
+    parser.add_argument('--include-tonic',action='store_true',help=argparse.SUPPRESS)
+    parser.add_argument('--legacy-replay',action='store_true',help='Historical public engineering inputs only, never the TNBC benchmark')
     parser.add_argument('--complete-tnbc-from',type=Path,default=None,
                         help='Explicit append-only recovery into the original new package, preserving its first manifest')
     args=parser.parse_args(argv)
+    if args.include_tonic or not args.legacy_replay:
+        parser.error('Archived public preparation: explicit --legacy-replay required; TONIC is excluded')
     args.catalog = resolve_artifact_path(args.catalog)
     if args.complete_tnbc_from is not None:
         args.complete_tnbc_from = resolve_artifact_path(args.complete_tnbc_from)
@@ -739,8 +696,7 @@ def main(argv=None):
     adapters=[(HCC,lambda p:prepare_hcc(p,args.hcc_cache)),(PCR,prepare_pcr),
               (BRAF,prepare_braf),('GSE249568',prepare_geo249),('GSE302960',prepare_geo302),
               (HNSCC,prepare_hnscc),(TNBC,prepare_tnbc)]
-    if args.include_tonic:adapters.append((TONIC,prepare_tonic))
-    else:pkg.details[TONIC]={'status':'not_adapted','current_blocker':'Streaming protein pass not requested; metadata evidence exists, no numeric payload produced.'}
+    pkg.details[TONIC]={'status':'not_adapted','current_blocker':'Mixed TONIC input excluded by current patient isolation policy.'}
     for sid,adapter in adapters:
         before=len(pkg.obs)
         print(json.dumps({'event':'source_start','source_id':sid}),flush=True)

@@ -1,6 +1,6 @@
 # 可追溯的研究绘图模块
 
-本模块仅供研究和工程检查，**不代表符合任何期刊规范，也不是临床工具或疗效证据**。它读取已有预测导出 JSON/NPZ 和可选的已生成独立评价汇总，不打开检查点、原始观测数据、外部数据库、测试载荷或训练标签；也不以患者真实标签重新计算指标或挑选阈值。全部来源、单位、限制和可用性都依赖上游声明，不能由图像证明其真实性或独立验证状态。
+本模块仅供研究和工程检查，**不代表符合任何期刊规范，也不是临床工具或疗效证据**。普通绘图只读取已有预测和可选的评价汇总；启用完整曲线上下文时，校验器还会对选定的原始载荷做字节摘要核对，须有对应读取权限。两种模式都不加载检查点，不从患者标签重算曲线或挑选阈值。全部来源、单位、限制和可用性依赖上游声明，不能由图像证明真实性或独立验证状态。
 
 ## 模型命令运行后自动生成
 
@@ -58,7 +58,9 @@ training_manifest = generate_training_figures(
 )
 ```
 
-各函数返回 manifest 字典，主要字段为 `output_directory`、`sources`、`figures`、`skipped`；调用者可据此接入其他流程。`evaluation_report` 接受 `evaluation.json` 文件或其目录，使用评价报告内已计算的患者级 AUROC、AUPRC、Brier、预设阈值敏感度/特异度和固定时间区间 Harrell C-index，仅对实际有限且可用值绘图；阈值来自调用方，是否预设及独立并未核实，缺失的指标显示 NA 而不是 0。不重建逐患者 ROC、PR 或 KM 曲线，不读取随访标签。当前评价图使用报告顶部按 endpoint 的全数据集合并汇总，并明确标注 pooled；不解码包含逐患者信息的 `by_dataset`，因此不提供分数据集图并在 manifest 中记为跳过。报告必须与当前预测导出的 overview、全部引用患者/样本 JSON 与 NPZ、checkpoint 哈希及 split 一致，否则跳过评价图。哈希能检查一致性，**不能认证数据来源或证明独立性**。报告中训练 split 不应称为独立验证。没有评价报告时其他图仍可正常生成。
+各函数返回 manifest 字典，主要字段为 `output_directory`、`sources`、`figures`、`skipped`。`evaluation_report` 接受 `evaluation.json` 文件或其目录。未提供曲线上下文时，普通评价图使用顶部按终点合并的汇总，并标注 pooled；不解码含患者明细的 `by_dataset`。仅绘已有、有限、可用的 AUROC、AP、Brier、预设阈值指标和生存指标，缺失不记 0。报告应与预测及其引用文件、检查点摘要和划分一致，否则跳过评价图。
+
+使用 `--curve-config` 或在评价图 API 提供完整 `manifest_path, registry_path, curve_config_path, expected_split, expected_report_sha256` 时，另走[严格绑定的分来源曲线](EXPERIMENT_METRICS.md)。任何绑定不符即拒绝，不能静默回退。只把验证通过的汇总传给绘图器。表达均值和方差按患者等权分别对照原值不变；仅监督表达矩时，不生成完整分布对照，也不解释为空间密度重塑。摘要检查不证明独立性或前瞻冻结；训练集不属于独立验证。
 
 训练图从 `history.json` 的实际 `rounds[].mean_patient_loss`、`rounds[].max_gradient_norm`、`rounds[].validation.score` 分别绘制，不连接缺失轮次，也不把验证选择分数称作训练损失或测试指标。没有记录值就跳过。
 

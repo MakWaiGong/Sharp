@@ -23,8 +23,7 @@ import torch
 torch.set_num_threads(2)
 
 PROJECT = Path(__file__).resolve().parents[1]
-BRAF_PATH = Path(os.environ.get('BC_MODEL_BRAF_H5AD',
-                               '/data/yat/BC/braf_gbm_nuclei_spatial_input/model_input.h5ad'))
+BRAF_PATH = Path(os.environ['BC_MODEL_BRAF_H5AD']) if os.environ.get('BC_MODEL_BRAF_H5AD') else None
 
 
 def cli_run(*arguments, expect_success=True):
@@ -248,7 +247,7 @@ class SyntheticCLITests(CLIAssertions, unittest.TestCase):
                 self.assertTreeEqual(self.metrics[key], other_metrics[key])
 
 
-@unittest.skipUnless(BRAF_PATH.is_file(), 'real BRAF fixture is not available on this host')
+@unittest.skipUnless(BRAF_PATH is not None and BRAF_PATH.is_file(), 'optional BRAF fixture not supplied')
 class RealBRAFCLITests(CLIAssertions, unittest.TestCase):
     def test_real_braf_smoke_reload_is_finite_without_clinical_supervision(self):
         before = BRAF_PATH.stat()

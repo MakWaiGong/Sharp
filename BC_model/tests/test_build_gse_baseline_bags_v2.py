@@ -39,14 +39,14 @@ def test_source_feature_duplicate_and_missing_rejected():
 @pytest.mark.parametrize('split',['test','hold','protected'])
 def test_forbidden_split_rejected(split):
     x,reg=item();x=replace(x,split=split)
-    with pytest.raises(ValueError):b.build_patient_bags([x],reg,bag_size=128,n_bags=4,task='C')
+    with pytest.raises(ValueError,match='split|test/hold'):b.build_patient_bags([x],reg,bag_size=128,n_bags=4,task=b.RESPONSE)
 
 def test_phase_conflict_rejected_by_api():
     x,reg=item();x=replace(x,input_phase='post')
-    with pytest.raises(ValueError,match='input_phase'):b.build_patient_bags([x],reg,bag_size=128,n_bags=4,task='C')
+    with pytest.raises(ValueError,match='input_phase'):b.build_patient_bags([x],reg,bag_size=128,n_bags=4,task=b.RESPONSE)
 
 def test_short_bags_and_mask_without_duplication():
-    x,reg=item(205);out=b.build_patient_bags([x],reg,bag_size=128,n_bags=4,seed=7,task='C')
+    x,reg=item(205);out=b.build_patient_bags([x],reg,bag_size=128,n_bags=4,seed=7,task=b.RESPONSE)
     ids=[u for v in out.bags for u in v.metadata['patient_input_v2']['unit_ids']]
     assert [v.n_obs for v in out.bags]==[128,77] and len(ids)==len(set(ids))==205
     for bag in out.bags:
@@ -59,7 +59,7 @@ def test_short_bags_and_mask_without_duplication():
 def test_preselection_stable_and_exactly_matches_v2():
     x,reg=item(600);ids=list(x.unit_ids)
     order=b.ranked_rows(list(range(600)),ids,R,9)
-    out=b.build_patient_bags([x],reg,bag_size=128,n_bags=4,seed=9,task='C')
+    out=b.build_patient_bags([x],reg,bag_size=128,n_bags=4,seed=9,task=b.RESPONSE)
     assert [ids[i] for i in order]==[u for bag in out.bags for u in bag.metadata['patient_input_v2']['unit_ids']]
     assert order==b.ranked_rows(list(reversed(range(600))),ids,R,9)
 

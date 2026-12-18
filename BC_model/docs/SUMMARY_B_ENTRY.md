@@ -1,4 +1,7 @@
-# TONIC summary-only B entry (separate statistical baseline)
+# 归档｜TONIC 蛋白均值统计试验
+
+> 只支持历史 38 通道技术结果追溯，不能代表核心区密度。旧许可不适用于新训练。现行定义与结果见[科学任务协议](TASK_PROTOCOL.md)和[统一评测](BENCHMARK_RESULTS.md)。
+
 
 ## Status and boundary
 

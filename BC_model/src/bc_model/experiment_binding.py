@@ -52,8 +52,45 @@ def _points(v, fields, nullable=()):
     return [{k: _num(_obj(row, fields)[k], k in nullable) for k in fields} for row in v]
 
 
+def _project_moments(moments, datasets):
+    """Return only validated patient-level errors. Never treat moments as sampled W1."""
+    _obj(moments, datasets.keys())
+    for dataset, group in moments.items():
+        _obj(group, ('mean', 'variance'))
+        projected = datasets[dataset]['patient_moment_controls'] = {}
+        for moment, entry in group.items():
+            counts = ('samples_total', 'samples_evaluable', 'patients_total', 'patients_evaluable')
+            _obj(entry, (*counts, 'aggregation', 'status', 'metrics'))
+            if any(type(entry[k]) is not int or entry[k] < 0 for k in counts):
+                raise ValueError('invalid moment counts')
+            total, eligible, patients, measured = (entry[k] for k in counts)
+            if not (measured <= patients == datasets[dataset]['patients_total'] <= total
+                    and measured <= eligible <= total and bool(measured) == bool(eligible)
+                    and total == datasets[dataset]['matched_no_change']['prediction_vs_followup']['samples_total']
+                    and patients-measured <= total-eligible):
+                raise ValueError('inconsistent moment coverage')
+            expected = 'available' if measured else 'unavailable: no evaluable patients'
+            if entry['aggregation'] != ev.MOMENT_AGGREGATION or entry['status'] != expected:
+                raise ValueError('invalid moment scope')
+            errors = {}
+            for kind, item in _obj(entry['metrics'], ('mae', 'mse')).items():
+                _obj(item, ('model', 'no_change', 'ratio', 'ratio_unavailable_reason'))
+                model, base, ratio = (_num(item[k], True) for k in ('model','no_change','ratio'))
+                if measured:
+                    if model is None or base is None or min(model, base) < 0:
+                        raise ValueError('invalid moment errors')
+                elif model is not None or base is not None:
+                    raise ValueError('unsupported moment errors')
+                reason = 'no evaluable patients' if not measured else 'zero no-change baseline' if base == 0 else None
+                expected_ratio = None if reason else model / base
+                if item['ratio_unavailable_reason'] != reason or ratio != expected_ratio:
+                    raise ValueError('invalid moment ratio')
+                errors[kind] = {'model': model, 'no_change': base}
+            projected[moment] = {**{k: entry[k] for k in counts}, 'metrics': errors, 'status': expected}
+
+
 def _project(aggregate):
-    _obj(aggregate, ('schema_version', 'by_dataset', 'binding', 'config'), ('notice',))
+    _obj(aggregate, ('schema_version', 'by_dataset', 'binding', 'config'), ('notice','moment_comparisons_by_dataset'))
     if type(aggregate['schema_version']) is not int or aggregate['schema_version'] != 1 or not isinstance(aggregate['by_dataset'], dict):
         raise ValueError('invalid aggregate')
     out = {'schema_version': 1, 'by_dataset': {}}
@@ -110,6 +147,8 @@ def _project(aggregate):
                 c['metrics'][key] = {x: _num(value[x], True) for x in ('model', 'no_change')}
             entry['matched_no_change'][name] = c
         out['by_dataset'][dataset] = entry
+    if 'moment_comparisons_by_dataset' in aggregate:
+        _project_moments(aggregate['moment_comparisons_by_dataset'], out['by_dataset'])
     return out
 
 

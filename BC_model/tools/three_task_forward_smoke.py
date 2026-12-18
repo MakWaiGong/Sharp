@@ -322,10 +322,13 @@ def run_c(output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=NOTICE)
     parser.add_argument('--output', required=True, help='new directory under an existing parent; never overwritten')
+    parser.add_argument('--legacy-replay', action='store_true', help='historical engineering diagnostic, not a scientific evaluation')
     args = parser.parse_args(argv)
     output = Path(args.output).absolute()
     if output.exists() or output.is_symlink() or not output.parent.is_dir():
         parser.error('output must be a new directory under an existing parent')
+    if not args.legacy_replay:
+        parser.error('Archived diagnostic; explicit --legacy-replay required. No input files opened.')
     source_paths = (A_PATH, B_PATH, B_EVIDENCE, C_PATH, C_PROTOCOL, C_FOLD)
     source_before = {str(path): sha256(path) for path in source_paths}
     output.mkdir(exist_ok=False)

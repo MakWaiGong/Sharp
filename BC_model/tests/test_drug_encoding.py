@@ -24,7 +24,7 @@ from bc_model.virtual_predict import run_predict
 from bc_model.virtual_evaluate import run_evaluate
 
 VOCAB = Path(os.environ.get('BC_DRUG_VOCAB', '/data/yat/BC/drug_mapping_v1/drug_vocabulary.json'))
-LEGACY = Path(os.environ.get('BC_LEGACY_CHECKPOINT', '/home/yat/BC_model/artifacts/virtual_tissue_demo_final_20261205/checkpoint.pt'))
+LEGACY = Path(os.environ['BC_LEGACY_CHECKPOINT']) if os.environ.get('BC_LEGACY_CHECKPOINT') else None
 
 
 def binding():
@@ -90,7 +90,7 @@ class DrugEncodingTests(unittest.TestCase):
         bad_cfg = {**binding(), 'drug_vocabulary_names': list(reversed(V1_NAMES))}
         with self.assertRaises(ValueError): ModelConfig(**bad_cfg).validate()
 
-    @unittest.skipUnless(LEGACY.is_file(), 'pre-drug legacy checkpoint not available')
+    @unittest.skipUnless(LEGACY is not None and LEGACY.is_file(), 'optional historical checkpoint not supplied')
     def test_actual_legacy_checkpoint_loads_without_drug_encoder(self):
         if hashlib.sha256(LEGACY.read_bytes()).hexdigest() != 'f444fa33339bcc16ff52c7caae84521030ccec22f8bea3da4985bed28624fa85':
             self.skipTest('legacy fixture differs from the independently identified synthetic artifact')

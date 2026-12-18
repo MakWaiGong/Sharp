@@ -12,7 +12,7 @@ import torch
 from .schemas import ObservationBlock
 from .feature_registry import FeatureRegistry
 from .multimodal_input import MultimodalInput, to_observation_block
-from .joint_split import _hospital as is_hospital_source
+from .research_access import check_development_source
 from .task_protocol import ECOLOGY, task_id
 
 _NAMESPACES = {'rna': 'RNA:', 'probe': 'PROBE:', 'protein': 'PROTEIN:',
@@ -181,6 +181,7 @@ def from_multimodal(data: MultimodalInput, registry: FeatureRegistry, *, sample_
                     assay_id: int, unit_id: int, split: str, isolation_key: str,
                     dtype=torch.float32) -> PatientBlockInput:
     """Reuse prepare_input/to_observation_block, including dropped-row identity map."""
+    check_development_source(data.source_id, data.source_file, isolation_key)
     block = to_observation_block(data, registry, sample_id=sample_id,
                                  assay_id=assay_id, unit_id=unit_id, dtype=dtype)
     if block is None:
@@ -275,32 +276,47 @@ def build_patient_bags(inputs: Sequence[PatientBlockInput], registry: FeatureReg
     for name, value in [('bag_size', bag_size), ('n_bags', n_bags)]:
         if type(value) is not int or value <= 0:
             raise ValueError(f'{name} must be a positive integer')
-    # Preserve historical sampling only for existing v1 scripts and generic calls.
-    research = task not in (None, 'A', 'B', 'C')
+    # A legacy task code must never silently select the random-chunk path.
+    research = task is not None
     if research:
         task = task_id(task)
     if type(seed) is not int:
         raise ValueError('invalid seed')
-    items = tuple(_validate(item, registry) for item in inputs)
+    items = tuple(inputs)
+    for item in items:
+        if isinstance(item, PatientBlockInput):
+            check_development_source(item.source_id, item.source_file, item.isolation_key)
+    items = tuple(_validate(item, registry) for item in items)
     if not items:
         raise ValueError('patient inputs cannot be empty')
     validate_split_isolation(items)
     first = items[0]
-    seen_samples, seen_units = set(), set()
+    seen_samples, seen_units, seen_fields = set(), set(), set()
     for item in items:
         if item.patient_id != first.patient_id or item.split != first.split:
             raise ValueError('patient bag mixes patients or splits')
         if first.patient_id is None and item.isolation_key != first.isolation_key:
             raise ValueError('unknown patients require a shared explicit isolation key')
-        if research and (is_hospital_source(item.source_id) or is_hospital_source(item.source_file)):
-            raise PermissionError('hospital source is sealed')
-        if research or task in ('B', 'C'):
+        if research:
             if item.patient_id is None or item.timepoint is None:
                 raise ValueError('baseline prediction requires known patient and timepoint')
             if item.input_phase != 'baseline':
                 raise ValueError('research tasks accept baseline inputs only')
         if task == ECOLOGY and item.block.pos is None:
             raise ValueError('spatial ecology requires coordinates and spatial groups')
+        if research and item.block.pos is not None:
+            # Source-global field names, not block-local tensor codes, identify a split FOV.
+            labels = item.block.metadata.get('spatial_group_labels')
+            if labels is not None:
+                codes = set(item.block.group_ids.detach().cpu().tolist())
+                if not isinstance(labels, (tuple, list)) or not all(0 <= i < len(labels) for i in codes):
+                    raise ValueError('inconsistent spatial group labels')
+                fields = {(item.source_id, item.block.modality, _text(labels[i], 'field name')) for i in codes}
+                if len(fields) != len(codes) or seen_fields.intersection(fields):
+                    raise ValueError('one field of view cannot be split across blocks or group codes')
+                seen_fields.update(fields)
+            elif len(items) > 1:
+                raise ValueError('multiple spatial blocks require source-global field names')
         if len(items) > 1 and (item.timepoint is None or item.timepoint != first.timepoint
                                or item.input_phase != first.input_phase):
             raise ValueError('multiple blocks require the same explicit timepoint and phase')
@@ -335,6 +351,7 @@ def build_patient_bags(inputs: Sequence[PatientBlockInput], registry: FeatureReg
               'spatial_input_available': spatial, 'typed_input_available': typed,
               'lr_input_available': lr, 'trained_capability': False,
               'note': 'Input availability only; no training, label inference, pairing or clinical validation performed.'}
+    report['research_task_declared'] = research
     if research:
         report.update(task=task, sampling=['intact_input_group' if s else 'nonspatial_sample' for s in spatial])
     return PatientBags(first.patient_id, first.split, tuple(bags), report)

@@ -135,20 +135,28 @@ def test_split_patient_and_isolation_overlap():
     assert build(val, reg).split == 'validation'
 
 
-@pytest.mark.parametrize('task', ['B', 'C'])
-@pytest.mark.parametrize('phase', ['unknown', 'post', 'on_treatment'])
-def test_baseline_only_bc(task, phase):
-    reg, item = fixture(phase=phase)
-    assert build(item, reg, task='A').bags
-    with pytest.raises(ValueError, match='baseline'):
+@pytest.mark.parametrize('task', ['A', 'B', 'C', 'expression_moments', 'direct_response'])
+def test_retired_task_cannot_select_random_spatial_sampling(task):
+    reg, item = fixture(coords=True)
+    with pytest.raises(ValueError, match='unknown research task'):
         build(item, reg, task=task)
 
 
-def test_unknown_identity_a_only():
+def test_unknown_identity_only_for_generic_encoding():
     reg, item = fixture(patient=None, timepoint=None, phase='unknown')
-    assert build(item, reg).patient_id is None
+    generic = build(item, reg)
+    assert generic.patient_id is None and not generic.availability['research_task_declared']
     with pytest.raises(ValueError, match='known patient'):
-        build(item, reg, task='C')
+        build(item, reg, task=RESPONSE)
+
+
+@pytest.mark.parametrize('task', [None, *TASKS])
+@pytest.mark.parametrize('source', ['hospital_development_v1', '/output/hospital_c_morphology_pilot_20261216/x',
+                                    'NeoTRIP', 'TNBC-HOSPITAL-40', 'sealed_external', '医院_CosMx'])
+def test_restricted_sources_cannot_use_generic_or_research_path(task, source):
+    reg, item = fixture(coords=True)
+    with pytest.raises(PermissionError, match='sealed'):
+        build(replace(item, source_file=source), reg, task=task, bag_size=7)
 
 
 @pytest.mark.parametrize('task', TASKS)
@@ -186,6 +194,21 @@ def test_full_name_and_sealed_source_guard():
             sealed = replace(sealed, row_sources=(value,) * len(sealed.unit_ids))
         with pytest.raises(PermissionError, match='sealed'):
             build(replace(sealed, **{field: value}), reg, task=REMODELING, bag_size=7)
+
+
+def test_fragmented_field_is_not_two_independent_views():
+    reg, item = fixture(coords=True, n=2)
+    raw = deepcopy(item.block.metadata['multimodal_input_v1'])
+    raw['record_ids'] = ['extra1','extra2']
+    from bc_model.multimodal_input import MultimodalInput
+    def make():
+        return from_multimodal(MultimodalInput.from_json(json.dumps(raw)), reg, sample_id='s2',
+                               assay_id=0, unit_id=0, split='train', isolation_key='i1')
+    with pytest.raises(ValueError, match='split across blocks'):
+        build_patient_bags([item,make()], reg, bag_size=2, n_bags=2, task=ECOLOGY)
+    raw['spatial_groups'] = ['fov2']*2
+    result = build_patient_bags([item,make()], reg, bag_size=2, n_bags=2, task=ECOLOGY)
+    assert result.availability['row_counts'] == [2,2]
 
 
 @pytest.mark.parametrize('task', TASKS)
@@ -307,7 +330,7 @@ def test_probe_engineering_patient_and_context_forward():
     from bc_model.probe_model import ProbeBCModel, ProbeJointBCModel
     reg, item = fixture(modality='probe')
     config = ModelConfig(n_features=reg.n_features, feature_registry_sha256=reg.sha256)
-    result = build(item, reg, task='C')
+    result = build(item, reg, task=RESPONSE)
     core = ProbeBCModel(config, reg).eval()
     joint = ProbeJointBCModel(config, reg, condition_names=['c0', 'c1', 'c2'],
                              response_endpoint_names=['e0', 'e1']).eval()

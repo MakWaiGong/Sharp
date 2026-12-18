@@ -106,6 +106,13 @@ class CurveEntrypointTests(unittest.TestCase):
         report = json.loads((figures / 'manifest.json').read_text())
         kinds = {item['kind'] for item in report['figures']}
         self.assertTrue({'roc', 'pr', 'calibration', 'no_change'} <= kinds, kinds)
+        controls = [item for item in report['figures'] if item['kind'] == 'no_change']
+        self.assertEqual({item['endpoint'] for item in controls}, {'expression_mean', 'expression_variance'})
+        self.assertTrue(all(item['dataset']=='A' for item in controls))
+        for item in controls:
+            svg = (figures / item['files'][0]).read_text()
+            self.assertIn('Equal patient weight', svg)
+            self.assertNotIn('wasserstein', svg.lower())
         text = (figures / 'manifest.json').read_text() + ''.join(p.read_text() for p in figures.glob('*.svg'))
         for private in ('test-a', 'SECRET_RULE_SOURCE', 'SECRET_RULE_DEFINITION'):
             self.assertNotIn(private, text)

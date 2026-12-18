@@ -131,6 +131,37 @@ class BindingTests(unittest.TestCase):
         self.assertEqual(result['aggregate']['by_dataset']['cohort']['survival_by_endpoint_bin'][0]['groups']['high']['points'][0]['censored'], 1)
         self.assertNotIn('source', str(result['aggregate']))
 
+    def test_optional_patient_moments_are_validated_not_mixed_into_curve_projection(self):
+        from types import SimpleNamespace
+        from bc_model import experiment_curves, virtual_evaluate
+        records = [SimpleNamespace(dataset_id='cohort', patient_id='p1')]
+        unavailable = {'status':'unavailable'}
+        samples = [dict(dataset_id='cohort', patient_id='p1', prediction_vs_followup=unavailable,
+                        no_change_vs_followup=unavailable, ecm_vs_followup=unavailable, ecm_no_change_vs_followup=unavailable)]
+        aggregate = experiment_curves.aggregate(records, samples, [], {}, {})
+        aggregate.update(binding=self.report['experiment_aggregates']['binding'], config={})
+        item = dict(status='available', model_mae=1., model_mse=1., no_change_mae=0., no_change_mse=0.)
+        rows = [dict(dataset_id='cohort', patient_id='p1',
+                     moment_comparisons={'mean': item, 'variance': {'status':'unavailable'}})]
+        branch = virtual_evaluate._aggregate_moments(rows)
+        aggregate['moment_comparisons_by_dataset'] = branch
+        self.report['experiment_aggregates'] = aggregate
+        put(self.evaluation, self.report)
+        good = self.verify()
+        self.assertTrue(good['ok'])
+        self.assertNotIn('moment_comparisons_by_dataset', good['aggregate'])
+        controls = good['aggregate']['by_dataset']['cohort']['patient_moment_controls']
+        self.assertEqual(controls['mean']['metrics']['mae'], {'model':1., 'no_change':0.})
+        self.assertIsNone(controls['variance']['metrics']['mae']['model'])
+        for key, value in [('patients_evaluable', 2), ('patient_id','PRIVATE'), ('aggregation','raw')]:
+            corrupt = json.loads(json.dumps(self.report))
+            corrupt['experiment_aggregates']['moment_comparisons_by_dataset']['cohort']['mean'][key] = value
+            put(self.evaluation, corrupt)
+            self.assertFalse(self.verify()['ok'])
+        branch['cohort']['mean']['metrics']['mae']['ratio'] = 0
+        put(self.evaluation, self.report)
+        self.assertFalse(self.verify()['ok'])
+
     def test_independent_report_digest(self):
         expected = digest(self.evaluation)
         self.assertTrue(verify_context(self.pred, self.evaluation, self.manifest, self.registry, self.config, expected_split='test', expected_report_sha256=expected)['ok'])

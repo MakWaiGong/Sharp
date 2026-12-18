@@ -34,6 +34,11 @@ torch.set_num_threads(2)
 
 
 class RegistryAuditCase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from h5ad_fixture_options import portable_fixture_strings
+        portable_fixture_strings(cls)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="bc_registry_audit_")
         self.root = Path(self.temp.name).resolve()
