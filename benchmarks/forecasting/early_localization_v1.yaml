@@ -1,0 +1,12 @@
+id: early_localization_v1
+status: pending
+unit: patient
+target: J1
+input_phase: baseline
+target_phase: early_on_treatment
+metric: patient_mae
+cohort_version: null
+split_version: null
+phenotype_rules: null
+budget: null
+failure_rule: null

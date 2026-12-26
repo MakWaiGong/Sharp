@@ -1,0 +1,9 @@
+# Design contract, not a runnable training prescription.
+status: planned
+modalities: [single_cell, spatial_rna, spatial_protein, bulk_rna, image]
+share_encoder_within_modality: true
+require_all_modalities: false
+cross_modal_supervision: verified_correspondence_only
+physical_distance_unit: um
+pretraining_split: null
+training_authorized: false

@@ -1,0 +1,51 @@
+# Inventory only. An implementation or raw source is not a benchmark admission.
+schema: 1
+methods:
+  tme_jepa:
+    kind: in_house
+    status: planned
+    entrypoint: null
+    directory: methods/tme_jepa
+  ridge:
+    kind: statistical
+    status: planned
+    entrypoint: null
+  persistence:
+    kind: statistical
+    status: planned
+    entrypoint: null
+  staig:
+    kind: adapter
+    source_id: staig
+    status: planned
+    entrypoint: null
+  graphst:
+    kind: adapter
+    source_id: graphst
+    status: planned
+    entrypoint: null
+  virtues:
+    kind: adapter
+    source_id: virtues
+    status: planned
+    entrypoint: null
+  nicheflow:
+    kind: adapter
+    source_id: nicheflow
+    status: planned
+    entrypoint: null
+  kronos:
+    kind: adapter
+    source_id: kronos
+    status: planned
+    entrypoint: null
+  cellot:
+    kind: adapter
+    source_id: cellot
+    status: planned
+    entrypoint: null
+  cellcharter:
+    kind: adapter
+    source_id: cellcharter
+    status: planned
+    entrypoint: null

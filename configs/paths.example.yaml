@@ -1,0 +1,6 @@
+# Copy to paths.local.yaml on the deployment host. Never commit local values.
+# Null means unset; consumers must reject a missing required root, not guess one.
+data_root: null
+run_root: null
+weights_root: null
+upstream_root: null

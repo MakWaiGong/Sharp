@@ -11,7 +11,7 @@ import numpy as np
 from test_joint_entrypoint import fixture_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
-STAIG = Path('/home/yat/cross_platform/STAIG-main')
+STAIG = ROOT.parents[1] / 'third_party/STAIG-main'
 
 
 def call(*args):

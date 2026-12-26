@@ -1,0 +1,14 @@
+id: fig4_extra_spatial_value
+status: pending
+benchmark: early_localization_v1
+variants:
+  - id: baseline_state
+    method: ridge
+    features: [composition, molecular, burden, sampling, plan, J0]
+  - id: add_interface
+    method: ridge
+    features: [composition, molecular, burden, sampling, plan, J0, H0]
+  - id: permuted_control
+    method: ridge
+    features: [composition, molecular, burden, sampling, plan, J0, H0_permuted]
+contrast: [baseline_state, add_interface]

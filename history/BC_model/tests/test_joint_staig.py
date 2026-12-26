@@ -20,7 +20,7 @@ from bc_model.joint_model import JointBCModel
 from bc_model.joint_training import train_joint, evaluate_joint, load_joint_checkpoint, _fusion_coverage
 from test_joint_training import model, observation, bundle, bounded_threads
 
-SOURCE = Path('/home/yat/cross_platform/STAIG-main/staig/model.py')
+SOURCE = Path(__file__).resolve().parents[3] / 'third_party/STAIG-main/staig/model.py'
 
 
 def synthetic_graph(x, pos, groups, k):

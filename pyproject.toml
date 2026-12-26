@@ -1,0 +1,14 @@
+[project]
+name = "tme-lab"
+version = "0.1.0"
+description = "Research workspace for measuring and forecasting tumour microenvironment remodelling"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6,<7"]
+
+# Root metadata covers project checks, not a bundled installation of every method.
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = [".git", "history", "third_party", "runs", ".venv"]

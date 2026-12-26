@@ -1,0 +1,192 @@
+schema: 1
+sources:
+  bayesspace:
+    kind: local_snapshot
+    location: third_party/BayesSpace-devel
+    source_files: 24
+    source_sha256: 74727b3dcae36e98bae5270d4d8782454c5df1906b1358b2b2aa152022380e61
+    license_files:
+    - LICENSE
+    - LICENSE.md
+    upstream_revision: null
+  deepst:
+    kind: local_snapshot
+    location: third_party/DeepST-main
+    source_files: 14
+    source_sha256: 32ead2a8821bf2d0445f81e887bba55c551313b9b3aa21a8071b0b3a6cef6db0
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  spotlight:
+    kind: local_snapshot
+    location: third_party/SPOTlight-devel
+    source_files: 25
+    source_sha256: fdf77446b339a182cbbe4a7c323d5d3eb748c0f4b55c53cb8946fbcc561b0bb9
+    license_files:
+    - LICENSE.md
+    upstream_revision: null
+  stagate:
+    kind: local_snapshot
+    location: third_party/STAGATE-main
+    source_files: 6
+    source_sha256: 58fd1f2fca92e8f4aa6e76bb6d616aa61cea7dc89aa372168200a0fbcac0e1f9
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  staig:
+    kind: local_snapshot
+    location: third_party/STAIG-main
+    source_files: 62
+    source_sha256: 6c8d8db52010cb7c67e5dfa3d10f671a2376c00c4895ac7f3d1742277e0bc295
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  sigra:
+    kind: local_snapshot
+    location: third_party/SiGra-main
+    source_files: 24
+    source_sha256: 91b76dda24af8b65e521c934315b2dc16e7545207fd5b282bdb35cd1c91d570d
+    license_files:
+    - LICENCE
+    upstream_revision: null
+  spagcn:
+    kind: local_snapshot
+    location: third_party/SpaGCN-master
+    source_files: 17
+    source_sha256: 678b0888ae9ead2e7ddd3b4e04345941b3837c1c159787b9f85dd5c8dab5e774
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  tangram:
+    kind: local_snapshot
+    location: third_party/Tangram-master
+    source_files: 18
+    source_sha256: 9bc6099d6f5a3629bbd67b2467821ec04fe8afae77eeb69caaedc1e96b2db39f
+    license_files:
+    - LICENSE.md
+    upstream_revision: null
+  thor:
+    kind: local_snapshot
+    location: third_party/Thor-main
+    source_files: 51
+    source_sha256: 899dca870281b4b0e2ba85ebeaeacffefb30b700ea52cad7bebe6fa2544cbe3a
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  cell2location:
+    kind: local_snapshot
+    location: third_party/cell2location-master
+    source_files: 50
+    source_sha256: 27494823519e6ec7e592a9517dbdf61b45926756122b3f140a158b6f71c0bbe4
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  const:
+    kind: local_snapshot
+    location: third_party/conST-main
+    source_files: 26
+    source_sha256: 9689b8acf08cfbbc6fcd8e5eb7068199a4cc327553945852f32a3779ed5125d6
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  graphst:
+    kind: local_snapshot
+    location: third_party/graphst/GraphST-main
+    source_files: 8
+    source_sha256: e280e709c4d181fbbf36b0172aa1e834001e432d7456a91224b5fdc51bcd3c28
+    license_files:
+    - LICENSE.md
+    upstream_revision: null
+  istar:
+    kind: local_snapshot
+    location: third_party/istar-master
+    source_files: 28
+    source_sha256: 5063979a4f90bb500be39d9e0f42b9a8b80d499a463c351952abdf7d9bf3c1f7
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  spacexr:
+    kind: local_snapshot
+    location: third_party/spacexr-master
+    source_files: 102
+    source_sha256: cea0f26f926ef984474e700a0f6f81321576411651fa3f7a5e7f7436972ed609
+    license_files:
+    - LICENSE
+    upstream_revision: null
+  spacecat:
+    kind: external_record
+    repo: angelolab/SpaceCat
+    upstream_revision: 38ba70ecde65b524238cdb37d8103b4f2cfcc99e
+    scope: source_subset
+    license_record: MIT
+    verified_here: false
+  cellot:
+    kind: external_record
+    repo: bunnech/cellot
+    upstream_revision: 522d2b953da8ad244fcf36f64521487fdf763788
+    scope: all_git_blobs
+    license_record: BSD-3-Clause
+    verified_here: false
+  spora-bench:
+    kind: external_record
+    repo: bunnelab/spora-bench
+    upstream_revision: 4aa9e05098ee602a0b2b5986fd25c790b18999e2
+    scope: all_git_blobs
+    license_record: CC-BY-NC-ND-4.0
+    verified_here: false
+  spora-io:
+    kind: external_record
+    repo: bunnelab/spora-io
+    upstream_revision: ef15868cb8eae512c79eadf6014732165ec6996a
+    scope: source_subset
+    license_record: MIT
+    verified_here: false
+  virtues:
+    kind: external_record
+    repo: bunnelab/virtues
+    upstream_revision: d2c25e1c1ea7184f98802c5cfe19f0afe53a2c7e
+    scope: source_subset
+    license_record: MIT
+    verified_here: false
+  cellcharter:
+    kind: external_record
+    repo: CSOgroup/cellcharter
+    upstream_revision: be3e7e87de26220491abfa4c374156e95a544ea4
+    scope: source_subset
+    license_record: BSD-3-Clause
+    verified_here: false
+  quiche:
+    kind: external_record
+    repo: jranek/QUICHE
+    upstream_revision: a9077f242ead80577c2aa4aedd46e25798e4475b
+    scope: source_subset
+    license_record: MIT
+    verified_here: false
+  nicheflow:
+    kind: external_record
+    repo: kristiyansakalyan/nicheflow
+    upstream_revision: 61c79f445c7d282a49fe69b55ddf7ea9e03aad17
+    scope: all_git_blobs
+    license_record: MIT
+    verified_here: false
+  kronos:
+    kind: external_record
+    repo: mahmoodlab/KRONOS
+    upstream_revision: 26f1bc02f9ee3a7da3d37ebc63179b2f73e5bc0b
+    scope: all_git_blobs
+    license_record: CC-BY-NC-ND-4.0
+    verified_here: false
+  centigraph:
+    kind: external_record
+    repo: s4n9hyun/CentiGraph
+    upstream_revision: 9c97629e0c20f8a65761fb95cf804a6f0dcf058a
+    scope: all_git_blobs
+    license_record: Apache-2.0
+    verified_here: false
+  spacey:
+    kind: external_record
+    repo: saezlab/SpaCEy
+    upstream_revision: 2811c531b6b2dd2b3883b3029a0a74b4d51e1072
+    scope: all_git_blobs
+    license_record: GPL-3.0
+    verified_here: false
