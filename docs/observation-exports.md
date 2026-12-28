@@ -1,6 +1,6 @@
 # 读取独立研究导出：小型 H5AD → MatrixView / TissueView
 
-仅用于已获准的研究探索。它不是原始文件读取器、训练包、病例级权限系统或评分入口。默认没有许可，也不会扫描目录。PyYAML 足够运行原 SDK；使用这一读者时在独立环境安装 `pip install '.[h5ad]'`。不加载 Torch 或训练器。
+仅用于已获准的研究探索。它不是原始文件读取器、训练包、病例级权限系统或评分入口。默认没有许可，也不会扫描目录。PyYAML 足够运行原 SDK；使用这个读取器时在独立环境安装 `python3 -m pip install '.[h5ad]'`。不加载 Torch 或训练器。先看[如何取得并检查研究导出](handbook.md#10-按许可读取矩阵和空间坐标)。
 
 ## 调用示例（占位标识，无真实授权）
 
@@ -37,7 +37,7 @@ print(m.shape, m.source.product_id)
 }
 ```
 
-非空间时 `spatial` 为 `null`。`unit` 可为 `cell`、`nucleus`、`spot`、`bin`、`ROI`、`AOI`、`molecule` 或非空间的 `sample`；空间长度单位为 `um`、`mm`、`pixel` 或 `unknown`。使用 `masked` 时至少有一份 0/1 掩码：特征级 `var/measured` 或观测×特征 `layers/measured_mask`，两者同时存在时取交集。未测返回 `None`，实测零保留为零；`all_measured` 必须没有上述掩码。测量失败和训练遮挡等细分原因不能靠这个二值掩码推断。测得的非有限值、负计数、缺声明层或未知空间单位会被拒绝。
+非空间时 `spatial` 为 `null`。`unit` 可为 `cell`、`nucleus`、`spot`、`bin`、`ROI`、`AOI`、`molecule` 或非空间的 `sample`；空间长度单位为 `um`、`mm`、`pixel` 或 `unknown`。使用 `masked` 时至少有一份 0/1 掩码：特征级 `var/measured` 或观测×特征 `layers/measured_mask`，两者同时存在时取交集。未测返回 `None`，实测零保留为零；`all_measured` 必须没有上述掩码。测量失败和训练遮挡等细分原因不能靠这个二值掩码推断。测得的非有限值、负计数、缺声明层或非法长度单位会被拒绝。`unknown` 表示尺度未知，可以原样读坐标，不能声称有物理尺度。
 
 操作员为每个独立导出在可信的**研究配置**里登记一条 `observation_exports`，字段为 `dataset_id`（原 ID）、`version`、`product_id`、`sha256`（清单原始字节的 SHA-256）。禁止将通配路径或别名当作许可。每次调用重新核验配置、目录版本、非受控且已校验的研究状态、独立许可和两个摘要。只读候选即使误配许可也会拒绝。研究许可与 `training_approved` 是不同决定，不会启用训练；模型应继续使用隔离的任务视图。操作员必须在文件系统层实施访问隔离。
 

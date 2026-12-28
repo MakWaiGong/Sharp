@@ -1,5 +1,7 @@
 # 工程与资产使用指南
 
+本页解释位置与版本。要从头操作，请看[完整使用手册](handbook.md)；[下载和人工入库](handbook.md#05-准备下载并保留日志)与[预测实验](handbook.md#11-接入方法并预览实验)不互为前置条件。
+
 本仓是 Home 上唯一维护的工程。`data/`、`weights/`、`runs/` 是仓外的三个业务目录。部署使用可信的 `TME_LAB_CONFIG` 配置，或显式 `--config`，不硬编码服务器位置。使用 `configs/paths.example.yaml` 作为模板；不要发布本机配置、临床数据、缓存、逐例结果、第三方源码或权重。
 
 ## 查找资料
@@ -41,10 +43,11 @@ card = lab.data.describe('breast_atlas_wu', version=batch['version'])
 
 ```python
 from pathlib import Path
+from tme_lab import Lab
 from data_pipeline.local import mapping, read
 def spec(name):
     return mapping(read(Path(name).absolute()))
-plan = lab.tasks.preview(spec('experiments/paper/fig4/extra_spatial_value.yaml'),
+plan = Lab().tasks.preview(spec('experiments/paper/fig4/extra_spatial_value.yaml'),
                          spec('benchmarks/forecasting/early_localization_v1.yaml'),
                          spec('methods/registry.yaml')['methods'], fold='02', stage='test')
 ```
