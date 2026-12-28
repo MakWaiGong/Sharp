@@ -1,4 +1,7 @@
-"""Study-level discovery. Aliases are for browsing, never permission keys."""
+"""Study-level discovery and local download destinations. No automatic import."""
+import os
+import stat
+
 from ..catalog import catalog
 from ..local import check, fingerprint, grants, parse, read, root, token
 
@@ -49,6 +52,29 @@ def discover(version, records, *, scope=None, search='', platform=None):
 class Data:
     def __init__(self, settings):
         self._settings = settings
+
+    def prepare_download(self, batch):
+        """Prepare a local destination and a matching log, preserving existing bytes."""
+        batch = token(batch)
+        settings = self._settings()
+        check(settings.get('organization_seal_sha256') is None, 'discovery-only release')
+        base = root(settings, 'data_root') / 'downloads'
+        check(base.is_dir() and base.resolve() == base, 'expected a real downloads directory')
+        folder = base / 'staging' / batch
+        log = base / 'logs' / (batch + '.log')
+        for path in (base / 'staging', base / 'logs', folder):
+            check(path.resolve() == path, 'linked download directory')
+            path.mkdir(mode=0o700, exist_ok=True)
+            check(path.resolve() == path and path.is_dir(), 'invalid download directory')
+        try:
+            fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            info = log.lstat()
+            check(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and log.resolve() == log,
+                  'expected a standalone download log')
+        else:
+            os.close(fd)
+        return {'directory': str(folder), 'log': str(log)}
 
     def _inventory(self):
         settings = self._settings()

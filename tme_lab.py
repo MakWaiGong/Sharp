@@ -109,6 +109,8 @@ def main(argv=None):
     listing.add_argument("--scope")
     listing.add_argument("--search", default="")
     sub.add_parser('layout', help='read-only root and catalog status, not a complete integrity audit')
+    download = sub.add_parser('prepare-download', help='prepare a download folder and log; no transfer or import')
+    download.add_argument('batch', help='batch name, e.g. 20261228_batch01')
     browse = sub.add_parser('search', help='search study metadata and pinned aliases')
     browse.add_argument('--scope')
     browse.add_argument('--platform')
@@ -134,6 +136,8 @@ def main(argv=None):
         command = args.pop('command')
         if command == 'layout':
             response = lab.data.status()
+        elif command == 'prepare-download':
+            response = lab.data.prepare_download(**args)
         elif command in ('search', 'describe'):
             response = getattr(lab.data, command)(**args)
         else:
