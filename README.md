@@ -6,6 +6,14 @@
 
 [已有实现与运行入口](history/README.md) · [TME-JEPA 设计](methods/tme_jepa/README.md) · [方法接入](methods/README.md) · [迁移对照](docs/migration/README.md)
 
+## 先选入口：Home 放规则，Data 放资产
+
+**[项目分工与实际操作](docs/organization.md)** · [本机 API](docs/local-api.md) · [数据工程](data_pipeline/README.md) · [三组对照预览](experiments/README.md)
+
+仓库只维护源代码、配置模板、协议与可公开文档。数据盘的 `data/` 保存研究登记及产品引用，`weights/` 仅用于已登记的复用参数，`runs/` 按执行留证。旧研究目录和活跃转换区保留原位，不用整盘链接作为模型输入。评价侧单独保管真值与回执。
+
+运行 `python -B -m tme_lab layout` 可查看当前配置的目录形态与准入计数；这是只读预检，不是完整核验。新旧 ID 对照仅适用于显式选中的、已固定摘要的研究索引，不为模型授予权限。
+
 ## 代码模块拓扑
 
 这是目标工作流。实线表示实验或数据流向，虚线表示协议、上游实现或表型函数依赖。每个方法独立提交预测，**只有评分端读取留出真值**。
@@ -48,6 +56,10 @@ flowchart TD
 | 规定任务、选择对照并安排同一批外折 | [benchmarks](benchmarks/README.md) · [experiments](experiments/README.md) |
 | 对照实测真值评分，再检验患者级增益 | [evaluation](evaluation/README.md) · [analysis](analysis/README.md) |
 | 绘图并归档可发布的汇总结果 | [visualization](visualization/README.md) · [docs/results](docs/results/README.md) |
+
+## 本机数据接口
+
+在仓库根目录执行 `python -B -m tme_lab --help`。按[本机接口说明](docs/local-api.md)设置本机配置后，使用 `list`、`show` 查询目录；`inputs` 仅返回核准的任务视图，`submit` 将独立预测写入新的运行目录，`weight` 核对并定位权重。Python 入口为 `from tme_lab import Lab`。该接口不提供外网服务，不执行训练或计分。
 
 ## 本地检查
 

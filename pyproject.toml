@@ -5,9 +5,13 @@ description = "Research workspace for measuring and forecasting tumour microenvi
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6,<7"]
 
-# Root metadata covers project checks, not a bundled installation of every method.
+[project.scripts]
+tme-lab = "tme_lab:main"
+
+# Install the local interface, not method implementations, data or legacy code.
 [tool.setuptools]
-packages = []
+py-modules = ["tme_lab"]
+packages = ["data_pipeline", "data_pipeline.registry", "data_pipeline.schemas", "experiments"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

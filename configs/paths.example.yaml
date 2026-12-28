@@ -4,3 +4,12 @@ data_root: null
 run_root: null
 weights_root: null
 upstream_root: null
+benchmark_root: null
+# Independently pinned digest of data_root/manifests/catalog.json.
+catalog_sha256: null
+# Optional, independently pinned study aliases and unverified product references.
+# Discovery only: no file access or input grant is implied.
+organization_sha256: null
+# Operator-controlled per-view and per-weight grants. Empty means deny.
+views: []
+weights: []

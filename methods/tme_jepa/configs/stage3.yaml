@@ -1,0 +1,10 @@
+# Design contract only. Clinical eligibility is independent of J1 measurability.
+status: planned
+training_authorized: false
+input_phase: baseline
+comparisons: [static_baseline, predicted_state, predicted_phenotypes, combined]
+training_features: inner_out_of_fold_only
+observed_followup: separate_information_control_only
+endpoint: null
+weight_ref: null
+split_version: null

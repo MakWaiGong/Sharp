@@ -1,6 +1,8 @@
 # TME_Lab 文档索引
 
 - [工程拓扑与快速检查](../README.md)
+- [Home 与 Data：目录、运行、版本与回退](organization.md)
+- [本机查询、许可与提交](local-api.md)
 - [目录变化与兼容性](migration/README.md)
 - [方法注册与独立运行约定](../methods/README.md)
 - [TME-JEPA 的三阶段设计](../methods/tme_jepa/README.md)

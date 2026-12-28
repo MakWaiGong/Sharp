@@ -7,6 +7,10 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT))
+
+from experiments.planning import validate_plan
 
 
 def load(root, path):
@@ -35,15 +39,7 @@ def check(root=ROOT):
             for folder in ("src", "scripts"):
                 require((root / spec["directory"] / folder / "__init__.py").is_file(),
                         f"{name}: missing {folder} package")
-    require(plan["benchmark"] == benchmark["id"], "Protocol reference mismatch")
-    variants = plan["variants"]
-    ids = {row["id"] for row in variants}
-    require(len(ids) == len(variants), "Duplicate variant ID")
-    require(len(set(plan["contrast"])) == 2 and set(plan["contrast"]) <= ids,
-            "Expected two distinct registered variants")
-    for row in variants:
-        require(row["method"] in methods, f"{row['id']}: unknown method")
-        require(benchmark["target"] not in row["features"], f"{row['id']}: target in inputs")
+    validate_plan(plan, benchmark, methods)
     readme = (root / "README.md").read_text(encoding="utf-8")
     require("```mermaid" in readme and "flowchart TD" in readme, "Missing project map")
     for rel in re.findall(r"\]\(([^)#]+)\)", readme):

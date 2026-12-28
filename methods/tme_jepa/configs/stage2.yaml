@@ -1,0 +1,10 @@
+# Design contract only. Do not use a held-out follow-up to condition generation.
+status: planned
+training_authorized: false
+input_phase: baseline
+conditioning: [baseline_state, known_treatment_plan, prespecified_sampling_design]
+forbidden_inputs: [observed_followup_area, followup_cell_count, followup_coordinates, residual_disease]
+target: conditional_joint_tissue_samples
+cell_tracking: false
+weight_ref: null
+split_version: null
