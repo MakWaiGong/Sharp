@@ -13,3 +13,6 @@ organization_sha256: null
 # Operator-controlled per-view and per-weight grants. Empty means deny.
 views: []
 weights: []
+# Pre-filtered research exports only. A model view or discovery entry never grants this.
+# Each operator-approved entry pins dataset_id, version, product_id and manifest sha256.
+observation_exports: []

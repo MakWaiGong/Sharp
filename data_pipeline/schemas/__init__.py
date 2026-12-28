@@ -8,6 +8,14 @@ def _keys(values):
 
 
 @dataclass(frozen=True)
+class ObservationSource:
+    dataset_id: str
+    version: str
+    product_id: str
+    h5ad_sha256: str
+
+
+@dataclass(frozen=True)
 class MatrixView:
     assay: str
     unit: str
@@ -16,6 +24,7 @@ class MatrixView:
     obs_ids: tuple[str, ...]
     feature_ids: tuple[str, ...]
     values: tuple[tuple, ...]
+    source: ObservationSource | None = None
 
     def __post_init__(self):
         for name in (self.assay, self.unit, self.layer, self.value_unit):

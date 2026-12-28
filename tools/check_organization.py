@@ -23,13 +23,14 @@ def relative(value):
 
 
 def audit(settings):
+    check(not any(settings.get(k) for k in ('views', 'weights', 'observation_exports')),
+          'not a discovery-only release')
     data = root(settings, 'data_root')
     release = data.parent
     source = root(settings, 'source_root')
     check(data.name == 'data' and root(settings, 'weights_root') == release / 'weights'
           and root(settings, 'run_root') == release / 'runs', 'wrong release roots')
     check(not release.is_relative_to(source) and not source.is_relative_to(release), 'overlapping roots')
-    check(not settings.get('views') and not settings.get('weights'), 'not a discovery-only release')
     check({x.name for x in release.iterdir()} == {'README.md', 'index.html', 'data', 'weights', 'runs'},
           'unexpected release root')
     check({x.name for x in data.iterdir()} == {'raw', 'processed', 'targets', 'splits', 'restricted',

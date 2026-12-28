@@ -5,13 +5,16 @@ description = "Research workspace for measuring and forecasting tumour microenvi
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6,<7"]
 
+[project.optional-dependencies]
+h5ad = ["h5py>=3.8,<4", "numpy>=1.24"]
+
 [project.scripts]
 tme-lab = "tme_lab:main"
 
 # Install the local interface, not method implementations, data or legacy code.
 [tool.setuptools]
 py-modules = ["tme_lab"]
-packages = ["data_pipeline", "data_pipeline.registry", "data_pipeline.schemas", "experiments"]
+packages = ["data_pipeline", "data_pipeline.registry", "data_pipeline.schemas", "data_pipeline.adapters", "experiments"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,6 +1,6 @@
 """Study-level discovery. Aliases are for browsing, never permission keys."""
 from ..catalog import catalog
-from ..local import check, fingerprint, parse, read, root, token
+from ..local import check, fingerprint, grants, parse, read, root, token
 
 
 def organization(settings, version, studies):
@@ -69,6 +69,28 @@ class Data:
             if dataset_id in (key, row.get('canonical_id')):
                 return {'version': actual, **row}
         raise ValueError('unknown dataset')
+
+    def read_observation(self, dataset_id, *, version, product_id, obs_ids=None, feature_ids=None):
+        """Read one separately approved research export, not a training view or raw path."""
+        settings = self._settings()
+        key = token(dataset_id), token(version), token(product_id)
+        allowed = grants(settings, 'observation_exports', ('dataset_id', 'version', 'product_id'))
+        check(key in allowed and settings.get('organization_seal_sha256') is None,
+              'no observation export grant')
+        actual, records = catalog(settings)
+        study = records.get(dataset_id)
+        check(actual == version and study and study['scope'] != 'restricted'
+              and study['status'] == 'verified', 'study not eligible for research export')
+        folder = root(settings, 'data_root') / 'processed' / dataset_id / product_id
+        manifest = parse(read(folder / 'manifest.json', allowed[key], limit=65536))
+        binding = dict(dataset_id=dataset_id, version=version, product_id=product_id,
+                       catalog_sha256=settings['catalog_sha256'], status='approved_research_export')
+        check(isinstance(manifest, dict) and manifest.keys() == binding.keys() | {
+            'schema', 'h5ad_sha256', 'assay', 'unit', 'layer', 'value_unit', 'spatial', 'missingness'}
+            and type(manifest['schema']) is int and manifest['schema'] == 1
+            and all(manifest[k] == v for k, v in binding.items()), 'research export binding mismatch')
+        from ..adapters.h5ad import read_export
+        return read_export(folder, manifest, obs_ids=obs_ids, feature_ids=feature_ids)
 
     def status(self):
         """Root topology and pinned discovery only, not an integrity certification."""

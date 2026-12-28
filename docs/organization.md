@@ -24,6 +24,8 @@ card = lab.data.describe('breast_atlas_wu', version=batch['version'])
 
 `list/show` 保持原字段和旧 ID 口径。`data.search/describe` 在可选组织索引中同时识别规范 ID；`platform=` 是声明字符串筛选，不表示实际测量覆盖。`products` 仅为未核准引用，`scope_review` 表示位置分类与主分类不符。旧 ID 与规范 ID 不是两组患者。`lab.tasks.inputs`、`lab.weights.resolve`、`lab.runs.submit` 分别复用原 `inputs/weight/submit` 检查；授权始终以原标识和独立许可为准。没有自动发现权重、任意读真实数据、训练或评分入口。
 
+单独批准的研究导出可用 [read_observation](observation-exports.md) 按观测和特征键读取。旧目录和只读候选没有此权限；模型不得共享研究配置。
+
 ## 按工作内容挑位置
 
 | 责任 | Home 中维护 | 仓外保存 |
