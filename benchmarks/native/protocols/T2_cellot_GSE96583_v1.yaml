@@ -1,0 +1,114 @@
+schema_version: '1.0'
+task_id: T2
+evaluation_mode: nonpaired_perturbation_distribution_handoff
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  note: Training/validation target distributions are separate supervised outputs,
+    never input features; no cell pairing.
+model_input:
+  orientation: source_cells x features
+  test_target_expression: false
+  normalization: 'none added: retain author archive X scale'
+  unit_selection: Use unit_id for bounded loading; no model fitting in adapter.
+prediction:
+  structure: units -> unit_id -> {sample_ids, feature_names, values}
+  sample_ids: Exactly all source test cell IDs, no target IDs; identifiers include
+    family and row index to disambiguate repeated barcodes
+  feature_names: All input feature IDs, unique; evaluator aligns reordered rows/columns
+  values: finite numeric source_cells x features; predicted target-distribution cells,
+    not paired targets
+metrics:
+  mmd_rbf:
+    direction: minimize
+    gammas:
+    - 2
+    - 1
+    - 0.5
+    - 0.1
+    - 0.01
+    - 0.005
+    estimator: biased, includes diagonals; mean across six gammas
+  l2_means:
+    direction: minimize
+    definition: Euclidean norm of feature-mean difference
+  r2_means:
+    direction: maximize
+    definition: Pearson correlation across feature means, as named in author scripts;
+      NOT coefficient of determination; null if constant
+  aggregation: Per experiment and target only; no heterogeneous overall scalar
+  subsampling:
+    max_cells_per_distribution: 256
+    rule: 'ascending SHA256(cellot-handoff-v1:0: + qualified cell ID)'
+    seed: 0
+    paper_equivalent: false
+    all_metrics_use_same_selected_cells: true
+failure_handling:
+  missing_inputs: fail closed; publish capability blocker
+  bad_predictions: raise ValueError for missing/duplicate IDs, wrong features, nonfinite
+    values or shape
+  unsupported_fold: raise ValueError
+  constant_means: r2_means null with undefined_metrics; never NaN
+  memory: matrix <=512 MiB; aggregate returned expression <=1 GiB; HDF5 CSR chunked
+    by 2048 physical rows; kernels block 128
+provenance:
+  author_repo: source-snapshot/baselines/CellOT
+  author_revision: 522d2b953da8ad244fcf36f64521487fdf763788
+  source_files:
+  - configs/tasks/lupuspatients-ood.yaml
+  - configs/tasks/gbm-ood.yaml
+  - configs/tasks/4i.yaml
+  - configs/tasks/sciplex3.yaml
+  - cellot/data/cell.py
+  - cellot/losses/mmd.py
+  - cellot/utils/evaluate.py
+  - scripts/evaluate.py
+  archive: source-snapshot/data/pancancer/cellot_ethz_609681/processed_datasets_all.zip
+  archive_origin: https://www.research-collection.ethz.ch/handle/20.500.11850/609681
+  caveat: Archive filenames differ from current task configs (kang-hvg vs kang_new
+    and sciplex3 hvg vs hvg-top1k-train-only). HVG/preprocessing was already fitted
+    by authors; train-only provenance not verified. No paper-score equivalence.
+  paper_reproduction: false
+dataset_id: cellot_GSE96583
+protocol_id: T2_cellot_GSE96583_v1
+source_protocol_id: T2_cellot_GSE96583_handoff_v1
+cellot:
+  version: 1
+  evaluation_max_cells: 256
+  evaluation_scope: handoff_data_space_256_cells_6_gamma_nonpaired_not_paper_reproduction
+  experiments:
+    kang:
+      path: datasets/scrna-lupuspatients/kang-hvg.h5ad
+      condition: condition
+      source: ctrl
+      targets:
+      - stim
+      patient_key: sample_id
+      input_scale: author archived scaled HVG X, signed values observed; 1000 Ensembl
+        genes; preserve exactly
+  default_fold: ood:101
+split:
+  uses_train_val_test: true
+  split_unit: cell_with_patient_holdout
+  default_fold: ood:101
+  allowed_folds: iid:<patient> or ood:<patient>; all 8 observed sample_id values
+  base: per condition train_test_split(test_size=0.2, random_state=0) before holdout
+  holdout: all holdout patient cells jointly shuffled with random_state=0; ceil(50%)
+    shared test; remainder train in iid, ignored in ood
+  validation: original base test on non-holdout patients relabeled validation; no
+    final-test tuning
+  iid_ood_comparable_test_members: true
+  paired: false
+  note: Matches toggle_ood cell membership; name ood follows code, biologically out-of-sample
+    patient. No species OOD.
+evaluation_completion:
+  official_complete: True only when every unit of this frozen Z protocol is submitted
+    with exactly all required test source IDs and features, and all required metrics
+    are defined; the protocol-defined fixed 256-cell subsampling counts as complete
+    scoring.
+  paper_reproduction: false
+  partial: Missing units or undefined required metrics => evaluated_partial and official_complete=false.
+    Invalid IDs/features are rejected.
+  describe: official_complete=false before an evaluation; describes capabilities,
+    not an evaluated result.

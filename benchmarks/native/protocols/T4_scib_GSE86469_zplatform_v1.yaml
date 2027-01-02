@@ -1,0 +1,74 @@
+schema_version: '1.0'
+protocol_id: T4_scib_GSE86469_zplatform_v1
+dataset_id: scib_GSE86469
+task_id: T4
+evaluation_mode: transductive_integration
+split:
+  uses_train_val_test: false
+  applicable: false
+  split_unit: original_source_unit
+  reason: All-only Z protocol; no artificial train/validation/test split. Transductive
+    access permitted; evaluation labels prohibited as inputs.
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  training_supervision_allowed: false
+  sources: Exact original annotations only; missing labels remain missing; MAT cluster_assignment
+    is not treated as cell_type
+model_input:
+  expression: Per-unit lazy cells x genes; read_rows or [rows, columns] returns CSR;
+    cap 16M selected entries; only Gene Expression features from typed 10x inputs
+  gene_names: Original gene identifiers; duplicates preserved and counted; no ortholog
+    conversion
+  batch_ids: Original GEO library accession or explicit annotation field, never inferred
+    patient
+  labels_included: false
+  species: Units never merged; species tokens retained when directly sourced
+  observation_kind: cell_or_nucleus or spatial_spot, explicitly declared per unit
+    from original filename; no cross-modality concatenation
+  reference_namespace: When per-cell organism is unresolved, retain independent reference
+    namespace; mixed species or unresolved/known reference evaluation rejected
+prediction:
+  format: mapping
+  required:
+  - sample_ids
+  - embedding
+  sample_ids: Unique exported cell_ids aligned to embedding rows. For complete status
+    submit every ID in the chosen legal species/reference scope, including cells with
+    missing evaluation labels. Partial coverage is explicitly reported.
+  embedding: Finite N x D array; no classifier training required
+metrics:
+  cell_type_asw:
+    definition: (mean Euclidean silhouette for nonmissing cell_type + 1)/2
+    direction: higher_is_better
+  batch_asw_within_cell_type:
+    definition: Mean over eligible cell types of mean(1-abs(Euclidean silhouette using
+      batch labels within that cell type)); requires >=2 batches and batches<cells
+    direction: higher_is_better
+  scope: Z-defined components only. Not scIB Overall or UCE gains. No overall component
+    average. Sort sample IDs lexicographically and evenly cap at 2000 before filtering
+    missing labels; report submitted/available/capped/labeled counts and coverage.
+failure_handling:
+  missing_annotations: unsupported or partial, never invented labels
+  malformed_ids: raise ValueError
+  unsafe_archives: reject
+  mismatched_dimensions: exclude unit and record reason
+  resource_limit: lazy sparse slicing, <=16M output entries; evaluation embedding
+    <=256MiB
+source_columns: {}
+completion:
+  meaning: Completeness of the published Z protocol within the selected legal single
+    reference scope; NOT original-paper reproduction
+  required_metrics:
+  - cell_type_asw
+  - batch_asw_within_cell_type
+  requires_all_scope_ids: true
+  missing_label_cells: Remain required for scope coverage; excluded only from label-based
+    metric calculations, never assigned synthetic labels
+  scope: One verified species, one isolated reference_namespace, or the dataset reference
+    when neither is specified; mixed scopes rejected
+  sampling: Declared deterministic lexicographic evenly-spaced 2000-cell cap is part
+    of this protocol
+  paper_reproduction: false
+paper_reproduction: false

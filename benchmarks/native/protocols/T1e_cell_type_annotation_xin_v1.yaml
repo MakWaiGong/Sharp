@@ -1,0 +1,105 @@
+schema_version: 1
+protocol_id: T1e_cell_type_annotation_xin_v1
+dataset_id: xin_GSE81608
+task_id: T1e_cell_type_annotation
+version: 1.0.0
+status: z_defined_handoff_not_benchmarked
+evaluation_mode: supervised_fixed_cross_donor_train_val_test
+data:
+  root: source-snapshot/data/pancreatic/xin_GSE81608
+  prepared: prepared/zplatform_v1
+  source_scale: RPKM
+  stored_dtype: float32
+  transformations: No normalization, log, scaling or count reconstruction. Float32
+    representation only.
+  feature_namespace: source gene.id numeric identifier, not gene symbol
+  gene_alignment: Exact source name only; no positional or cross-namespace mapping.
+    All duplicated names excluded; Segerstolpe also excludes ERCC and eGFP.
+  annotation_source: GSE81608_family.soft.gz; Sample characteristics donor id and
+    cell subtype
+  cell_selection: All 1600 GEO cells; NOT paper 1492-cell subset
+split:
+  uses_train_val_test: true
+  applicable: true
+  split_unit: donor
+  scheme: fixed_donor_holdout
+  n_folds: 1
+  default_fold: 1
+  train_donors:
+  - Non T2D 1
+  - Non T2D 2
+  - Non T2D 3
+  - Non T2D 4
+  - Non T2D 5
+  - Non T2D 6
+  - Non T2D 7
+  - Non T2D 8
+  - T2D 1
+  - T2D 2
+  - T2D 3
+  - T2D 4
+  validation_donors:
+  - Non T2D 9
+  - Non T2D 10
+  - T2D 5
+  test_donors:
+  - Non T2D 11
+  - Non T2D 12
+  - T2D 6
+  reason: Z-defined deterministic donor separation; both healthy and T2D donors represented
+    in each partition. Not a published split reproduction.
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  train_labels:
+    available: true
+    allowed_for_training: true
+    location: load(train).targets
+  validation_labels:
+    available: true
+    allowed_for_model_selection: true
+    location: load(validation).targets
+  test_labels:
+    allowed_for_training: false
+    location: evaluator-only reference file; load(test).targets is None
+  vocabulary: Exact author category strings; no label inference or cross-study harmonization.
+model_input:
+  allowed:
+  - expression
+  - gene_names
+  - cell_ids
+  - unit_id
+  forbidden:
+  - reference_labels
+  - cell_type
+  - any_label_derived_feature
+  reference_labels_included: false
+prediction:
+  canonical_json: '{unit_id: {cell_id: predicted_label}}'
+  required_coverage: all held-out test donors and all their cells
+  extra_or_missing_cells: fail donor
+  unknown_units: reject submission
+metrics:
+  primary: accuracy
+  secondary: macro_f1
+  aggregation: unweighted mean and median over valid test donors
+  directions:
+    accuracy: maximize
+    macro_f1: maximize
+  official_scope: fixed_held_out_test_donors; complete only when every held-out donor
+    passes coverage validation
+failure_handling:
+  partial_submission: official_complete false; valid-donor summaries diagnostic only
+  all_failed: null summary scores
+  missing_extra_invalid_predictions: fail entire donor
+provenance:
+  source_manifest: manifests/api_dataset_candidates.tsv
+  source_datasets_only:
+  - xin_GSE81608
+  original_files_modified: false
+  source_fingerprints: prepared/zplatform_v1/metadata.json
+  paper_scores_comparable: false
+  model_training_performed: false
+  license_note: Source metadata license review remains not_reviewed; this handoff
+    does not grant training/licensing approval.

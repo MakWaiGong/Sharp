@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_tnbc_tonic_imaging_input_access_v1",
+  "dataset_id": "tnbc_tonic_imaging",
+  "task_id": "T3",
+  "evaluation_mode": "input_only",
+  "capabilities": {"load": true, "split": false, "evaluate": false},
+  "split": {"uses_train_val_test": false, "applicable": false, "split_unit": null, "reason": "No validated outcome mapping in inspected CSV tables or H5AD obs; source patient/timepoint metadata are descriptive only"},
+  "labels": {"role": "evaluation_only", "used_as_model_input": false, "oracle_k": false, "available": false, "mapping": {}},
+  "model_input": {
+    "backend": "SpatialAssetsBackend",
+    "prepared": "prepared/input_access_v1/manifest.json",
+    "modalities": ["derived_spatial_features", "cell_marker_and_derived_positivity_features"],
+    "views": {
+      "fov": {"unit_id": "source fov", "feature_identifier_namespace": "TONIC.feature_name_unique", "source_member": "TONIC_Cohort/analysis_files/combined_feature_data_filtered.csv", "value_column": "raw_value"},
+      "cells": {"unit_id": "cells::source_fov", "feature_identifier_namespace": "TONIC.h5ad.var_index", "source_member": "TONIC_Cohort/analysis_files/adata_processed.h5ad", "matrix": "X", "coordinates": "obsm/spatial", "coordinate_units": "unknown_as_deposited", "cell_id": "fov::source_obs_index; source_cell_ids also retained", "max_cells_per_load": 20000}
+    },
+    "scale_policy": "Preserve deposited values and missingness; round-trip CSV parsing; H5AD X is deposited processed marker/positivity data; no fitting, normalization, remapping, or zero fill",
+    "unit_id_required_for_numeric_load": true,
+    "limitations": ["FOV table is author-filtered; filtering provenance not independently reproduced", "Cell matrix mixes marker/technical channels and derived positivity/composites; not RNA", "Coordinates retain deposited axis order; physical units are unverified", "No standalone image files in current archive", "No validated clinical endpoint or split"]
+  },
+  "prediction": {"supported": false},
+  "metrics": {},
+  "failure_handling": {"invalid_unit_or_split": "raise ValueError", "evaluate": "raise NotImplementedError", "duplicate_ids_or_hash_mismatch": "raise ValueError"},
+  "paper_reproduction": false
+}

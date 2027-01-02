@@ -1,0 +1,130 @@
+schema_version: '1.0'
+task_id: T2
+evaluation_mode: nonpaired_perturbation_distribution_handoff
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  note: Training/validation target distributions are separate supervised outputs,
+    never input features; no cell pairing.
+model_input:
+  orientation: source_cells x features
+  test_target_expression: false
+  normalization: GEO deposited counts -> library total normalization to 10000 -> log1p;
+    1000 genes by training-only variance excluding PW034 and all base validation cells
+  unit_selection: Use unit_id for bounded loading; no model fitting in adapter.
+prediction:
+  structure: units -> unit_id -> {sample_ids, feature_names, values}
+  sample_ids: Exactly all source test cell IDs, no target IDs; identifiers include
+    family and row index to disambiguate repeated barcodes
+  feature_names: All input feature IDs, unique; evaluator aligns reordered rows/columns
+  values: finite numeric source_cells x features; predicted target-distribution cells,
+    not paired targets
+metrics:
+  mmd_rbf:
+    direction: minimize
+    gammas:
+    - 2
+    - 1
+    - 0.5
+    - 0.1
+    - 0.01
+    - 0.005
+    estimator: biased, includes diagonals; mean across six gammas
+  l2_means:
+    direction: minimize
+    definition: Euclidean norm of feature-mean difference
+  r2_means:
+    direction: maximize
+    definition: Pearson correlation across feature means, as named in author scripts;
+      NOT coefficient of determination; null if constant
+  aggregation: Per experiment and target only; no heterogeneous overall scalar
+  subsampling:
+    max_cells_per_distribution: 256
+    rule: 'ascending SHA256(cellot-handoff-v1:0: + qualified cell ID)'
+    seed: 0
+    paper_equivalent: false
+    all_metrics_use_same_selected_cells: true
+failure_handling:
+  missing_inputs: fail closed; publish capability blocker
+  bad_predictions: raise ValueError for missing/duplicate IDs, wrong features, nonfinite
+    values or shape
+  unsupported_fold: raise ValueError
+  constant_means: r2_means null with undefined_metrics; never NaN
+  memory: matrix <=512 MiB; aggregate returned expression <=1 GiB; HDF5 CSR chunked
+    by 2048 physical rows; kernels block 128
+provenance:
+  author_repo: source-snapshot/baselines/CellOT
+  author_revision: 522d2b953da8ad244fcf36f64521487fdf763788
+  source_files:
+  - configs/tasks/lupuspatients-ood.yaml
+  - configs/tasks/gbm-ood.yaml
+  - configs/tasks/4i.yaml
+  - configs/tasks/sciplex3.yaml
+  - cellot/data/cell.py
+  - cellot/losses/mmd.py
+  - cellot/utils/evaluate.py
+  - scripts/evaluate.py
+  archive: source-snapshot/data/brain/cellot_GSE148842/GSE148842_RAW.tar
+  archive_origin: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE148842
+  caveat: Author processed GBM input missing; this is a separately frozen GEO-count-derived
+    handoff input. No malignant-cell subset or additional author filtering reproduced.
+    Not comparable to paper scores.
+  annotation: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE148nnn/GSE148842/soft/GSE148842_family.soft.gz
+  annotation_download_bytes: 8486
+  preparation_script: prepared/zplatform_v1/prepare_gbm_handoff.py
+  preparation_receipt: prepared/zplatform_v1/gbm_preparation_receipt.json
+  paper_reproduction: false
+dataset_id: cellot_GSE148842
+protocol_id: T2_cellot_GSE148842_v1
+source_protocol_id: T2_cellot_GSE148842_handoff_v1
+cellot:
+  version: 1
+  evaluation_max_cells: 256
+  evaluation_scope: handoff_GEO_derived_log1p_train_only_top1k_PW034_256_cells_6_gamma_not_paper_reproduction
+  default_fold: ood:PW034
+  allowed_holdouts:
+  - PW034
+  experiments:
+    gbm:
+      path: datasets/scrna-gbm/handoff-log1p-top1k.h5ad
+      condition: perturbation
+      source: control
+      targets:
+      - panobinostat
+      patient_key: sample
+      input_scale: 'log1p(10000 * raw deposited count / cell total), top 1000 train-only
+        variance genes. GEO sample condition mapped exactly: vehicle (DMSO) -> control;
+        0.2 uM panobinostat -> panobinostat. No malignant-cell filtering.'
+split:
+  uses_train_val_test: true
+  split_unit: cell_with_patient_holdout
+  default_fold: ood:PW034
+  allowed_folds:
+  - ood:PW034
+  - iid:PW034
+  base: per sample x perturbation, train_test_split(test_size=500,random_state=0)
+    before holdout; original base test relabeled validation
+  holdout: all PW034 source+target cells jointly shuffled random_state=0; ceil(50%)
+    common test, remaining ignored in ood / train in iid
+  feature_fit: Only non-PW034 base-training cells contribute gene variances, pooled
+    source and target training populations. Exactly same feature set in iid/ood. Other
+    holdout patients prohibited to prevent feature leakage.
+  subset:
+  - PW034
+  - PW036
+  - PW040
+  - PW051
+  - PW053
+  paired: false
+  iid_ood_comparable_test_members: true
+evaluation_completion:
+  official_complete: True only when every unit of this frozen Z protocol is submitted
+    with exactly all required test source IDs and features, and all required metrics
+    are defined; the protocol-defined fixed 256-cell subsampling counts as complete
+    scoring.
+  paper_reproduction: false
+  partial: Missing units or undefined required metrics => evaluated_partial and official_complete=false.
+    Invalid IDs/features are rejected.
+  describe: official_complete=false before an evaluation; describes capabilities,
+    not an evaluated result.

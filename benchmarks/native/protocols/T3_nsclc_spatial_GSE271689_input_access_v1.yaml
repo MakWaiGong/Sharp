@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_nsclc_spatial_GSE271689_input_access_v1",
+  "dataset_id": "nsclc_spatial_GSE271689",
+  "task_id": "T3",
+  "evaluation_mode": "input_only",
+  "capabilities": {"load": true, "split": false, "evaluate": false},
+  "split": {"uses_train_val_test": false, "applicable": false, "split_unit": null, "reason": "No validated patient/outcome mapping in the local DCC archive"},
+  "labels": {"role": "evaluation_only", "used_as_model_input": false, "oracle_k": false, "available": false, "mapping": {}},
+  "model_input": {
+    "backend": "SpatialAssetsBackend",
+    "prepared": "prepared/input_access_v1/manifest.json",
+    "modality": "geomx_probe_counts",
+    "feature_identifier_namespace": "GeoMx.RTS_probe_id",
+    "value_scale": "deposited nonnegative integer DCC Code_Summary counts",
+    "unit": "GEO sample and DCC segment",
+    "unit_id_required_for_numeric_load": true,
+    "scale_policy": "Preserve actual listed probe IDs and counts per unit; no zero fill, QC filtering, normalization, mapping, or fitting",
+    "limitations": ["No local PKC probe-to-gene mapping; not gene-level RNA", "No validated patient linkage, outcomes, coordinates, or images", "Low-count segments retained, not silently excluded"]
+  },
+  "prediction": {"supported": false},
+  "metrics": {},
+  "failure_handling": {"invalid_unit_or_split": "raise ValueError", "evaluate": "raise NotImplementedError", "duplicate_ids_or_hash_mismatch": "raise ValueError"},
+  "paper_reproduction": false
+}

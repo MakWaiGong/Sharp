@@ -190,3 +190,1111 @@ sources:
     scope: all_git_blobs
     license_record: GPL-3.0
     verified_here: false
+  # Additional upstream records from the frozen baseline inventory.
+  stdyer:
+    kind: external_record
+    snapshot_label: stDyer
+    repo: null
+    upstream_revision: aec42f1e3f5b7963e1e23a7c827eaa5199e14aeb
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  graphst_git_d62b0b7b6cd3:
+    kind: external_record
+    snapshot_label: GraphST
+    repo: null
+    upstream_revision: d62b0b7b6cd38ee285f3ac8cd67b7341a10bcc74
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+    overlap:
+      source_id: graphst
+      comparison: legacy_revision_unknown
+  spado:
+    kind: external_record
+    snapshot_label: SpaDo
+    repo: bm2-lab/SpaDo
+    upstream_revision: 0ea8c5b1623af8a716f99590530e0310ba8fa929
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  scpred:
+    kind: external_record
+    snapshot_label: scPred
+    repo: powellgenomicslab/scPred
+    upstream_revision: af5492e778b076e529c20462c92aacd06c75bdc0
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  scid:
+    kind: external_record
+    snapshot_label: scID
+    repo: BatadaLab/scID
+    upstream_revision: dba2e4e8cfb20acc0bffaf244b61fb1906de5a6c
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  scmap:
+    kind: external_record
+    snapshot_label: scmap
+    repo: hemberg-lab/scmap
+    upstream_revision: 88515b5bb88c6946edde0ec750dd10efa072a4a1
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  singlecellnet:
+    kind: external_record
+    snapshot_label: singleCellNet
+    repo: pcahan1/singleCellNet
+    upstream_revision: 1f55f245ca7ec2c680349161f4e1db12f5ac81b3
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  scib:
+    kind: external_record
+    snapshot_label: scIB
+    repo: theislab/scib
+    upstream_revision: cd67913396b4c0430710b3d90f1d1841f5fa4468
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  harmony:
+    kind: external_record
+    snapshot_label: harmony
+    repo: null
+    upstream_revision: null
+    entry_sha256: 4bcb02518edf3cb7719d63a20a976e8344e4fd5b775b992104ca80bfd40ba59e
+    reported_short_revision: 7e21bd6629b6
+    scope: repository_metadata_only
+    license_record: NOASSERTION
+    license_review: not_reviewed
+    verified_here: false
+    license_evidence: batch01_report.md:github_api
+  scvi-tools:
+    kind: external_record
+    snapshot_label: scvi-tools
+    repo: null
+    upstream_revision: 03bb19b2cfdcd478ba29c8e87d077fde012dfac9
+    scope: source_entry_reference
+    license_record: BSD-3-Clause
+    license_review: not_reviewed
+    verified_here: false
+    license_evidence: batch01_report.md:github_api
+  uce:
+    kind: external_record
+    snapshot_label: UCE
+    repo: snap-stanford/uce
+    upstream_revision: null
+    entry_sha256: d5325c4991ff2d337a70cb07508c1b1fb01d89e85db4b9f1df6fd170ec6b6054
+    reported_short_revision: 9c416007be15
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  impres:
+    kind: external_record
+    snapshot_label: IMPRES
+    repo: noamaus/IMPRES-codes
+    upstream_revision: null
+    entry_sha256: 44433dcc57ab784c1991428a825d257f6855c5a69fbf79f52f0da0678a24579d
+    reported_short_revision: 5ae40ca4dc11
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  compass:
+    kind: external_record
+    snapshot_label: COMPASS
+    repo: mims-harvard/COMPASS
+    upstream_revision: null
+    entry_sha256: 26b5655533cc25f52f62fc06b7c22ca86c713a046392a7f94df52f3835127250
+    reported_short_revision: 0e5c87665247
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  spacecat_entry_86ec2cfa19de:
+    kind: external_record
+    snapshot_label: SpaceCat
+    repo: angelolab/SpaceCat
+    upstream_revision: null
+    entry_sha256: 86ec2cfa19deab3f81a134c66dcd26190198c8c1fc385f88bdf5055d89fee7fe
+    reported_short_revision: 38ba70ecde65
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+    overlap:
+      source_id: spacecat
+      comparison: entry_digest_only
+  sccure:
+    kind: external_record
+    snapshot_label: scCURE
+    repo: Hao-Zou-lab/scCURE
+    upstream_revision: null
+    entry_sha256: 8553ee9feb970e25e6c68bf5d112b2f36258b14c7ba6217a64d438250644eb38
+    reported_short_revision: b836a5adeee5
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  deeppt:
+    kind: external_record
+    snapshot_label: DeepPT
+    repo: null
+    upstream_revision: null
+    archive_url: https://doi.org/10.5281/zenodo.11125591
+    entry_sha256: 12b9d4ba7cbfdec360d10f0a24ec21298419a6773dd702230b47df1d8919cafb
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  tide:
+    kind: external_record
+    snapshot_label: TIDE
+    repo: foreverdream2/dysfunction_interaction_test
+    upstream_revision: null
+    entry_sha256: 932748bca6b368db2627a622412b49d418da10912c947b39fdb7cb7f7b4afa27
+    reported_short_revision: 3de3cad1e6a1
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  nsclc_spatialomics:
+    kind: external_record
+    snapshot_label: NSCLC_SpatialOmics
+    repo: null
+    upstream_revision: 7cb78392967696fc5a6ec44d05e687a11052f94f
+    scope: source_entry_reference
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  banksy_py:
+    kind: external_record
+    snapshot_label: BANKSY_py
+    repo: null
+    upstream_revision: 9278996c39e376277d57ef95278000447ba6c57c
+    scope: repository_metadata_only
+    license_record: GPL-3.0
+    license_review: not_reviewed
+    verified_here: false
+    license_evidence: batch01_report.md:github_api
+  bayesspace_git_ba8b42211ef1:
+    kind: external_record
+    snapshot_label: BayesSpace
+    repo: edward130603/BayesSpace
+    upstream_revision: ba8b42211ef1581d31a659766559bd6e42be3acc
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+    overlap:
+      source_id: bayesspace
+      comparison: legacy_revision_unknown
+  spagcn_git_dc7a1c26ea0f:
+    kind: external_record
+    snapshot_label: SpaGCN
+    repo: null
+    upstream_revision: dc7a1c26ea0fdf4dfe7064adc7699be141b4871f
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+    overlap:
+      source_id: spagcn
+      comparison: legacy_revision_unknown
+  sedr:
+    kind: external_record
+    snapshot_label: SEDR
+    repo: JinmiaoChenLab/SEDR
+    upstream_revision: ef4836059a4ea49be3bf7c67008a44ffc16a2a0e
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  ccst:
+    kind: external_record
+    snapshot_label: CCST
+    repo: xiaoyeye/CCST
+    upstream_revision: 890de27beadd3d61bf6f592a1602d0bbc932d0c9
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  cellcharter_git_636c41d9f1c4:
+    kind: external_record
+    snapshot_label: CellCharter
+    repo: CSOgroup/cellcharter
+    upstream_revision: 636c41d9f1c4904c8a8f3951066abd20faa602e3
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+    overlap:
+      source_id: cellcharter
+      comparison: different_git_revision
+  deepst_git_e37997f58930:
+    kind: external_record
+    snapshot_label: DeepST
+    repo: JiangBioLab/DeepST
+    upstream_revision: e37997f58930a4ad92ea1ea2af47896aa847a4f0
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+    overlap:
+      source_id: deepst
+      comparison: legacy_revision_unknown
+  precast:
+    kind: external_record
+    snapshot_label: PRECAST
+    repo: feiyoung/PRECAST
+    upstream_revision: 0939cc5becf23f3802b481d4e0a9343f76013956
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  spaceflow:
+    kind: external_record
+    snapshot_label: SpaceFlow
+    repo: hongleir/SpaceFlow
+    upstream_revision: 58d1ab03f1538791f710db840d36a08f396491fb
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  spatialmgcn:
+    kind: external_record
+    snapshot_label: SpatialMGCN
+    repo: cs-wangbo/Spatial-MGCN
+    upstream_revision: fdbbc1bae15ae15e4693e4969b61800faf78c365
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  stlearn:
+    kind: external_record
+    snapshot_label: stLearn
+    repo: BiomedicalMachineLearning/stLearn
+    upstream_revision: 0c42cdf5f995c6ea5e6a8fdb169e5168676d3ecb
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  bass:
+    kind: external_record
+    snapshot_label: BASS
+    repo: zhengli09/BASS
+    upstream_revision: 5c2690fddcdeb12461a69106ff4681777d0a8822
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  bbknn:
+    kind: external_record
+    snapshot_label: BBKNN
+    repo: Teichlab/bbknn
+    upstream_revision: 95ce34b8905cbde307704a77436c354938ba0367
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  scanorama:
+    kind: external_record
+    snapshot_label: Scanorama
+    repo: brianhie/scanorama
+    upstream_revision: null
+    entry_sha256: 4ef406869dac8f193a56436f4aba0eb51072e27298ff23e89e54d2828a834c4c
+    reported_short_revision: 4b4ea07c6dda
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  liger:
+    kind: external_record
+    snapshot_label: LIGER
+    repo: welch-lab/liger
+    upstream_revision: null
+    entry_sha256: c6e2d4dbd9705ba9b5bf0726b1272f035186e048cdfb510bb3193161fdd844a6
+    reported_short_revision: afecff11de78
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  saucie:
+    kind: external_record
+    snapshot_label: SAUCIE
+    repo: KrishnaswamyLab/SAUCIE
+    upstream_revision: null
+    entry_sha256: 44f236dff56218228de206a01a4e709b14193b229577e36bd8c4e230c51e8637
+    reported_short_revision: 5ab7976fc8d1
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  desc:
+    kind: external_record
+    snapshot_label: DESC
+    repo: eleozzr/desc
+    upstream_revision: null
+    entry_sha256: 4645cbbeb9cbbd9730f3d938daf1d93d88fff090e8533ac677deeff2f421efb7
+    reported_short_revision: e4116d60ac1c
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  conos:
+    kind: external_record
+    snapshot_label: Conos
+    repo: hms-dbmi/conos
+    upstream_revision: null
+    entry_sha256: a0a5605d0b6735e068144cc4109f1d94cc1e0df2787a1365681f774b3ff9092f
+    reported_short_revision: e656464d7063
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  mnn:
+    kind: external_record
+    snapshot_label: MNN
+    repo: chriscainx/mnnpy
+    upstream_revision: null
+    entry_sha256: ff957b258bcc609e1745b5532a6db9c898ef648cf881eb428c95b93a8e0543fc
+    reported_short_revision: 2097dec30c19
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  fastmnn:
+    kind: external_record
+    snapshot_label: fastMNN
+    repo: LTLA/batchelor
+    upstream_revision: null
+    entry_sha256: 708a2162df9990f80cd36912f52d1145a5da9299843772c89019d8b3f51e32fd
+    reported_short_revision: 6984e43917f8
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+  combat:
+    kind: external_record
+    snapshot_label: ComBat
+    repo: jtleek/sva-devel
+    upstream_revision: null
+    entry_sha256: 3f097cd8eb429c50abe16d1c9a7c9cb602218e8b1d2dd9ee4db95fcd9db45e6e
+    reported_short_revision: 123be9b2b9fd
+    scope: repository_metadata_only
+    license_record: null
+    license_review: not_reviewed
+    verified_here: false
+
+# Frozen evidence labels, never adapter entrypoints or local path grants.
+baseline_snapshot:
+  schema: 1
+  revision: 7b87affa95a6f15185f878a7dac74676c979e9c1
+  license_review: not_reviewed
+  our_run_status: not_run
+  execution_authorized: false
+  sha256:
+    baseline_sources.tsv: 98a9d931752216e3633416a6557a13db6c24b940335346f3e81bf021123d5394
+    dataset_baseline_links.tsv: 34bfb8884e9348c802fa1e4892086eccfe6fc24de343523e2b4f28405ad990c6
+    baseline_run_queue.tsv: a4c605b64b591df1661c7c860ac5b56b63499631c2ff57bdff42849cf6538566
+    baseline_retest_status.tsv: 7cf868d58643d84b249fd362302e2441ca347bec899725c4ffbe709d9bdac47e
+    benchmark_protocols.tsv: d384a359b788646a9d369120b24776d7e72275560407a277b550c1fb839e54d5
+    baseline_source_code.md: 95cacd724557faddd330b5ba4375ef17b8899f01c967abb132e6a425c335c55d
+    batch01_report.md: 97eddb36077f42d2817c509a42f7120d343777aec35532e493b4fe8f80f0470f
+baseline_evidence:
+  stDyer:
+    source_id: stdyer
+    source_kind: model_source
+    source_status: present
+    source_version: git:aec42f1e3f5b7963e1e23a7c827eaa5199e14aeb
+    entry_file: run.py
+    entry_symbol: run.py + configs/experiment
+    entry_kind: declared_source_entry
+    paper_urls:
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    paper_evidence:
+    - model_paper_performance.tsv:MPP006
+    - model_paper_performance.tsv:MPP008
+    - model_paper_performance.tsv:MPP017
+  GraphST:
+    source_id: graphst_git_d62b0b7b6cd3
+    source_kind: model_source
+    source_status: present
+    source_version: git:d62b0b7b6cd38ee285f3ac8cd67b7341a10bcc74
+    entry_file: GraphST/GraphST.py
+    entry_symbol: GraphST
+    entry_kind: declared_source_entry
+    related_method_id: graphst
+    paper_urls:
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC9977836/
+    paper_evidence:
+    - model_paper_performance.tsv:MPP001
+    - model_paper_performance.tsv:MPP002
+    - model_paper_performance.tsv:MPP007
+    - model_paper_performance.tsv:MPP013
+    - model_paper_performance.tsv:MPP023
+  SpaDo:
+    source_id: spado
+    source_kind: model_source
+    source_status: present
+    source_version: git:0ea8c5b1623af8a716f99590530e0310ba8fa929
+    entry_file: R/SpaDo.r
+    entry_symbol: spatial domain pipeline
+    source_gap: 统一初始类别来源，不能给某个模型额外真值
+    entry_kind: declared_source_entry
+    paper_urls:
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    paper_evidence:
+    - model_paper_performance.tsv:MPP009
+    - model_paper_performance.tsv:MPP016
+  scPred:
+    source_id: scpred
+    source_kind: model_source
+    source_status: present
+    source_version: git:af5492e778b076e529c20462c92aacd06c75bdc0
+    entry_file: R/trainModel.R
+    entry_symbol: getFeatureSpace;trainModel;scPredict
+    entry_kind: declared_source_entry
+    paper_urls:
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC6734286/
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC6907144/
+    paper_evidence:
+    - model_paper_performance.tsv:MPP043
+    - model_paper_performance.tsv:MPP044
+    - model_paper_performance.tsv:MPP045
+    - model_paper_performance.tsv:MPP046
+    - model_paper_performance.tsv:MPP047
+    - model_paper_performance.tsv:MPP048
+    - model_paper_performance.tsv:MPP057
+  scID:
+    source_id: scid
+    source_kind: model_source
+    source_status: present
+    source_version: git:dba2e4e8cfb20acc0bffaf244b61fb1906de5a6c
+    entry_file: R/scID.R
+    entry_symbol: scid_multiclass
+    entry_kind: declared_source_entry
+    paper_urls:
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC6907144/
+    paper_evidence:
+    - model_paper_performance.tsv:MPP053
+    - model_paper_performance.tsv:MPP054
+  scmap:
+    source_id: scmap
+    source_kind: model_source
+    source_status: present
+    source_version: git:88515b5bb88c6946edde0ec750dd10efa072a4a1
+    entry_file: R/CoreMethods.R
+    entry_symbol: selectFeatures;indexCell;scmapCell
+    entry_kind: declared_source_entry
+    paper_urls:
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC6907144/
+    paper_evidence:
+    - model_paper_performance.tsv:MPP049
+  singleCellNet:
+    source_id: singlecellnet
+    source_kind: model_source
+    source_status: present
+    source_version: git:1f55f245ca7ec2c680349161f4e1db12f5ac81b3
+    entry_file: R/scn_train.R
+    entry_symbol: scn_train;scn_predict
+    entry_kind: declared_source_entry
+  CellOT:
+    source_id: cellot
+    source_kind: model_source
+    source_status: present
+    source_version: git:522d2b953da8ad244fcf36f64521487fdf763788
+    entry_file: scripts/train.py
+    entry_symbol: scripts/train.py;scripts/evaluate.py
+    source_gap: 旧提交脚本配置名需映射到现有任务配置
+    entry_kind: declared_source_entry
+    method_id: cellot
+  Harmony:
+    source_id: harmony
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:4bcb02518edf3cb7719d63a20a976e8344e4fd5b775b992104ca80bfd40ba59e
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    additional_evidence:
+    - source_id: scib
+      source_kind: model_wrapper
+      source_status: present
+      source_version: git:cd67913396b4c0430710b3d90f1d1841f5fa4468
+      entry_file: scib/integration.py
+      entry_symbol: harmony
+      source_gap: 环境需提供对应 Harmony 实现
+    paper_urls:
+    - https://doi.org/10.1038/s41592-019-0619-0
+    paper_doi: 10.1038/s41592-019-0619-0
+    paper_label: Harmony/Korsunsky2019_NatMethods.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  scVI:
+    source_id: scvi-tools
+    source_kind: model_source
+    source_status: present
+    source_version: git:03bb19b2cfdcd478ba29c8e87d077fde012dfac9
+    entry_file: src/scvi/model/_scvi.py
+    entry_symbol: SCVI
+    entry_kind: declared_source_entry
+  scANVI:
+    source_id: scvi-tools
+    source_kind: model_source
+    source_status: present
+    source_version: git:03bb19b2cfdcd478ba29c8e87d077fde012dfac9
+    entry_file: src/scvi/model/_scanvi.py
+    entry_symbol: SCANVI
+    source_gap: 使用训练标签的版本单独标注，不与无标签输入混为同一设置
+    entry_kind: declared_source_entry
+  scIB_metrics:
+    source_id: scib
+    source_kind: evaluator
+    source_status: present
+    source_version: git:cd67913396b4c0430710b3d90f1d1841f5fa4468
+    entry_file: scib/metrics/metrics.py
+    entry_symbol: metrics
+    source_gap: 原论文任务级标准化/汇总规则尚需接入；不是一个预测模型
+    entry_kind: declared_source_entry
+  MultiVI:
+    source_id: scvi-tools
+    source_kind: model_source
+    source_status: present
+    source_version: git:03bb19b2cfdcd478ba29c8e87d077fde012dfac9
+    entry_file: src/scvi/model/_multivi.py
+    entry_symbol: MULTIVI
+    entry_kind: declared_source_entry
+  totalVI:
+    source_id: scvi-tools
+    source_kind: model_source
+    source_status: present
+    source_version: git:03bb19b2cfdcd478ba29c8e87d077fde012dfac9
+    entry_file: src/scvi/model/_totalvi.py
+    entry_symbol: TOTALVI
+    entry_kind: declared_source_entry
+  UCE:
+    source_id: uce
+    source_kind: encoder_source
+    source_status: present
+    source_version: entry_sha256:d5325c4991ff2d337a70cb07508c1b1fb01d89e85db4b9f1df6fd170ec6b6054
+    entry_file: evaluate.py
+    entry_symbol: evaluate.py -> obsm[X_uce]
+    source_gap: 补匹配版本的模型/token权重及下游评测，区分4层与33层
+    entry_kind: declared_source_entry
+  IMPRES:
+    source_id: impres
+    source_kind: fixed_score_source
+    source_status: present
+    source_version: entry_sha256:44433dcc57ab784c1991428a825d257f6855c5a69fbf79f52f0da0678a24579d
+    entry_file: MAIN_CODES/Melanoma Prediction/classifyImmuneCOMP.m
+    entry_symbol: classifyImmuneCOMP
+    source_gap: 基因对/样本标签对齐；MATLAB或等价实现验证
+    entry_kind: declared_source_entry
+    paper_urls:
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC6693632/
+    paper_evidence:
+    - model_paper_performance.tsv:MPP063
+    - model_paper_performance.tsv:MPP064
+    - model_paper_performance.tsv:MPP065
+  COMPASS:
+    source_id: compass
+    source_kind: model_source
+    source_status: present
+    source_version: entry_sha256:26b5655533cc25f52f62fc06b7c22ca86c713a046392a7f94df52f3835127250
+    entry_file: compass/main.py
+    entry_symbol: train;predict;tune
+    source_gap: 确定队列与基因列；使用统一外部划分，不直接照搬有参数不匹配的CV辅助函数
+    entry_kind: declared_source_entry
+  SpaceCat_LASSO:
+    source_id: spacecat_entry_86ec2cfa19de
+    source_kind: partial_pipeline
+    source_status: present
+    source_version: entry_sha256:86ec2cfa19deab3f81a134c66dcd26190198c8c1fc385f88bdf5055d89fee7fe
+    entry_file: src/SpaceCat/features.py
+    entry_symbol: run_spacecat
+    source_gap: 已具备特征提取，尚需TONIC患者/时点聚合及LASSO/CV建模流程
+    entry_kind: declared_source_entry
+  scCURE_response:
+    source_id: sccure
+    source_kind: partial_pipeline
+    source_status: present
+    source_version: entry_sha256:8553ee9feb970e25e6c68bf5d112b2f36258b14c7ba6217a64d438250644eb38
+    entry_file: matlab/scCURE.m
+    entry_symbol: scCURE
+    source_gap: 已有细胞状态算法，尚需患者级状态比/签名预测包装
+    entry_kind: declared_source_entry
+  DeepPT:
+    source_id: deeppt
+    source_kind: model_source
+    source_status: present
+    source_version: entry_sha256:12b9d4ba7cbfdec360d10f0a24ec21298419a6773dd702230b47df1d8919cafb
+    entry_file: 13DeepPT_train/1main_train.py
+    entry_symbol: training + nested split indices
+    source_gap: 适配AE特征、表达目标及索引路径；不是ENLIGHT药物评分器
+    entry_kind: declared_source_entry
+  TIDE_tool:
+    source_id: tide
+    source_kind: auxiliary_only
+    source_status: present
+    source_version: entry_sha256:932748bca6b368db2627a622412b49d418da10912c947b39fdb7cb7f7b4afa27
+    entry_file: src/survival_interaction.R
+    entry_symbol: survival interaction test
+    source_gap: 当前下载内容不是完整样本级TIDE疗效评分器
+    entry_kind: declared_source_entry
+  ENLIGHT_reference:
+    source_id: null
+    source_kind: author_provided_predictions
+    source_status: present
+    source_version: entry_sha256:a099df4b9617073fd7f7a374eb621b6a488f27cb61125699b725b9f922b1bf0b
+    entry_file: author_EMS_evaluation.json
+    entry_symbol: author_provided_EMS; summary[unit].metrics; local_model_execution=false
+    source_gap: 已有作者EMS预测的逐单元评测记录；新样本EMS仍需评分服务，不是已下载或本地运行的模型
+    entry_kind: declared_source_entry
+  Zhou_cilia_recipe:
+    source_id: null
+    source_kind: recipe_specification
+    source_status: present
+    source_version: entry_sha256:1de4a503d4eea4397c92aac570f05d51de186fb057b73e540ea81862b46205b0
+    entry_file: clinical_score_recipes.json
+    entry_symbol: recipes[recipe_id=zhou_cilia]
+    source_gap: 固定系数已提取；映射FPKM尺度与PFS标签，连续评分不需要猜测高低组阈值
+    entry_kind: declared_source_entry
+  Hatzis_signature:
+    source_id: null
+    source_kind: recipe_not_located
+    source_status: not_located
+    source_version: null
+    entry_file: null
+    entry_symbol: paper-defined decision/signature recipe
+    source_gap: 已定位分层算法；仍缺完整探针权重、标准化常数与部分阈值
+    entry_kind: declared_source_entry
+  XGBoost_gene_sets:
+    source_id: null
+    source_kind: recipe_not_located
+    source_status: not_located
+    source_version: null
+    entry_file: null
+    entry_symbol: paper-defined gene-set pipeline
+    source_gap: 需整理基因集、训练流程与样本映射；通用XGBoost库不等于该论文完整模型
+    entry_kind: declared_source_entry
+  LASSO_Cox_signature:
+    source_id: nsclc_spatialomics
+    source_kind: training_source
+    source_status: present
+    source_version: git:7cb78392967696fc5a6ec44d05e687a11052f94f
+    entry_file: scripts/lasso_CK_RNA_neg_Res_cells_PFS_2Yrs_3celltypes_P_G_V_finalSig.R
+    entry_symbol: CK/Stroma RNA LASSO-Cox training and validation scripts
+    source_gap: 原作者代码已取得；统一PFS终点/预处理/阈值后在来源协议训练集重拟合，原论文最终系数未发布，不能宣称原HR已复现
+    entry_kind: declared_source_entry
+  RFC_Seq_RFC16:
+    source_id: null
+    source_kind: recipe_not_located
+    source_status: not_located
+    source_version: null
+    entry_file: null
+    entry_symbol: RFC-Seq;RFC16
+    source_gap: 合并队列论文成绩保留；对应模型实现尚未定位
+    entry_kind: declared_source_entry
+  BANKSY:
+    source_id: banksy_py
+    source_kind: source_repository
+    source_status: present
+    source_version: git:9278996c39e376277d57ef95278000447ba6c57c
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - pyproject.toml
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41588-024-01664-3
+    paper_doi: 10.1038/s41588-024-01664-3
+    paper_label: BANKSY/Singhal2024_NatGenet.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  BayesSpace:
+    source_id: bayesspace_git_ba8b42211ef1
+    source_kind: source_repository
+    source_status: present
+    source_version: git:ba8b42211ef1581d31a659766559bd6e42be3acc
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41587-021-00935-2
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    paper_doi: 10.1038/s41587-021-00935-2
+    paper_label: BayesSpace/Zhao2021_NatBiotechnol.xml
+    paper_evidence:
+    - model_paper_performance.tsv:MPP025
+    - shared_baseline_sources.tsv
+  SpaGCN:
+    source_id: spagcn_git_dc7a1c26ea0f
+    source_kind: source_repository
+    source_status: present
+    source_version: git:dc7a1c26ea0fdf4dfe7064adc7699be141b4871f
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41592-021-01255-8
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC8976049/
+    paper_doi: 10.1038/s41592-021-01255-8
+    paper_evidence:
+    - model_paper_performance.tsv:MPP015
+    - model_paper_performance.tsv:MPP024
+    - shared_baseline_sources.tsv
+  SEDR:
+    source_id: sedr
+    source_kind: source_repository
+    source_status: present
+    source_version: git:ef4836059a4ea49be3bf7c67008a44ffc16a2a0e
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - setup.py
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1186/s13073-024-01283-x
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    paper_doi: 10.1186/s13073-024-01283-x
+    paper_label: SEDR/Xu2024_GenomeMed.xml
+    paper_evidence:
+    - model_paper_performance.tsv:MPP019
+    - shared_baseline_sources.tsv
+  CCST:
+    source_id: ccst
+    source_kind: source_repository
+    source_status: present
+    source_version: git:890de27beadd3d61bf6f592a1602d0bbc932d0c9
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s43588-022-00266-5
+    paper_doi: 10.1038/s43588-022-00266-5
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  CellCharter:
+    source_id: cellcharter_git_636c41d9f1c4
+    source_kind: source_repository
+    source_status: present
+    source_version: git:636c41d9f1c4904c8a8f3951066abd20faa602e3
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - pyproject.toml
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    related_method_id: cellcharter
+    paper_urls:
+    - https://doi.org/10.1038/s41588-023-01588-4
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    paper_doi: 10.1038/s41588-023-01588-4
+    paper_evidence:
+    - model_paper_performance.tsv:MPP012
+    - model_paper_performance.tsv:MPP020
+    - shared_baseline_sources.tsv
+  DeepST:
+    source_id: deepst_git_e37997f58930
+    source_kind: source_repository
+    source_status: present
+    source_version: git:e37997f58930a4ad92ea1ea2af47896aa847a4f0
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1093/nar/gkac901
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    paper_doi: 10.1093/nar/gkac901
+    paper_label: DeepST/Xu2022_NuclAcidRes.xml
+    paper_evidence:
+    - model_paper_performance.tsv:MPP011
+    - model_paper_performance.tsv:MPP021
+    - shared_baseline_sources.tsv
+  PRECAST:
+    source_id: precast
+    source_kind: source_repository
+    source_status: present
+    source_version: git:0939cc5becf23f3802b481d4e0a9343f76013956
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41467-023-35947-w
+    paper_doi: 10.1038/s41467-023-35947-w
+    paper_label: PRECAST/Liu2023_NatCommun.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  SpaceFlow:
+    source_id: spaceflow
+    source_kind: source_repository
+    source_status: present
+    source_version: git:58d1ab03f1538791f710db840d36a08f396491fb
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - pyproject.toml
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41467-022-31739-w
+    paper_doi: 10.1038/s41467-022-31739-w
+    paper_label: SpaceFlow/Ren2022_NatCommun.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  SpatialMGCN:
+    source_id: spatialmgcn
+    source_kind: source_repository
+    source_status: present
+    source_version: git:fdbbc1bae15ae15e4693e4969b61800faf78c365
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1093/bib/bbad262
+    paper_doi: 10.1093/bib/bbad262
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  stLearn:
+    source_id: stlearn
+    source_kind: source_repository
+    source_status: present
+    source_version: git:0c42cdf5f995c6ea5e6a8fdb169e5168676d3ecb
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - pyproject.toml
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41467-023-43120-6
+    paper_doi: 10.1038/s41467-023-43120-6
+    paper_label: stLearn/Pham2023_NatCommun.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  BASS:
+    source_id: bass
+    source_kind: source_repository
+    source_status: present
+    source_version: git:5c2690fddcdeb12461a69106ff4681777d0a8822
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1186/s13059-022-02734-7
+    - https://pmc.ncbi.nlm.nih.gov/articles/PMC11843776/
+    paper_doi: 10.1186/s13059-022-02734-7
+    paper_label: BASS/Li2022_GenomeBiol.xml
+    paper_evidence:
+    - model_paper_performance.tsv:MPP010
+    - model_paper_performance.tsv:MPP018
+    - shared_baseline_sources.tsv
+  BBKNN:
+    source_id: bbknn
+    source_kind: source_repository
+    source_status: present
+    source_version: git:95ce34b8905cbde307704a77436c354938ba0367
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - pyproject.toml
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1093/bioinformatics/btz625
+    paper_doi: 10.1093/bioinformatics/btz625
+    paper_label: BBKNN/Polanski2020_Bioinformatics.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  Scanorama:
+    source_id: scanorama
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:4ef406869dac8f193a56436f4aba0eb51072e27298ff23e89e54d2828a834c4c
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - setup.py
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41587-019-0113-3
+    paper_doi: 10.1038/s41587-019-0113-3
+    paper_label: Scanorama/Hie2019_NatBiotechnol.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  LIGER:
+    source_id: liger
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:c6e2d4dbd9705ba9b5bf0726b1272f035186e048cdfb510bb3193161fdd844a6
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1016/j.cell.2019.05.006
+    paper_doi: 10.1016/j.cell.2019.05.006
+    paper_label: LIGER/Welch2019_Cell.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  SAUCIE:
+    source_id: saucie
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:44f236dff56218228de206a01a4e709b14193b229577e36bd8c4e230c51e8637
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41592-019-0576-7
+    paper_doi: 10.1038/s41592-019-0576-7
+    paper_label: SAUCIE/Amodio2019_NatMethods.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  DESC:
+    source_id: desc
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:4645cbbeb9cbbd9730f3d938daf1d93d88fff090e8533ac677deeff2f421efb7
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - README.rst
+    - setup.py
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41467-020-15851-3
+    paper_doi: 10.1038/s41467-020-15851-3
+    paper_label: DESC/Li2020_NatCommun.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  Conos:
+    source_id: conos
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:a0a5605d0b6735e068144cc4109f1d94cc1e0df2787a1365681f774b3ff9092f
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    - README.md
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/s41592-019-0466-z
+    paper_doi: 10.1038/s41592-019-0466-z
+    paper_label: Conos/Barkas2019_NatMethods.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  MNN:
+    source_id: mnn
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:ff957b258bcc609e1745b5532a6db9c898ef648cf881eb428c95b93a8e0543fc
+    entry_file: README.md
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - README.md
+    - setup.py
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/nbt.4091
+    paper_doi: 10.1038/nbt.4091
+    paper_label: MNN/Haghverdi2018_NatBiotechnol.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  fastMNN:
+    source_id: fastmnn
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:708a2162df9990f80cd36912f52d1145a5da9299843772c89019d8b3f51e32fd
+    entry_file: DESCRIPTION
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    paper_urls:
+    - https://doi.org/10.1038/nbt.4091
+    paper_doi: 10.1038/nbt.4091
+    paper_label: fastMNN/Haghverdi2018_NatBiotechnol.xml
+    paper_evidence:
+    - shared_baseline_sources.tsv
+  ComBat:
+    source_id: combat
+    source_kind: source_repository
+    source_status: present
+    source_version: entry_sha256:3f097cd8eb429c50abe16d1c9a7c9cb602218e8b1d2dd9ee4db95fcd9db45e6e
+    entry_file: DESCRIPTION
+    entry_symbol: null
+    entry_kind: repository_reference
+    metadata_files:
+    - DESCRIPTION
+    source_gap: Repository metadata only; task adapter and executable entry remain unverified
+    aliases:
+    - ComBat_sva
+    paper_urls:
+    - https://doi.org/10.1093/biostatistics/kxj037
+    paper_doi: 10.1093/biostatistics/kxj037
+    paper_evidence:
+    - shared_baseline_sources.tsv

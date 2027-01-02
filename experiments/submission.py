@@ -58,9 +58,13 @@ def verify(run_root, run_id, context, patients, expected_sha256):
 
 
 def publish(run_root: Path, run_id: str, context: dict, rows: list):
-    """Reserve an ID by mkdir; a complete file, never a partial one, is visible."""
     body = {**context, "schema": 1, "run_id": run_id, "predictions": rows}
     payload = (json.dumps(body, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n").encode()
+    return _receipt(run_id, rows, seal(run_root, run_id, payload))
+
+
+def seal(run_root: Path, run_id: str, payload: bytes):
+    """Reserve an ID by mkdir; a complete file, never a partial one, is visible."""
     directory = run_root / token(run_id)
     try:
         directory.mkdir(mode=0o700)
@@ -74,4 +78,4 @@ def publish(run_root: Path, run_id: str, context: dict, rows: list):
         os.fsync(f.fileno())
     os.link(pending, directory / "submission.json")  # atomic, no replacement
     pending.unlink()
-    return _receipt(run_id, rows, hashlib.sha256(payload).hexdigest())
+    return hashlib.sha256(payload).hexdigest()

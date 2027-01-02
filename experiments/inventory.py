@@ -67,6 +67,10 @@ class Inventory:
         self.methods = _registry(loader(root, 'methods/registry.yaml'), 'methods')
         self.method_cards = {k: _method(k, self.methods[k], self.sources, root) for k in sorted(self.methods)}
         self.tasks = {spec['id']: (spec, card) for spec, card in forecasts(root / 'benchmarks')}
+        self.native = None
+        if (root / 'benchmarks/native').exists():
+            from data_pipeline.native import Catalog
+            self.native = Catalog(root / 'benchmarks')
         self.plans = {}
         for path in _definitions(root / 'experiments/paper', '.yaml'):
             plan = loader(root, path.relative_to(root).as_posix())
@@ -103,8 +107,11 @@ class Inventory:
                       approved_protocol_versions=sum(card['status'] == 'approved' for _, card in self.tasks.values()),
                       protocol_versions=len(self.tasks), experiments=len(plans),
                       variants=sum(p['variants'] for p in plans))
-        return dict(audit='metadata_only', counts=counts, methods=list(self.method_cards.values()),
-                    protocols=[card for _, card in self.tasks.values()], experiments=plans)
+        result = dict(audit='metadata_only', counts=counts, methods=list(self.method_cards.values()),
+                      protocols=[card for _, card in self.tasks.values()], experiments=plans)
+        if self.native is not None:
+            result['native'] = self.native.summary()
+        return result
 
     def preview(self, experiment, *, fold, stage):
         check(token(experiment) in self.plans, 'unknown experiment')
@@ -139,13 +146,24 @@ class Inventory:
                 'data_pipeline/protocols.py', 'experiments/planning.py', 'experiments/submission.py',
                 'experiments/inventory.py', 'evaluation/__init__.py', 'evaluation/scalar.py')),
                 'incomplete platform source tree')
+            check(self.native is not None and all((self.root / name).is_file() for name in (
+                'data_pipeline/native_views.py', 'experiments/native_runs.py', 'evaluation/native_batch.py',
+                'analysis/native_report.py', 'analysis/references.py')), 'incomplete native source tree')
         for layer in ('data_pipeline', 'experiments', 'evaluation', 'analysis', 'visualization', 'biology'):
             folder = self.root / layer
             if folder.exists() or folder.is_symlink():
                 modules.extend(_definitions(folder, '.py'))
         for path in modules:
             _check_imports(self.root, path)
-        return dict(audit='source_only', counts=self.overview()['counts'], modules_checked=len(modules))
+        result = dict(audit='source_only', counts=self.overview()['counts'], modules_checked=len(modules))
+        if self.native is not None:
+            from analysis.references import reported
+            for family in {row['family'] for row in self.native.entries.values()}:
+                for directory in ('data_pipeline/readers', 'evaluation'):
+                    check((self.root / directory / (family + '.py')).is_file(), 'missing native implementation')
+            result['native'] = self.native.audit()
+            result['reference_rows'] = reported(self.root)['count']
+        return result
 
 
 def _check_imports(root, path):
@@ -163,5 +181,5 @@ def _check_imports(root, path):
         else:
             continue
         for name in names:
-            check(name.split('.')[0] not in {'methods', 'third_party', 'history'},
+            check(name.split('.')[0] not in {'methods', 'third_party', 'history', 'zlab'},
                   f'{rel}:{node.lineno}: prohibited dependency {name}')

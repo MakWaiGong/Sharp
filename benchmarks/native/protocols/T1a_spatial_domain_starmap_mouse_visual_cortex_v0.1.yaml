@@ -1,0 +1,48 @@
+schema_version: '1.0'
+protocol_id: T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1
+dataset_id: starmap_mouse_visual_cortex
+task_id: T1a
+evaluation_mode: unsupervised_transductive_spatial_domain
+split:
+  uses_train_val_test: false
+  applicable: false
+  split_unit: specimen
+  reason: Single specimen unsupervised clustering on all source cells; no holdout or folds.
+  units: [STARmap_20180505_BY3_1k]
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  source: files/STARmap_Mouse_Visual_Cortex.zip::14.STARmap_mouse_visual_cortex/STARmap_20180505_BY3_1k.h5ad::obs/label
+  categories_source: obs/__categories/label
+  categories: [CC, HPC, L1, L2/3, L4, L5, L6]
+  semantics: Anatomical regions and cortical layers; archive gt/Annotation_STARmap_20180505_BY3_1k.txt contains cell types and is not the domain reference.
+model_input:
+  features: [gene_expression, spatial_coordinates]
+  expression_scale: source_unmodified
+  matrix_orientation: cells_by_genes
+  normalization: none
+  coordinates: Source obsm/spatial, unscaled source coordinate units
+  reference_labels_included: false
+prediction:
+  format: unit_id_to_cell_id_to_cluster
+  required_cells: all_input_cells
+  cluster_count: method_selected_without_reference_labels
+metrics:
+  primary: ari
+  secondary: [nmi]
+  aggregation: mean_and_median_over_valid_units
+failure_handling:
+  missing_or_extra_cell: fail_unit
+  invalid_label: fail_unit
+  missing_unit: fail_unit
+  unknown_unit: reject_submission
+  official_complete_requires: all_units_valid
+evaluation_scope:
+  kind: local_source_anatomical_regions
+  unit: STARmap_20180505_BY3_1k
+  reference_population: 1207 source cells, 1020 genes, seven anatomical regions
+  official_complete_means: complete local protocol only; not published benchmark reproduction
+  source_url: https://zenodo.org/records/18482658
+  license_review: cc_by_4_0_but_reupload
+  training_approved_in_source_metadata: false

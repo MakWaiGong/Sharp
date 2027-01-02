@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_nsclc_rna_GSE135222_zplatform_v1",
+  "dataset_id": "nsclc_rna_GSE135222",
+  "task_id": "T3",
+  "evaluation_mode": "patient_holdout",
+  "split": {
+    "uses_train_val_test": true,
+    "split_unit": "patient_id",
+    "seed": 42,
+    "rule": "seed42 unique patient shuffle; 60/20/20; label-independent assignment"
+  },
+  "labels": {
+    "role": "evaluation_only",
+    "used_as_model_input": false,
+    "oracle_k": false,
+    "mapping": {
+      "endpoint": "PFS",
+      "time": "pfs.time; deposited time units (not converted)",
+      "event": "deposited progression-free survival (pfs): 1=event,0=censored",
+      "patient_id": "GEO NSCLC subject identifier"
+    },
+    "training_targets": "Separate train/validation supervision; test targets evaluator-only"
+  },
+  "model_input": {
+    "backend": "ClinicalBackend",
+    "prepared": "prepared/zplatform_v1/clinical_manifest.json",
+    "scale_policy": "retain deposited values; no log conversion, scaling, batch fitting or feature selection",
+    "feature_selection_policy": "exclude_all_duplicate_occurrences_and_full_date_like_labels_v1",
+    "feature_identity_views": {
+      "cohort": {
+        "shape": [
+          27,
+          57820
+        ],
+        "source_feature_count": 57820,
+        "feature_identifier_namespace": "ensembl_gene_id_with_version",
+        "excluded_feature_count": 0
+      }
+    },
+    "shape": [
+      27,
+      57820
+    ]
+  },
+  "prediction": {
+    "alignment": "exact sample_ids",
+    "binary": "probabilities in [0,1]",
+    "survival": "risk; higher predicts earlier event"
+  },
+  "metrics": {
+    "binary": [
+      "roc_auc",
+      "average_precision",
+      "accuracy"
+    ],
+    "survival": [
+      "c_index"
+    ],
+    "c_index_definition": "Strict earlier observed event; equal times excluded; risk ties 0.5"
+  },
+  "failure_handling": {
+    "invalid_prediction": "raise ValueError",
+    "undefined_metric": "JSON null with explicit status"
+  },
+  "evaluation_scope": "Z patient-held-out PFS concordance on GSE135222; not DCB or objective-response classification; no six-month label inferred",
+  "evaluation_completeness": "Computed at runtime: exact test coverage and all metrics defined",
+  "paper_reproduction": false
+}

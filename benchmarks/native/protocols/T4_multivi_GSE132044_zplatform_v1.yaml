@@ -1,0 +1,43 @@
+schema_version: '1.0'
+protocol_id: T4_multivi_GSE132044_zplatform_v1
+dataset_id: multivi_GSE132044
+task_id: T4
+evaluation_mode: unavailable_RNA_only_not_paired_MULTIVI
+split:
+  uses_train_val_test: false
+  applicable: false
+  split_unit: not_applicable
+  reason: Existing GSE132044 cortex, mixture and PBMC files contain RNA genes only. No ATAC features or true paired RNA/ATAC ground truth are available.
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+model_input:
+  format: inputs[unit].expression
+  expression: sparse_CSR_raw_RNA_counts_cells_by_genes
+  feature_names: source_gene_identifiers
+  cell_ids: source_unit_colon_original_cell_id
+  batch_ids: original_cell_id_prefix_before_first_dot
+  donor_ids: unavailable
+  paired: false
+  load_scope: RNA_only_source_inspection_not_paired_MultiVI_input
+prediction:
+  available: false
+  reason: RNA_to_ATAC_or_ATAC_to_RNA_predictions_cannot_be_scored_without_paired_truth
+metrics:
+  available: false
+  reason: No_cross_modal_ground_truth
+failure_handling:
+  missing_data: explicit_prepare_required_no_auto_download
+  paired_evaluation: return_unsupported_with_official_complete_false
+  split_requested: raise_ValueError
+paper_reference:
+  reproduced: false
+  original: MultiVI paper describes 90 percent training and 10 percent validation; held-out data are used for separate differential-expression ground truth.
+  distinction: Validation is not test. GSE132044 is an RNA method-comparison dataset and does not establish the paper paired multimodal benchmark.
+source_evidence:
+  model: source-snapshot/baselines/scvi-tools/src/scvi/model/_multivi.py
+  lines: '63-73: expression/accessibility modalities, n_genes and n_regions'
+  observed: Three RNA count matrices with gene tables; zero ATAC files or region features.
+  units: [cortex_mm10, mixture_hg19_mm10, pbmc_hg38]
+  donor_note: Cortex1/2, Mixture1/2, PBMC1/2 are source sample prefixes, not verified donor identities.

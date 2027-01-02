@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_compass_GSE176307_zplatform_v1",
+  "dataset_id": "compass_GSE176307",
+  "task_id": "T3",
+  "evaluation_mode": "patient_holdout",
+  "split": {
+    "uses_train_val_test": true,
+    "split_unit": "patient_id",
+    "seed": 42,
+    "rule": "seed42 unique patient shuffle; 60/20/20; label-independent assignment"
+  },
+  "labels": {
+    "role": "evaluation_only",
+    "used_as_model_input": false,
+    "oracle_k": false,
+    "mapping": {
+      "CR": 1,
+      "PR": 1,
+      "SD": 0,
+      "PD": 0,
+      "NA": "excluded from supervised response task",
+      "patient_id": "official Patient sample BACI identifier; matrix join via GEO description RS ID"
+    },
+    "training_targets": "Separate train/validation supervision; test targets evaluator-only"
+  },
+  "model_input": {
+    "backend": "ClinicalBackend",
+    "prepared": "prepared/zplatform_v1/clinical_manifest.json",
+    "scale_policy": "retain deposited values; no log conversion, scaling, batch fitting or feature selection",
+    "feature_selection_policy": "exclude_all_duplicate_occurrences_and_full_date_like_labels_v1",
+    "feature_identity_views": {
+      "cohort": {
+        "shape": [
+          89,
+          58387
+        ],
+        "source_feature_count": 58387,
+        "feature_identifier_namespace": "submitted_gene_label",
+        "excluded_feature_count": 0
+      }
+    },
+    "shape": [
+      89,
+      58387
+    ]
+  },
+  "prediction": {
+    "alignment": "exact sample_ids",
+    "binary": "probabilities in [0,1]",
+    "survival": "risk; higher predicts earlier event"
+  },
+  "metrics": {
+    "binary": [
+      "roc_auc",
+      "average_precision",
+      "accuracy"
+    ],
+    "survival": [
+      "c_index"
+    ],
+    "c_index_definition": "Strict earlier observed event; equal times excluded; risk ties 0.5"
+  },
+  "failure_handling": {
+    "invalid_prediction": "raise ValueError",
+    "undefined_metric": "JSON null with explicit status"
+  },
+  "evaluation_scope": "Z patient-held-out ICB objective-response classification; bulk RNA-seq; distinct from OS/PFS",
+  "evaluation_completeness": "Computed at runtime: exact test coverage and all metrics defined",
+  "paper_reproduction": false
+}

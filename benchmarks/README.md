@@ -2,7 +2,19 @@
 
 从[平台首页](../README.md)进入。同一套 `Lab` 接口查研究、查任务、预览实验和提交预测。`benchmarks/` 维护评测规则，[实验层](../experiments/README.md)选择方法和对照，[评价层](../evaluation/README.md)负责独立计分。无需第二套工程、命令行或数据目录。
 
-## 查询预测任务
+## 从任务与数据范围查找原生协议
+
+[任务索引](../docs/native_task_map.md)按科学问题组织 9 份档案，包含 20 个完整默认协议范围和 1 个受限 WMC 范围；另 15 项不允许评分。[范围登记](native/registry.json)是这些候选项的唯一准入状态来源，指向原生 YAML 和相应实现。来源状态及文献分数不是许可。工作台的 `native` 单独汇总它们；现版治理脚本只统计 forecasting 正式行，不把本候选表当成已准入。正式启用前须另审文档、治理登记、数据版本和权限。
+
+```bash
+python3 -B -m tme_lab native-list --include-inputs
+python3 -B -m tme_lab native-describe API_33
+python3 -B -m tme_lab reported --kind paper_current --entry-id API_10
+```
+
+[统一接口与托管规范](../docs/native_benchmarks.md) · [分源记录](../docs/score_evidence.md) · [复测计划](../docs/native_baselines.md)
+
+## 查询预测任务（原 v1）
 
 在仓根使用已配置 `benchmark_root` 的本机配置。这里只读协议，不需要数据盘、权重或运行目录。
 

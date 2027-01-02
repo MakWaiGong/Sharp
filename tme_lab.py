@@ -20,9 +20,20 @@ class Tasks:
     """Protocol metadata and scheduler helpers. Discovery never grants model access."""
     preview = staticmethod(preview)
 
-    def __init__(self, lab):
+    def __init__(self, lab, explicit):
         self._settings = lab._settings
+        self._native_settings = lab._settings if explicit else None
         self.inputs = lab.inputs
+
+    @staticmethod
+    def list_native(*, project='.', include_inputs=False, task_key=None):
+        from data_pipeline.native import listing
+        return listing(project=project, include_inputs=include_inputs, task_key=task_key)
+
+    def open(self, name, *, dataset_id=None, project='.', method=None, view_id=None):
+        from data_pipeline.native import Task
+        return Task(name, settings=self._native_settings, project=project, dataset_id=dataset_id,
+                    method=method, view_id=view_id)
 
     def list(self):
         base = root(self._settings(), 'benchmark_root')
@@ -39,9 +50,22 @@ class Tasks:
 
 
 class Runs:
-    def __init__(self, lab):
+    def __init__(self, lab, explicit):
         self.submit = lab.submit
         self._context = lab._submission_context
+        self._native_settings = lab._settings if explicit else None
+
+    def _operator(self):
+        check(self._native_settings is not None, 'explicit native operator configuration required')
+        return self._native_settings()
+
+    def submit_native(self, view_id, *, method, run_id, predictions):
+        from experiments.native_runs import submit
+        return submit(self._operator(), view_id, method=method, run_id=run_id, predictions=predictions)
+
+    def verify_native(self, view_id, *, method, run_id, expected_sha256):
+        from experiments.native_runs import verify
+        return verify(self._operator(), view_id, method=method, run_id=run_id, expected_sha256=expected_sha256)
 
     def verify(self, dataset_id, *, version, task, method, run_id, expected_sha256):
         token(run_id)
@@ -76,15 +100,40 @@ class Evaluation:
         from evaluation.scalar import replay
         return replay(self._custody(), batch_id, expected_sha256)
 
+    def check_native_batch(self, batch_id):
+        from evaluation.native_batch import check_batch
+        return check_batch(self._custody(), batch_id)
+
+    def score_native(self, batch_id):
+        from evaluation.native_batch import score
+        return score(self._custody(), batch_id)
+
+    def replay_native(self, batch_id, *, expected_sha256):
+        from evaluation.native_batch import replay
+        return replay(self._custody(), batch_id, expected_sha256=expected_sha256)
+
+
+class Results:
+    @staticmethod
+    def reported(*, project='.', entry_id=None, task_key=None, kind=None):
+        from analysis.references import reported
+        return reported(project, entry_id=entry_id, task_key=task_key, kind=kind)
+
+    @staticmethod
+    def compare(report, *, expected_sha256):
+        from analysis.native_report import compare
+        return compare(report, expected_sha256=expected_sha256)
+
 
 class Lab:
     def __init__(self, config=None):
         self._config = Path(config or os.environ.get("TME_LAB_CONFIG") or "configs/paths.local.yaml").absolute()
         self.data = Data(self._settings)
-        self.tasks = Tasks(self)
-        self.runs = Runs(self)
+        self.tasks = Tasks(self, bool(config))
+        self.runs = Runs(self, bool(config))
         self.weights = Weights(self)
         self.evaluation = Evaluation(self, bool(config))
+        self.results = Results()
 
     @staticmethod
     def overview(*, project='.'):
@@ -183,6 +232,30 @@ def main(argv=None):
     listing.add_argument("--search", default="")
     tasks = sub.add_parser('tasks', help='list forecasting protocols or inspect one; no data access')
     tasks.add_argument('task', nargs='?', help='versioned protocol ID')
+    native = sub.add_parser('native-list', help='list native evaluation scopes; no data access')
+    native.add_argument('--include-inputs', action='store_true')
+    native.add_argument('--task-key')
+    sub.add_parser('native-describe', help='inspect one native scope').add_argument('entry_id')
+    refs = sub.add_parser('reported', help='inspect historical references, never local measurements')
+    refs.add_argument('--kind')
+    refs.add_argument('--task-key')
+    refs.add_argument('--entry-id')
+    for name in ('native-submit', 'native-verify-run'):
+        action = sub.add_parser(name, help='operator: seal or verify native predictions, no answers')
+        action.add_argument('view_id')
+        action.add_argument('--method', required=True)
+        action.add_argument('--run-id', required=True)
+        if name == 'native-submit':
+            action.add_argument('--predictions', required=True, type=Path)
+        else:
+            action.add_argument('--expected-sha256', required=True)
+    for name in ('native-check-batch', 'native-score', 'native-replay'):
+        action = sub.add_parser(name, help='custodian: only check-batch stops before answers')
+        action.add_argument('batch_id')
+        if name == 'native-score':
+            action.add_argument('--format', choices=('json', 'tsv'), default='json')
+        if name == 'native-replay':
+            action.add_argument('--expected-sha256', required=True)
     sub.add_parser('layout', help='read-only root and catalog status, not a complete integrity audit')
     download = sub.add_parser('prepare-download', help='prepare a download folder and log; no transfer or import')
     download.add_argument('batch', help='batch name, e.g. 20261228_batch01')
@@ -214,7 +287,30 @@ def main(argv=None):
     lab = Lab(config)
     try:
         command = args.pop('command')
-        if command in ('overview', 'check', 'preview'):
+        if command in ('native-list', 'native-describe', 'reported'):
+            check(config is None, 'repository commands use the current checkout, not --config')
+            if command == 'native-list':
+                response = lab.tasks.list_native(**args)
+            elif command == 'native-describe':
+                response = lab.tasks.open(args['entry_id']).describe()
+            else:
+                response = lab.results.reported(**args)
+        elif command == 'native-submit':
+            response = lab.runs.submit_native(**args)
+        elif command == 'native-verify-run':
+            response = lab.runs.verify_native(**args)
+        elif command == 'native-check-batch':
+            response = lab.evaluation.check_native_batch(**args)
+        elif command == 'native-score':
+            response = lab.evaluation.score_native(args['batch_id'])
+            if args['format'] == 'tsv':
+                from analysis.native_report import as_tsv
+                rows = lab.results.compare(response, expected_sha256=response['report_sha256'])
+                sys.stdout.write(as_tsv(rows))
+                return 0
+        elif command == 'native-replay':
+            response = lab.evaluation.replay_native(**args)
+        elif command in ('overview', 'check', 'preview'):
             check(config is None, 'repository commands use the current checkout, not --config')
             response = lab.tasks.preview_experiment(**args) if command == 'preview' else getattr(lab, command)()
         elif command == 'verify-run':
@@ -240,9 +336,10 @@ def main(argv=None):
         else:
             response = getattr(lab, command)(**args)
         print(json.dumps(response, allow_nan=False, ensure_ascii=False))
-    except (ValueError, OSError, RuntimeError, OverflowError, csv.Error) as exc:
+    except (ValueError, OSError, RuntimeError, ArithmeticError, csv.Error, ImportError, LookupError, TypeError) as exc:
         # Avoid echoing patient rows, private paths or YAML parser excerpts.
-        message = str(exc) if type(exc) is ValueError else "invalid document or unavailable local resource"
+        message = (str(exc) if type(exc) is ValueError and not command.startswith('native-')
+                   else "invalid document, missing grant, dependency or unavailable local resource")
         print(json.dumps({"error": message}), file=sys.stderr)
         return 2
     return 0

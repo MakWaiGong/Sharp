@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_melanoma_tcells_cellbags_response_v1",
+  "dataset_id": "melanoma_tcells_GSE120575",
+  "task_id": "T3",
+  "evaluation_mode": "patient_holdout",
+  "default_load_split": "train",
+  "split": {
+    "uses_train_val_test": true,
+    "split_unit": "patient_id",
+    "seed": 42,
+    "rule": "Reuse frozen clinical 19-patient seed42 split exactly: 11 train, 4 validation, 4 test; no cell-level splitting"
+  },
+  "labels": {
+    "role": "evaluation_only",
+    "used_as_model_input": false,
+    "oracle_k": false,
+    "mapping": {"Responder": 1, "Non-responder": 0},
+    "training_targets": "Existing clinical train/validation targets only; test and all load targets are null",
+    "conflict_policy": "Reject source response inconsistency; never majority-vote lesion responses"
+  },
+  "model_input": {
+    "backend": "ClinicalCellBagsBackend",
+    "module": "data_pipeline.readers.clinical",
+    "prepared": "prepared/cellbags_v1/cellbags_manifest.json",
+    "patient_mean_prepared": "prepared/zplatform_v1/clinical_manifest.json",
+    "patient_mean_shape": [19, 55737],
+    "cell_matrix_shape": [5928, 55737],
+    "cell_bags": "inputs.cohort.cell_bags keyed by original patient_id Px; each expression is a read-only lazy numpy memmap (cells x genes), with cell_ids and gene_names",
+    "patient_mean": "inputs.cohort.expression retains existing patient mean expression unchanged",
+    "scale_policy": "Preserve deposited source values as float64; no scaling, log transform, normalization, imputation, cell selection or fitted feature selection",
+    "feature_selection_policy": "exclude_all_duplicate_occurrences_and_full_date_like_labels_v1",
+    "timepoint": "strict source PRE only",
+    "post_reference": false
+  },
+  "prediction": {
+    "alignment": "exact frozen test sample_ids Pre_Px (not cell IDs); one prediction per patient",
+    "binary": "probabilities in [0,1]"
+  },
+  "metrics": {"binary": ["roc_auc", "average_precision", "accuracy"]},
+  "failure_handling": {"invalid_prediction": "raise ValueError", "undefined_metric": "JSON null with explicit status"},
+  "evaluation_scope": "Patient-level held-out response prediction from strictly PRE cell bags and existing patient mean deposited TPM; one prediction per frozen Pre_Px patient. No lesion-response majority voting, no post-treatment reference, and not a reproduction of scCURE or the original lesion-level analysis.",
+  "paper_reproduction": false
+}

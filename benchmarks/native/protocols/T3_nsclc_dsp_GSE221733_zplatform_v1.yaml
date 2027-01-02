@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_nsclc_dsp_GSE221733_zplatform_v1",
+  "dataset_id": "nsclc_dsp_GSE221733",
+  "task_id": "T3",
+  "evaluation_mode": "input_reference",
+  "split": {
+    "uses_train_val_test": false,
+    "split_unit": "patient_id",
+    "seed": 42,
+    "rule": "Input-only ROI view; no ROI-level response score advertised"
+  },
+  "labels": {
+    "role": "evaluation_only",
+    "used_as_model_input": false,
+    "oracle_k": false,
+    "mapping": {},
+    "training_targets": "Separate train/validation supervision; test targets evaluator-only"
+  },
+  "model_input": {
+    "backend": "ClinicalBackend",
+    "prepared": "prepared/zplatform_v1/clinical_manifest.json",
+    "scale_policy": "retain deposited values; no log conversion, scaling, batch fitting or feature selection",
+    "feature_selection_policy": "exclude_all_duplicate_occurrences_and_full_date_like_labels_v1",
+    "feature_identity_views": {
+      "cohort": {
+        "shape": [
+          93,
+          8659
+        ],
+        "source_feature_count": 8659,
+        "feature_identifier_namespace": "geomx_probe_target_id",
+        "excluded_feature_count": 0
+      }
+    },
+    "shape": [
+      93,
+      8659
+    ]
+  },
+  "prediction": {
+    "alignment": "exact sample_ids",
+    "binary": "probabilities in [0,1]",
+    "survival": "risk; higher predicts earlier event"
+  },
+  "metrics": {
+    "binary": [
+      "roc_auc",
+      "average_precision",
+      "accuracy"
+    ],
+    "survival": [
+      "c_index"
+    ],
+    "c_index_definition": "Strict earlier observed event; equal times excluded; risk ties 0.5"
+  },
+  "failure_handling": {
+    "invalid_prediction": "raise ValueError",
+    "undefined_metric": "JSON null with explicit status"
+  },
+  "evaluation_scope": "GeoMx ROI uncollapsed probe count access, with explicit patient grouping; clinical response/QC present in source annotations. Patient endpoint aggregation is a separate protocol.",
+  "evaluation_completeness": "Computed at runtime: exact test coverage and all metrics defined",
+  "paper_reproduction": false
+}

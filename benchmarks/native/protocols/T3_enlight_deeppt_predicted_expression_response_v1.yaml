@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_enlight_deeppt_predicted_expression_response_v1",
+  "dataset_id": "enlight_deeppt_zenodo",
+  "task_id": "T3",
+  "evaluation_mode": "external_evaluation",
+  "clinical_manifest": "clinical_manifest_predicted_response.json",
+  "default_load_split": "test",
+  "allow_continuous_scores": true,
+  "split": {
+    "uses_train_val_test": false,
+    "split_unit": "patient_id",
+    "seed": null,
+    "rule": "Every exactly matched eligible patient in each unit is external test; train/validation empty; no seed search"
+  },
+  "labels": {
+    "role": "evaluation_only",
+    "used_as_model_input": false,
+    "oracle_k": false,
+    "mapping": {
+      "0": "author-provided non-response",
+      "1": "author-provided response",
+      "clinical_endpoint": "Use the author binary response variable as deposited; no OS/PFS or RECIST reinterpretation"
+    },
+    "training_targets": "Empty train/validation; all current labels evaluator-only"
+  },
+  "model_input": {
+    "backend": "ClinicalBackend",
+    "stage": "author_predicted_expression",
+    "prepared": "prepared/zplatform_v1/clinical_manifest_predicted_response.json",
+    "scale_policy": "Retain author-predicted expression numerical scale; exact duplicate patient columns averaged; no raw-count, TPM or logarithm-base assertion",
+    "units": [
+      "ALKi_Alectinib",
+      "ALKi_Crizotinib",
+      "PARPi",
+      "Trastuzumab_1",
+      "Trastuzumab_2",
+      "Bintrafusp_cesc",
+      "Bintrafusp_hnsc",
+      "Bintrafusp_lung"
+    ],
+    "feature_selection_policy": "exclude_all_duplicate_occurrences_and_full_date_like_labels_v1",
+    "feature_identity_views": {
+      "ALKi_Alectinib": {
+        "shape": [
+          8,
+          18292
+        ],
+        "source_feature_count": 18292,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      },
+      "ALKi_Crizotinib": {
+        "shape": [
+          6,
+          18292
+        ],
+        "source_feature_count": 18292,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      },
+      "PARPi": {
+        "shape": [
+          13,
+          18629
+        ],
+        "source_feature_count": 18629,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      },
+      "Trastuzumab_1": {
+        "shape": [
+          64,
+          18450
+        ],
+        "source_feature_count": 18450,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      },
+      "Trastuzumab_2": {
+        "shape": [
+          85,
+          18450
+        ],
+        "source_feature_count": 18450,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      },
+      "Bintrafusp_cesc": {
+        "shape": [
+          16,
+          17449
+        ],
+        "source_feature_count": 17449,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      },
+      "Bintrafusp_hnsc": {
+        "shape": [
+          33,
+          17031
+        ],
+        "source_feature_count": 17031,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      },
+      "Bintrafusp_lung": {
+        "shape": [
+          9,
+          18292
+        ],
+        "source_feature_count": 18292,
+        "feature_identifier_namespace": "author_submitted_gene_label",
+        "excluded_feature_count": 0
+      }
+    }
+  },
+  "prediction": {
+    "alignment": "Exact author patient IDs within each independently evaluated unit",
+    "probabilities": "[0,1], high=response; ROC-AUC/AP and accuracy at 0.5",
+    "scores": "finite continuous score, high=response; ROC-AUC/AP only"
+  },
+  "metrics": {
+    "scores": [
+      "roc_auc",
+      "average_precision"
+    ],
+    "probabilities": [
+      "roc_auc",
+      "average_precision",
+      "accuracy"
+    ],
+    "aggregation": "Per-unit metrics; no pooling across drugs or cancer cohorts"
+  },
+  "failure_handling": {
+    "invalid_prediction": "raise ValueError",
+    "undefined_metric": "JSON null with explicit status",
+    "conflicting_patient_key": "raise; do not infer or majority vote"
+  },
+  "evaluation_scope": "External patient-level evaluation: author DeepPT-predicted expression to author binary drug-response labels, separate drug/cohort/cancer units; distinct from image-to-expression training and original-paper reproduction",
+  "paper_reproduction": false,
+  "baseline_source": "author_provided_predictions"
+}

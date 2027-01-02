@@ -1,0 +1,173 @@
+schema_version: 1
+protocol_id: T1e_cell_type_annotation_baron_v0.2
+dataset_id: baron_GSE84133
+task_id: T1e_cell_type_annotation
+task_name: Cell type annotation (supervised, cross-donor holdout)
+version: 0.2.0
+status: z_defined_protocol_not_benchmarked
+evaluation_mode: supervised_cross_donor_train_val_test
+data:
+  root: source-snapshot/data/pancreatic/baron_GSE84133/files
+  archive: GSE84133_RAW.tar
+  modality: scRNA-seq raw UMI counts (inDrop), 20,125 genes x 4 human donors
+  donors:
+  - human1
+  - human2
+  - human3
+  - human4
+  n_donors: 4
+  cells_per_donor:
+    human1: 1937
+    human2: 1724
+    human3: 3605
+    human4: 1303
+  n_cells_total: 8569
+  reference_label_column: assigned_cluster
+  reference_label_values_note: Author-provided cell-type labels; union across the
+    4 human donors has 14 classes (acinar, alpha, activated_stellate, beta, delta,
+    ductal, endothelial, epsilon, gamma, macrophage, mast, quiescent_stellate, schwann,
+    t_cell). Rare classes (epsilon, t_cell, schwann, mast) have very few cells in
+    some donors.
+  label_availability_note: Every human donor has assigned_cluster for all cells; per-donor
+    class counts differ (e.g. epsilon 13/2/2/1 cells in human1..human4).
+split:
+  uses_train_val_test: true
+  applicable: true
+  split_unit: donor
+  scheme: leave_one_test_one_validation_donor_out_4fold
+  n_folds: 4
+  folds:
+  - fold: 1
+    train_donors:
+    - human3
+    - human4
+    validation_donors:
+    - human2
+    test_donors:
+    - human1
+  - fold: 2
+    train_donors:
+    - human1
+    - human4
+    validation_donors:
+    - human3
+    test_donors:
+    - human2
+  - fold: 3
+    train_donors:
+    - human1
+    - human2
+    validation_donors:
+    - human4
+    test_donors:
+    - human3
+  - fold: 4
+    train_donors:
+    - human2
+    - human3
+    validation_donors:
+    - human1
+    test_donors:
+    - human4
+  validation: 'Z-defined cyclic donor split: 2 training donors, 1 validation donor,
+    1 test donor per fold. Fixed membership, no random seed required.'
+  reason: Independent validation for model selection; test donors are held out. This
+    is a Z comparison protocol, not the split of the cited papers.
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  label_usage: Training labels for fitting; validation labels for model selection;
+    test labels only in evaluator.
+  train_labels:
+    available: true
+    allowed_for_training: true
+    note: assigned_cluster of training donors may be used as supervision when fitting
+      a model on that fold; test-donor labels must never enter training or model selection.
+  validation_labels:
+    available: true
+    allowed_for_model_selection: true
+    note: Validation-donor labels may be used for model selection, not as test labels.
+model_input:
+  allowed:
+  - gene_expression
+  - cell_id
+  - donor_id
+  forbidden:
+  - assigned_cluster
+  - cell_type_label
+  - any_label_derived_feature
+  - test_donor_reference_labels
+  input_cells: All cells of the test donor; predictions are required for every input
+    cell id.
+prediction:
+  canonical_json: '{protocol_id, dataset_id, method_id, predictions: {donor_id: {cell_id:
+    predicted_cell_type}}}'
+  alternate_json: predictions may be a list of {donor_id, cell_id, predicted_label};
+    duplicates are rejected
+  required_coverage: all_input_cell_ids_per_donor
+  duplicates: fail_donor
+  missing_cell_id: fail_donor
+  extra_cell_id: fail_donor
+  empty_or_nonfinite_label: fail_donor
+  missing_donor: fail_donor
+  reference_labels_in_prediction_file: not_allowed
+metrics:
+  primary: accuracy
+  secondary: macro_f1
+  accuracy_definition: fraction of evaluated cells (input cells with a reference label)
+    whose predicted label equals the reference label
+  macro_f1_definition: unweighted mean of per-class F1 = 2*TP/(2*TP+FP+FN) over the
+    union of reference and predicted labels; classes with zero denominator contribute
+    0.0 (sklearn average='macro', zero_division=0)
+  per_donor_outputs:
+  - accuracy
+  - macro_f1
+  - n_evaluated
+  - status
+  - failure_reason
+  summary_outputs:
+  - mean_accuracy
+  - median_accuracy
+  - mean_macro_f1
+  - median_macro_f1
+  - n_valid
+  - n_donors_valid
+  - n_donors_failed
+  official_aggregation: Four-fold out-of-fold predictions required for full benchmark
+    completion. Single-fold results are labelled fold_only.
+  class_imbalance_note: Rare classes (epsilon, t_cell, schwann, mast) have very few
+    cells; macro_f1 is sensitive to them and must be reported next to accuracy.
+failure_handling:
+  failed_donor: donor marked failed with reason; its accuracy/macro_f1 are null; never
+    imputed or silently dropped
+  partial_donor: any missing/extra/duplicate/invalid prediction invalidates the whole
+    donor
+  partial_submission: summary mean/median computed on valid donors only, flagged partial_failed_donors
+    and official_complete=false
+  all_failed: no metric is reported; evaluation_status=failed_all_donors
+  unlabelled_cell: still requires a prediction; excluded from the metric and counted
+    as n_unlabelled_input_ignored_for_metric
+baseline_policy:
+  local_code_registered_only:
+  - SVM
+  - SingleR
+  - scANVI
+  - scArches
+  not_run: No baseline or TME-JEPA model has been run under this protocol in this
+    round.
+  paper_internal_vs_cross_paper: No verified public score for this exact leave-one-donor-out
+    protocol has been recorded yet; do not cite scores from other splits or datasets
+    as comparable.
+  backend_policy: Each method uses its official recommended pipeline; any unified
+    postprocessing variant is a separate reported experiment.
+provenance:
+  created_date: '2027-01-02'
+  data_source: GEO GSE84133 supplementary GSE84133_RAW.tar (downloaded 2026-12-30,
+    batch01)
+  source_manifests_read_only:
+  - source-snapshot/manifests/download_batch_01.tsv
+  - source-snapshot/manifests/datasets.tsv
+  changes_to_existing_data: none
+  derived_from: T1e_cell_type_annotation_baron_v0.1
+  split_source: z_defined_not_paper_reproduction

@@ -1,0 +1,71 @@
+schema_version: '1.0'
+protocol_id: T4_totalvi_GSE150599_zplatform_v1
+dataset_id: totalvi_GSE150599
+task_id: T4
+evaluation_mode: Z_leave_source_batch_out_RNA_to_ADT
+split:
+  uses_train_val_test: false
+  applicable: true
+  split_unit: source_batch
+  seed: 42
+  deterministic: true
+  n_folds: 2
+  fold_0: {train: [SLN208], validation: [], test: [SLN111]}
+  fold_1: {train: [SLN111], validation: [], test: [SLN208]}
+  default_fold: 0
+  donor_isolation: unverified_no_donor_annotation
+  reason: Two measured source batches only; no validation set. Do not tune on test. Batch isolation does not establish donor isolation.
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  binary_marker_truth: absent
+model_input:
+  format: inputs[unit].modalities.rna
+  expression: sparse_CSR_raw_gene_counts_cells_by_features
+  feature_names: stable_Gene_Expression_feature_IDs
+  cell_ids: source_batch_colon_barcode
+  batch_ids: source_batch
+  targets: separate_targets_mapping_for_training_only
+  test_mask: all_protein_targets_hidden_including_load_split_null
+prediction:
+  required: [values, sample_ids, feature_names]
+  optional: [scale]
+  scale: log1p_raw_ADT_counts
+  orientation: cells_by_ADT_features
+  coverage: exact_all_test_cells_and_target_features_no_duplicates
+  alignment: reorder_by_exact_sample_ids_and_feature_names
+  nonfinite: reject
+  negative: reject
+  target_filter: Antibody_Capture_with_ADT_prefix_excluding_case_insensitive_isotype_symbols
+  excluded: [HTO_hash_tags, isotype_controls]
+metrics:
+  mae:
+    direction: minimize
+    aggregation: mean_absolute_error_over_all_cells_times_ADT_features_on_log1p_counts
+  pearson_macro_feature:
+    direction: maximize
+    aggregation: Pearson_across_cells_per_ADT_then_unweighted_mean_of_defined_ADTs
+  spearman_macro_feature:
+    direction: maximize
+    aggregation: Average_tie_ranks_across_cells_per_ADT_then_unweighted_mean_of_defined_ADTs
+  undefined_correlations: null_for_constant_truth_or_prediction_or_less_than_two_cells_report_coverage
+  cross_fold: report_folds_separately_no_implicit_weighted_average
+  auroc: unavailable_no_binary_marker_truth
+  calibration_error: unavailable_without_predictive_uncertainty
+failure_handling:
+  missing_data: explicit_prepare_required_no_auto_download
+  missing_or_extra_ids: raise_ValueError
+  missing_paired_truth: unsupported
+  invalid_prediction: raise_ValueError
+  official_complete: exact_test_cell_and_ADT_coverage_and_all_declared_correlations_defined; independent_of_paper_reproduction
+paper_reference:
+  reproduced: false
+  original: ELBO validation and held-out cell or protein experiments; 30 resampled training sets reported.
+  distinction: This fixed two-fold source-batch holdout is a new Z protocol, not the original evaluation or its 9-of-11 marker AUROC result.
+source_evidence:
+  model: source-snapshot/baselines/scvi-tools/src/scvi/model/_totalvi.py
+  lines: '1373-1437: RNA counts, protein_expression_obsm_key, batch_key'
+  source_features: 28692_Gene_Expression_and_210_Antibody_Capture_per_batch
+  paired_evidence: same_MatrixMarket_columns_and_shared_barcodes_for_RNA_and_antibodies
+  donor_note: HTO features are not interpreted as verified donor labels.

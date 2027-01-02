@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_breast_neoadjuvant_GSE25065_z_holdout_v1",
+  "dataset_id": "breast_neoadjuvant_GSE25065",
+  "task_id": "T3",
+  "evaluation_mode": "patient_holdout",
+  "split": {
+    "uses_train_val_test": true,
+    "split_unit": "patient_id",
+    "seed": 42,
+    "rule": "Z seed42 unique patient shuffle 60/20/20 within 198 GSE25065 validation patients"
+  },
+  "labels": {
+    "role": "evaluation_only",
+    "used_as_model_input": false,
+    "oracle_k": false,
+    "mapping": {
+      "endpoint": "DRFS",
+      "event": "1=event,0=censored",
+      "time": "drfs_even_time_years; years",
+      "patient_id": "official source + sample id; one biopsy per patient"
+    },
+    "training_targets": "Separate train/validation supervision; test targets evaluator-only"
+  },
+  "model_input": {
+    "backend": "ClinicalBackend",
+    "prepared": "prepared/zplatform_v1/clinical_manifest.json",
+    "scale_policy": "retain deposited values; no log conversion, scaling, batch fitting or feature selection",
+    "feature_selection_policy": "exclude_all_duplicate_occurrences_and_full_date_like_labels_v1",
+    "feature_identity_views": {
+      "z_holdout": {
+        "shape": [
+          198,
+          22283
+        ],
+        "source_feature_count": 22283,
+        "feature_identifier_namespace": "affymetrix_u133a_probe_id",
+        "excluded_feature_count": 0
+      }
+    },
+    "shape": [
+      198,
+      22283
+    ]
+  },
+  "prediction": {
+    "alignment": "exact sample_ids",
+    "binary": "probabilities in [0,1]",
+    "survival": "risk; higher predicts earlier event"
+  },
+  "metrics": {
+    "binary": [
+      "roc_auc",
+      "average_precision",
+      "accuracy"
+    ],
+    "survival": [
+      "c_index"
+    ],
+    "c_index_definition": "Strict earlier observed event; equal times excluded; risk ties 0.5"
+  },
+  "failure_handling": {
+    "invalid_prediction": "raise ValueError",
+    "undefined_metric": "JSON null with explicit status"
+  },
+  "evaluation_scope": "Z within-GSE25065 patient holdout DRFS benchmark; distinct from original external-validation cohort design; not directly comparable to paper PPV",
+  "evaluation_completeness": "Computed at runtime: exact test coverage and all metrics defined",
+  "paper_reproduction": false,
+  "clinical_manifest": "clinical_manifest_z_holdout.json"
+}

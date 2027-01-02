@@ -15,6 +15,7 @@ python3 -B -m tme_lab check
 
 | 想确认什么 | 看哪里 | 不能据此断定什么 |
 |---|---|---|
+| 哪些科学问题有原生实现 | `native` 段与[任务索引](docs/native_task_map.md)，按[协议操作](docs/native_benchmarks.md) | 计分契约、研究目录、可读导出和真实验收是四种不同状态 |
 | 哪些方法可接入 | `methods` 的 `status` 和 `entrypoint_declared` | 登记入口不代表依赖齐备、运行成功 |
 | 是否尚无正式运行基础 | `counts.planned_methods`、`ready_with_entrypoint` 与 `approved_protocol_versions` | 前者只数计划；后两项只按登记声明统计，不能推出真实运行、验收完成或排名资格 |
 | 任务还差什么 | `protocols` 的 `status`、`missing_fields` 和协议摘要 | 字段齐全不是授权；版本数不是任务完成数 |

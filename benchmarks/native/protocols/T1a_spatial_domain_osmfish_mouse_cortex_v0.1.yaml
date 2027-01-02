@@ -1,0 +1,48 @@
+schema_version: '1.0'
+protocol_id: T1a_spatial_domain_osmfish_mouse_cortex_v0.1
+dataset_id: osmfish_mouse_cortex
+task_id: T1a
+evaluation_mode: unsupervised_transductive_spatial_domain
+split:
+  uses_train_val_test: false
+  applicable: false
+  split_unit: specimen
+  reason: Single specimen unsupervised clustering on all source Valid=1 cells; no holdout or folds.
+  units: [SScortex]
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: false
+  source: files/osmFISH_SScortex_mouse_all_cells.loom::col_attrs/Region
+  selection: col_attrs/Valid == 1
+  excluded: Source Valid=0 cells are excluded before input construction; no test-label fitting.
+  semantics: Eleven anatomical regions; ClusterID and ClusterName are cell-type clusters and forbidden as domain reference.
+model_input:
+  features: [gene_expression, spatial_coordinates]
+  expression_scale: source_unmodified
+  matrix_orientation: cells_by_genes
+  normalization: none
+  coordinates: Source col_attrs/X and Y, unscaled source coordinate units
+  reference_labels_included: false
+prediction:
+  format: unit_id_to_cell_id_to_cluster
+  required_cells: all_input_cells
+  cluster_count: method_selected_without_reference_labels
+metrics:
+  primary: ari
+  secondary: [nmi]
+  aggregation: mean_and_median_over_valid_units
+failure_handling:
+  missing_or_extra_cell: fail_unit
+  invalid_label: fail_unit
+  missing_unit: fail_unit
+  unknown_unit: reject_submission
+  official_complete_requires: all_units_valid
+evaluation_scope:
+  kind: local_source_anatomical_regions
+  unit: SScortex
+  reference_population: 4839 source Valid=1 cells, 33 genes, 11 anatomical regions
+  official_complete_means: complete local protocol only; not published benchmark reproduction
+  source_url: http://linnarssonlab.org/osmFISH/
+  license_review: not_reviewed
+  training_approved_in_source_metadata: false

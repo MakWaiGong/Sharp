@@ -1,0 +1,79 @@
+schema_version: 1
+protocol_id: T1a_spatial_domain_dlpfc_v0.1
+dataset_id: dlpfc_humanpilot
+task_id: T1a_spatial_domain
+task_name: Spatial domain identification
+version: 0.1.0
+status: draft_implemented_not_benchmarked
+evaluation_mode: transductive_per_slice_unsupervised
+
+data:
+  root: source-snapshot/data/brain/dlpfc_humanpilot/files
+  modality: 10x_visium_gene_expression_plus_spatial_coordinates
+  slices: [151507, 151508, 151509, 151510, 151669, 151670, 151671, 151672, 151673, 151674, 151675, 151676]
+  n_slices: 12
+  reference_label_file: barcode_level_layer_map.tsv
+  reference_label_values: [L1, L2, L3, L4, L5, L6, WM]
+  label_availability_note: "151669-151672 have 5 reference classes (L3,L4,L5,L6,WM); other slices have 7."
+  input_spot_count_note: "47,681 h5 barcodes total; 47,329 have reference labels; 352 input spots are unlabeled in the reference table."
+
+split:
+  uses_train_val_test: false
+  applicable: false
+  split_unit: not_applicable
+  reason: "Per-slice unsupervised clustering/transductive evaluation; no train/validation/test split is defined. A separate protocol is required for any cross-patient or cross-slice generalization claim."
+
+labels:
+  role: evaluation_only
+  used_as_model_input: false
+  oracle_k: true
+  oracle_k_definition: "Number of reference domains per slice (5 or 7) is provided to methods as the number of clusters k. This is an oracle setting and must be reported as such."
+  label_usage: "Reference labels are used only (a) to set k via oracle_k and (b) to compute ARI/NMI after predictions are fixed."
+
+model_input:
+  allowed: [gene_expression, spatial_coordinates, slice_id, barcode]
+  forbidden: [reference_layer_label, domain_label, any_label_derived_feature, reference_label_file]
+  unlabeled_input_spots: "kept in model input; their predictions are required; excluded from metric and counted in output"
+
+prediction:
+  canonical_json: "{protocol_id, dataset_id, method_id, predictions: {slice_id: {barcode: predicted_label}}}"
+  alternate_json: "predictions may be a list of {slice_id, barcode, predicted_label}; duplicates are rejected"
+  required_coverage: all_input_h5_barcodes_per_slice
+  duplicates: fail_slice
+  missing_barcode: fail_slice
+  extra_barcode: fail_slice
+  empty_or_nonfinite_label: fail_slice
+  missing_slice: fail_slice
+  reference_labels_in_prediction_file: not_allowed
+
+metrics:
+  primary: adjusted_rand_index
+  secondary: normalized_mutual_info_score
+  ari_definition: "Hubert-Arabie adjusted Rand index between reference layer labels and predicted labels on labelled input barcodes"
+  nmi_definition: "2 * I(X;Y) / (H(X) + H(Y)) with natural logs (arithmetic normalization)"
+  per_slice_outputs: [ari, nmi, n_evaluated, status, failure_reason]
+  summary_outputs: [mean_ari, median_ari, mean_nmi, median_nmi, n_valid, n_slices_valid, n_slices_failed]
+  official_aggregation: "complete 12/12 valid slices required; mean and median reported separately; never mix mean and median"
+
+failure_handling:
+  failed_slice: "slice marked failed with reason; its ARI/NMI are null; never imputed or silently dropped"
+  partial_slice: "any missing/extra/duplicate/invalid prediction invalidates the whole slice"
+  partial_submission: "summary mean/median computed on valid slices only, flagged partial_failed_slices and official_complete=false"
+  all_failed: "no metric is reported; evaluation_status=failed_all_slices"
+  unlabeled_spot: "still requires a prediction; excluded from ARI/NMI and counted as n_unlabeled_input_ignored_for_metric"
+
+baseline_policy:
+  local_code_registered_only: [STAGATE, STAGATE_pyG, GraphST, stDyer, SpaGCN]
+  not_run: "No baseline or TME-JEPA model has been run under this protocol in this round."
+  paper_internal_vs_cross_paper: "stDyer 2025 reports stDyer mean ARI 0.612 and GraphST mean ARI 0.538 under its own unified pipeline; GraphST 2023 reports GraphST median ARI 0.60 under a different statistic/protocol. These are not interchangeable and not a fair comparison to our future model until rerun under this frozen protocol."
+  backend_policy: "Official recommended preprocessing/clustering per method is primary; any unified-postprocessing variant is a separate reported experiment."
+
+provenance:
+  created_date: "2026-12-30"
+  data_audit_report: reports/dlpfc_real_audit.json
+  source_manifests_read_only:
+    - source-snapshot/manifests/datasets.tsv
+    - source-snapshot/manifests/papers.tsv
+    - source-snapshot/manifests/baselines.tsv
+    - platform-snapshot/data/manifests/datasets.tsv
+  changes_to_existing_data: none

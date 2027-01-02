@@ -11,6 +11,8 @@ python3 -B -m tme_lab check
 
 [平台分工、实验预览与回执复核](PLATFORM.md) · [协作接管](AGENTS.md) · [项目 Skill](.agents/skills/tme-lab-platform/SKILL.md) · [内置 Benchmark](benchmarks/README.md)
 
+**从科学问题选任务**：[九项任务与 15 项仅输入资源](docs/native_task_map.md) · [原生接口与合成演练](docs/native_benchmarks.md) · [来源成绩](docs/score_evidence.md) · [基线复测计划](docs/native_baselines.md)。运行 `python3 -B -m tme_lab native-list --include-inputs` 查 36 个候选范围。可计分契约 21 个，真实数据准入 0 个；不把候选数加到既有研究目录或已验收结果中。
+
 已有本机目录配置时，在仓根就能查有哪些研究：
 
 ```python

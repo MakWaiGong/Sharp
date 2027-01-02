@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "protocol_id": "T3_melanoma_icb_GSE115821_zplatform_v1",
+  "dataset_id": "melanoma_icb_GSE115821",
+  "task_id": "T3",
+  "evaluation_mode": "external_evaluation",
+  "split": {
+    "uses_train_val_test": false,
+    "split_unit": "patient_id",
+    "seed": null,
+    "rule": "All 7 strictly PRE patients test; train and validation empty",
+    "patient_label_counts": {
+      "R": 2,
+      "NR": 5
+    }
+  },
+  "labels": {
+    "role": "evaluation_only",
+    "used_as_model_input": false,
+    "oracle_k": false,
+    "mapping": {
+      "R": 1,
+      "NR": 0,
+      "patient_id": "GEO SOFT patient id",
+      "timepoint": "exact PRE Immune Checkpoint Blockade Therapy",
+      "matrix_join": "SOFT title equals matrix column after removing .bam suffix only",
+      "aggregation": "Require a single identical label per patient; conflicting labels raise; no majority vote"
+    },
+    "training_targets": "All current-protocol labels are evaluator-only; train/validation empty"
+  },
+  "model_input": {
+    "backend": "ClinicalBackend",
+    "prepared": "prepared/zplatform_v1/clinical_manifest.json",
+    "scale_policy": "Mean counts in original count units; no log/normalization; mean values may be fractional",
+    "aggregation": "Arithmetic mean of deposited counts across strictly PRE samples for each patient",
+    "shape": [
+      7,
+      75225
+    ],
+    "feature_selection_policy": "exclude_all_duplicate_occurrences_and_full_date_like_labels_v1",
+    "feature_identity_views": {
+      "cohort": {
+        "shape": [
+          7,
+          75225
+        ],
+        "source_feature_count": 75253,
+        "feature_identifier_namespace": "submitted_gene_label",
+        "excluded_feature_count": 28
+      }
+    }
+  },
+  "prediction": {
+    "alignment": "sample_ids equal official patient IDs; one prediction per patient",
+    "probabilities": "Finite [0,1], higher=response; ROC-AUC/AP plus accuracy at 0.5",
+    "scores": "Finite continuous fixed score, higher=response; ROC-AUC/AP only; no inferred calibration threshold"
+  },
+  "metrics": {
+    "probabilities": [
+      "roc_auc",
+      "average_precision",
+      "accuracy"
+    ],
+    "scores": [
+      "roc_auc",
+      "average_precision"
+    ],
+    "weighting": "one equally weighted observation per patient"
+  },
+  "failure_handling": {
+    "invalid_prediction": "raise ValueError",
+    "undefined_metric": "JSON null with explicit status"
+  },
+  "evaluation_scope": "External evaluation on all 7 strictly PRE GSE115821 patients (2 R, 5 NR), aggregated from 11 samples; train/validation empty. Models may be trained on separately published cohorts or use a pre-specified fixed scorer; this protocol is distinct from original-paper reproduction.",
+  "evaluation_completeness": "Computed at runtime: exact test coverage and all metrics defined",
+  "paper_reproduction": false,
+  "clinical_evaluation_view": "all_pre_patient_mean",
+  "cross_cohort_rule": "Check patient/cohort independence and harmonize features using training/fixed rules; do not fit transforms or thresholds on this evaluation cohort"
+}
