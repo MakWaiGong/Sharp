@@ -59,4 +59,4 @@ API_33 限 `GSE193321_WMC_symbols`，不能扩大物种或命名空间、混用 
 | SpaceCat | 旧记录有完整提交，新记录只给特征提取文件摘要；下载说明的短版本虽匹配，也不等同完整 LASSO 流程。 |
 | GraphST、BayesSpace、DeepST、SpaGCN | 旧本地快照缺上游提交，不能拿本地代码指纹与新 Git 提交直接比较。分别保留，新记录用 `overlap` 指回旧记录。 |
 
-[方法登记](../methods/registry.yaml)仍为原有 10 项 `planned`，入口均为空。`method_id` 仅 CellOT 可按来源绑定；GraphST、CellCharter 用 `related_method_id` 保留名称联系，不借用旧版本适配或许可。另 7 项（`tme_jepa`、`ridge`、`persistence`、`staig`、`virtues`、`nicheflow`、`kronos`）没有在本批找到等价模型记录。新角色暂不登记为方法，不为论文、配方、评价器或尚未确认任务接口的源码生成适配器。
+[方法登记](../methods/registry.yaml)中本批基线均无执行入口；自研 [TME-JEPA 的合成训练入口](../methods/tme_jepa/README.md)不属于基线复测，也不改变 `planned` 状态。`method_id` 仅 CellOT 可按来源绑定；GraphST、CellCharter 用 `related_method_id` 保留名称联系，不借用旧版本适配或许可。另 7 项（`tme_jepa`、`ridge`、`persistence`、`staig`、`virtues`、`nicheflow`、`kronos`）没有在本批找到等价模型记录。新角色暂不登记为方法，不为论文、配方、评价器或尚未确认任务接口的源码生成适配器。

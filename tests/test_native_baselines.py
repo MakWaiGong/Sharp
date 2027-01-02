@@ -162,7 +162,10 @@ class NativeBaselines(unittest.TestCase):
             ref = self.evidence[name]
             self.assertNotEqual(ref['source_id'], self.methods[ref['related_method_id']]['source_id'])
         self.assertEqual(len(self.methods), 10)
-        self.assertTrue(all(m['status'] == 'planned' and m['entrypoint'] is None for m in self.methods.values()))
+        self.assertTrue(all(m['status'] == 'planned' for m in self.methods.values()))
+        declared = {k: m['entrypoint'] for k, m in self.methods.items() if m['entrypoint'] is not None}
+        self.assertEqual(declared, {'tme_jepa': 'methods.tme_jepa.scripts.train'})
+        self.assertTrue((ROOT / 'methods/tme_jepa/scripts/train.py').is_file())
 
     def test_associations_and_plans(self):
         check_plans(self.retest, self.links, self.queue, self.evidence)

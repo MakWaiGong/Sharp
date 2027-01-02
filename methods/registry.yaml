@@ -4,7 +4,7 @@ methods:
   tme_jepa:
     kind: in_house
     status: planned
-    entrypoint: null
+    entrypoint: methods.tme_jepa.scripts.train
     directory: methods/tme_jepa
   ridge:
     kind: statistical

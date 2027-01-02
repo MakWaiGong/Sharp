@@ -1,0 +1,9 @@
+# Tested direct dependencies of the method. Existing Linux environment, CPU execution only.
+name: tme-jepa
+dependencies:
+  - python=3.12.16
+  - pip
+  - pip:
+      - torch==2.5.1+cu124
+      - numpy==2.5.5
+      - PyYAML==6.0.3
