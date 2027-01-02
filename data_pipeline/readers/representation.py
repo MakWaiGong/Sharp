@@ -34,14 +34,14 @@ def _unit(entry, row):
     check(row.keys() == fields, 'unexpected fields in input index')
     kind = 'spatial_spot' if 'spatial_RNAseq' in uid else 'cell_or_nucleus'
     check(row['observation_kind'] == kind, 'conflicting observation kind')
-    if entry == 'API_33':
+    if entry == 'frozen_embedding_wmc':
         check(fmt == 'table' and kind == 'cell_or_nucleus', 'WMC requires original expression tables')
-    elif entry == 'API_26':
+    elif entry == 'input_neural_atlas':
         check(fmt == 'mat_csc' and uid != 'GSM3017260_100_CNS_nuclei', 'excluded or mismatched MAT unit')
-    elif entry == 'API_30':
+    elif entry == 'input_rodent_spleen':
         species = re.search(r'_(nmr|mouse)(?:[_.]|$)', uid)
         check(row['species'] == (species[1] if species else 'unresolved'), 'unexpected species token')
-    elif entry in ('API_31', 'API_32'):
+    elif entry in ('input_chick_retina', 'input_chick_heart'):
         check(row['species'] == 'chicken', 'unexpected source species')
 
 
@@ -125,7 +125,7 @@ class _CountsReader:
         self._prepared = root / 'prepared' / 'zplatform_v1'
         self._dataset = dataset
         self._entry = entry
-        self._paired = entry == 'API_28'
+        self._paired = entry == 'rna_to_adt_citeseq'
         self._units = ADT_BATCHES if self._paired else RNA_UNITS
         self._fixed_fold = protocol.get('fold')
         self._limit = protocol.get('load_max_cells')
@@ -226,6 +226,6 @@ def make_reader(dataset_id: str, data_root: Path, protocol: dict):
     entry = verify_protocol(protocol, dataset_id)
     check(isinstance(data_root, Path) and data_root.is_absolute() and data_root.is_dir()
           and data_root.resolve() == data_root, 'expected a real authorized dataset root')
-    if entry in ('API_27', 'API_28'):
+    if entry in ('input_single_cell_platforms', 'rna_to_adt_citeseq'):
         return _CountsReader(data_root, dataset_id, entry, protocol)
     return _ExpressionReader(data_root, dataset_id, entry)

@@ -9,15 +9,17 @@ TASKS = ROOT / 'benchmarks/tasks'
 MAP = ROOT / 'docs/native_task_map.md'
 TEMPLATE = ROOT / '.agents/skills/tme-lab-platform/templates/task.md'
 SCOPES = {
-    'spatial_domain_identification': (10, 12, 13),
-    'cell_type_annotation': (14, 15, 16),
-    'batch_integration': (25,),
-    'rna_to_protein_prediction': (28,),
-    'frozen_cell_embedding': (33,),
-    'perturbation_distribution_prediction': (17, 18, 35),
-    'treatment_response_prediction': (3, 7, 8, 9, 11, 34, 36),
-    'drfs_risk_prediction': (1,),
-    'pfs_risk_prediction': (5,),
+    'spatial_domain_identification': ('spatial_domain_dlpfc', 'spatial_domain_osmfish', 'spatial_domain_starmap'),
+    'cell_type_annotation': ('cell_type_baron', 'cell_type_xin', 'cell_type_segerstolpe'),
+    'batch_integration': ('batch_integration_lung',),
+    'rna_to_protein_prediction': ('rna_to_adt_citeseq',),
+    'frozen_cell_embedding': ('frozen_embedding_wmc',),
+    'perturbation_distribution_prediction': ('perturbation_kang', 'perturbation_gbm', 'perturbation_sciplex'),
+    'treatment_response_prediction': ('response_nsclc_immunotherapy', 'response_melanoma_prcr',
+                                      'response_melanoma_pre', 'response_melanoma_tcells', 'response_melanoma_hugo',
+                                      'response_urothelial_compass', 'response_deeppt'),
+    'drfs_risk_prediction': ('drfs_breast_neoadjuvant',),
+    'pfs_risk_prediction': ('pfs_nsclc_immunotherapy',),
 }
 
 
@@ -29,8 +31,7 @@ def page(key):
     return read(TASKS / key / 'README.md')
 
 
-def entries(numbers):
-    return [f'API_{n:02d}' for n in numbers]
+ENTRY = r'[a-z]+(?:_[a-z]+)+'
 
 
 class NativeTaskDocs(unittest.TestCase):
@@ -42,16 +43,22 @@ class NativeTaskDocs(unittest.TestCase):
         self.assertCountEqual([key for key, _ in links], SCOPES)
         routed = []
         for key, cell in links:
-            found = re.findall(r'API_\d+', cell)
-            self.assertCountEqual(found, entries(SCOPES[key]), key)
+            found = re.findall(r'`([^`]+)`', cell)
+            self.assertCountEqual(found, SCOPES[key], key)
             routed.extend(found)
         self.assertEqual(len(set(routed)), 21)
         resources = text.split('## 15 个仅输入资源\n', 1)[1].split('\n## ', 1)[0]
         self.assertIn('scope=input_only', resources)
         self.assertIn('task_key=null', resources)
-        inputs = re.findall(r'^\| `(API_\d+)` \| `[^`]+` \|', resources, re.M)
+        inputs = re.findall(rf'^\| `({ENTRY})` \| `[^`]+` \|', resources, re.M)
         self.assertEqual(len(inputs), 15)
-        self.assertCountEqual(routed + inputs, entries(range(1, 37)))
+        from tme_lab import Lab
+        rows = Lab().tasks.list_native(project=ROOT, include_inputs=True)['entries']
+        self.assertCountEqual(routed + inputs, [r['entry_id'] for r in rows])
+        for row in rows:
+            self.assertEqual(row['entry_id'] in inputs, row['scope'] == 'input_only')
+            if row['task_key']:
+                self.assertIn(row['entry_id'], SCOPES[row['task_key']])
 
     def test_task_keys_and_template_sections(self):
         titles = re.findall(r'^## .+$', read(TEMPLATE), re.M)
@@ -63,9 +70,10 @@ class NativeTaskDocs(unittest.TestCase):
                 self.assertEqual(re.findall(r'^## .+$', text, re.M), titles)
                 sections = re.split(r'^## .+$', text, flags=re.M)
                 self.assertTrue(all(s.strip() for s in sections[1:]))
-                self.assertEqual(set(re.findall(r'API_\d+', text)), set(entries(ids)))
-                data = re.findall(r'^\| `(API_\d+)` \| `([^`]+)` \|', sections[4], re.M)
-                self.assertCountEqual([api for api, _ in data], entries(ids))
+                all_names = {name for group in SCOPES.values() for name in group}
+                self.assertEqual(set(re.findall(r'\b' + ENTRY + r'\b', text)) & all_names, set(ids))
+                data = re.findall(rf'^\| `({ENTRY})` \| `([^`]+)` \|', sections[4], re.M)
+                self.assertCountEqual([name for name, _ in data], ids)
                 self.assertIn('未测', sections[9])
                 self.assertIn('未执行', sections[10])
                 for token in ('submit_native', 'check_native_batch', 'score_native', 'replay_native', '](#建设验收)'):
@@ -74,7 +82,7 @@ class NativeTaskDocs(unittest.TestCase):
     def test_pending_evidence_is_per_protocol_not_approval(self):
         header = read(TEMPLATE).split('### 建设验收\n')[1].strip().splitlines()[2:4]
         protocols = []
-        for key, numbers in SCOPES.items():
+        for key, names in SCOPES.items():
             with self.subTest(task=key):
                 section = page(key).split('## 12 已知问题\n')[1].split('## 13 更新记录\n')[0]
                 self.assertIn('**协议准入**：`pending`', section)
@@ -89,12 +97,12 @@ class NativeTaskDocs(unittest.TestCase):
                     self.assertEqual(cells[1:7], ['`null`', '待核', '待核', '待核', '未评估', '未评估'])
                     protocol = cells[0].strip('`')
                     self.assertRegex(protocol, r'^T[\w.]+$')
-                    link = re.fullmatch(r'\[(API_\d+)\]\(([^)]+)\) .+', cells[-1])
+                    link = re.fullmatch(rf'\[({ENTRY})\]\(([^)]+)\) .+', cells[-1])
                     self.assertIsNotNone(link, row)
                     self.assertEqual(link[2], f'../../native/protocols/{protocol}.yaml')
                     found.append(link[1])
                     protocols.append(protocol)
-                self.assertCountEqual(found, entries(numbers))
+                self.assertCountEqual(found, names)
         self.assertEqual(len(set(protocols)), 21)
 
     def test_restricted_scopes_and_distinct_endpoints(self):

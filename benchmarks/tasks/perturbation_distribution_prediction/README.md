@@ -18,9 +18,9 @@
 
 | 入口 | 数据 ID | 来源尺度及候选范围 |
 |---|---|---|
-| `API_17` | `cellot_GSE96583` | Kang，`kang/stim`。保留作者归档的 1,000 个 Ensembl 高变基因及带符号缩放值；不额外归一化。 |
-| `API_18` | `cellot_GSE148842` | GBM，`gbm/panobinostat`。独立 GEO 衍生输入，原计数按单细胞总量归一至 10,000 后取 log1p，以受限训练集方差取前 1,000 个基因。未复现作者恶性细胞筛选。 |
-| `API_35` | `cellot_ethz_609681` | ETHZ 609681 中仅 **sci-Plex3**，九个静态药物单元；原稀疏非负矩阵，1,000 个带版本的 Ensembl 标识。不能扩为同归档的 4i。 |
+| `perturbation_kang` | `cellot_GSE96583` | Kang，`kang/stim`。保留作者归档的 1,000 个 Ensembl 高变基因及带符号缩放值；不额外归一化。 |
+| `perturbation_gbm` | `cellot_GSE148842` | GBM，`gbm/panobinostat`。独立 GEO 衍生输入，原计数按单细胞总量归一至 10,000 后取 log1p，以受限训练集方差取前 1,000 个基因。未复现作者恶性细胞筛选。 |
+| `perturbation_sciplex` | `cellot_ethz_609681` | ETHZ 609681 中仅 **sci-Plex3**，九个静态药物单元；原稀疏非负矩阵，1,000 个带版本的 Ensembl 标识。不能扩为同归档的 4i。 |
 
 来源定义不是数据实读证明。Kang 与 sci-Plex3 的高变基因是否仅用训练集确定仍未核实；不能据文件名认定无泄漏。
 
@@ -74,7 +74,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[分布契约](../../../docs/contract_perturb.md)。例：获准后 `lab.tasks.open('API_35')`，用 `get_split(fold='iid')` 与 `load('test', fold='iid', unit_id=...)` 按单元取来源表达，`targets=None`。每单位提交 `sample_ids`、`feature_names`、`values`，两轴精确对齐，不能提交目标 ID。
+见[原生接口](../../../docs/native_benchmarks.md)与[分布契约](../../../docs/contract_perturb.md)。例：获准后 `lab.tasks.open('perturbation_sciplex')`，用 `get_split(fold='iid')` 与 `load('test', fold='iid', unit_id=...)` 按单元取来源表达，`targets=None`。每单位提交 `sample_ids`、`feature_names`、`values`，两轴精确对齐，不能提交目标 ID。
 
 `submit_native` 留存回执；`check_native_batch` 无真值核对九个指定单元及全量键，`score_native` / `replay_native` 另核授权后比较目标分布。未定义相关不能用模拟值替换。范围见[建设验收](#建设验收)。
 
@@ -88,9 +88,9 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T2_cellot_GSE96583_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_17](../../native/protocols/T2_cellot_GSE96583_v1.yaml) 归档变换的拟合范围未核。 |
-| `T2_cellot_GSE148842_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_18](../../native/protocols/T2_cellot_GSE148842_v1.yaml) GEO 衍生物非原论文细胞子集。 |
-| `T2_cellot_ethz_sciplex3_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_35](../../native/protocols/T2_cellot_ethz_sciplex3_v1.yaml) 限 sci-Plex3 九单元，排除 4i。 |
+| `T2_cellot_GSE96583_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [perturbation_kang](../../native/protocols/T2_cellot_GSE96583_v1.yaml) 归档变换的拟合范围未核。 |
+| `T2_cellot_GSE148842_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [perturbation_gbm](../../native/protocols/T2_cellot_GSE148842_v1.yaml) GEO 衍生物非原论文细胞子集。 |
+| `T2_cellot_ethz_sciplex3_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [perturbation_sciplex](../../native/protocols/T2_cellot_ethz_sciplex3_v1.yaml) 限 sci-Plex3 九单元，排除 4i。 |
 
 ## 13 更新记录
 

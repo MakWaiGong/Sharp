@@ -12,8 +12,8 @@ from analysis.references import reported
 pool = reported('.', kind='paper')
 assert pool['counts'] == {'paper_current': 217, 'paper_internal': 265}
 
-view = reported('.', entry_id='API_35', kind='paper_current')
-print(view['entry_links']['API_35']['protocol_id'])  # 入口关联，不是论文采用此协议的证明
+view = reported('.', entry_id='perturbation_sciplex', kind='paper_current')
+print(view['entry_links']['perturbation_sciplex']['protocol_id'])  # 入口关联，不是论文采用此协议的证明
 for row in view['records']:
     print(row['evidence_type'], row['experiment_setting'], row['n_source_rows'],
           row['method_variant'], row['metric'], row['value'], row['sd'], row['limitation'])
@@ -27,13 +27,15 @@ assert context['count'] == 2 and not context['entry_links']
 - `task_key` 是检索主题。对有入口的记录按来源入口关联；15 个输入资源无评测键。对无入口的资料按 `topic` 查，可能是候选方向或外部任务名，不表示新增本地协议。三个条件取交集；入口和任务必须在**同一关联**上成立。合法但无记录的查询返回 0，不代表测得零分。未知入口、未知 `kind` 或非法标识被拒收。
 - `records` 逐条保留来源字段及原始精度。`value`、`fold_mean`、`fold_sd`、`scaled_overall_recomputed` 等保留文本，百分数不自动换算；空字段不补零。HEST 沿用原来的十个数值列。`evidence_type`、`limitation`、`direction` 和 `prior_review`（如有）是阅读提示；`comparison_policy` 是上游原文，不是本平台许可。所有行均为 `local_model_execution=false`、`directly_comparable=false`、`rankable=false`。
 
+本地 `entry_id` 和 `associated_entry_ids` 使用[任务地图](native_task_map.md)中的语义名；上游快照摘要、`source_rows` 中的原始行定位、研究编号和数值不跟随重命名。旧定位符不是可调用的 API。
+
 ## 来源与去重
 
 | `kind` 与文件 | 行数 | 解释与限制 |
 |---|---:|---|
 | [paper_current](../benchmarks/evidence/paper_current.tsv) | 217 | 19 个入口、227 次关联；包括附件汇总、联合队列和旁证。不是 227 个独立值。 |
 | [paper_internal](../benchmarks/evidence/paper_internal.tsv) | 265 | 482 条日期快照扣除逐字段相同的当前 217 条。仅关联输入资源，不授予评分能力。 |
-| [author_prediction](../benchmarks/evidence/author_prediction.tsv) | 16 | API_36 作者 EMS 预测的既有重评，8 个药物或队列单元各报 AUROC、AP 及样本数。不是本次重评或重训。 |
+| [author_prediction](../benchmarks/evidence/author_prediction.tsv) | 16 | response_deeppt 作者 EMS 预测的既有重评，8 个药物或队列单元各报 AUROC、AP 及样本数。不是本次重评或重训。 |
 | [task_reference](../benchmarks/evidence/task_reference.tsv) | 9 | COMPASS 16 队列平均改善 2 项、MultiVI 另一配对数据 1 项、UCE Tabula Sapiens v2 相对提升与绝对值 6 项。相对改善不是百分点。 |
 | [spatial_supplement](../benchmarks/evidence/spatial_supplement.tsv) | 28 | MPP001、MPP016–042。DLPFC 中位数与均值分列；STARmap 的改初始化 0.742 仅见 MPP017 旁注。PDAC-B 的 5 个代理比例与 12 个模拟误差分开，不作真实切片误差。 |
 | [clinical_context](../benchmarks/evidence/clinical_context.tsv) | 2 | MPP059 为预测敏感者占比而非准确率；MPP065 为跨队列汇总，不拆到单一队列。独立于上面 9 项。 |
@@ -46,10 +48,10 @@ assert context['count'] == 2 and not context['entry_links']
 
 ## 不能跨越的比较边界
 
-1. 只在原来源、队列、时间点、单位、划分、输入、候选范围、预算、分母、统计量及评价规则一致时解读同组对照。**不跨论文、队列、药物、协议或证据级别直接比较。** 当前 21 个来源范围中 20 个仍需同协议基线复测；剩余 API_36 也只提供分单元重评参考。其 `protocol_id` 是交接表根据范围、队列与样本数做的关联，作者原报告未声明该 ID。预测表达→响应不等于图像→表达训练。
-2. API_35 的 39 条源关联中，`outside_scope_4i` 21 条不属于当前 sci-Plex3；其余 18 条为 sci-Plex3 附件汇总。T2 共 81 条，按实验与 IID/OOD 分列；`n_source_rows` 是附件统计行数，不是患者人数。GBM 的 20 行与 70 行不可混排，`sd` 不是置信区间。平均、恒等、随机等参考项不删，不自动参排。
-3. T4 共 307 条 scIB 图谱综合分（其中 API_25 关联 68 条），不是单 GSE 的 ASW。API_28 的 22 项抗体前景分类 AUC 不是 RNA→ADT 丰度误差。API_33 的 Norn 标签重获比例不是 WMC 的冻结表征 ASW。
-4. 合并队列 AUROC 不拆给 API_07 和 API_11；API_03 与 API_05 共享的 ORR 不是单队列 AUROC 或 C-index。分组生存率、PPV 和 HR 不等于患者风险排序能力。API_34 没有本队列原报，不能借 COMPASS 总体改善填补。
+1. 只在原来源、队列、时间点、单位、划分、输入、候选范围、预算、分母、统计量及评价规则一致时解读同组对照。**不跨论文、队列、药物、协议或证据级别直接比较。** 当前 21 个来源范围中 20 个仍需同协议基线复测；剩余 response_deeppt 也只提供分单元重评参考。其 `protocol_id` 是交接表根据范围、队列与样本数做的关联，作者原报告未声明该 ID。预测表达→响应不等于图像→表达训练。
+2. perturbation_sciplex 的 39 条源关联中，`outside_scope_4i` 21 条不属于当前 sci-Plex3；其余 18 条为 sci-Plex3 附件汇总。T2 共 81 条，按实验与 IID/OOD 分列；`n_source_rows` 是附件统计行数，不是患者人数。GBM 的 20 行与 70 行不可混排，`sd` 不是置信区间。平均、恒等、随机等参考项不删，不自动参排。
+3. T4 共 307 条 scIB 图谱综合分（其中 batch_integration_lung 关联 68 条），不是单 GSE 的 ASW。rna_to_adt_citeseq 的 22 项抗体前景分类 AUC 不是 RNA→ADT 丰度误差。frozen_embedding_wmc 的 Norn 标签重获比例不是 WMC 的冻结表征 ASW。
+4. 合并队列 AUROC 不拆给 response_melanoma_prcr 和 response_melanoma_hugo；response_nsclc_immunotherapy 与 pfs_nsclc_immunotherapy 共享的 ORR 不是单队列 AUROC 或 C-index。分组生存率、PPV 和 HR 不等于患者风险排序能力。response_urothelial_compass 没有本队列原报，不能借 COMPASS 总体改善填补。
 
 ## 如何回查
 

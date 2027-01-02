@@ -138,7 +138,7 @@ def _cells(path, record, view, load_expression):
 
 class SpatialInputs:
     def __init__(self, folder, dataset, entry):
-        self._folder, self.dataset, self._tonic = folder, dataset, entry == 'API_02'
+        self._folder, self.dataset, self._tonic = folder, dataset, entry == 'input_tonic_imaging'
         self._doc = document(folder / 'manifest.json')
         check(self._doc['dataset_id'] == dataset
               and self._doc['capabilities'] == {'load': True, 'split': False, 'evaluate': False},

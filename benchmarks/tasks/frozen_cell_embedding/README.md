@@ -18,7 +18,7 @@
 
 | 入口 | 数据 ID | 唯一候选参考范围 |
 |---|---|---|
-| `API_33` | `uce_GSE193321` | `GSE193321_WMC_symbols`，149 个操作单元、57,216 个必需 ID。每个单元对应来源表，不等于独立患者。 |
+| `frozen_embedding_wmc` | `uce_GSE193321` | `GSE193321_WMC_symbols`，149 个操作单元、57,216 个必需 ID。每个单元对应来源表，不等于独立患者。 |
 
 登记范围是 `wmc_only`。WMC 物种未定，不从基因名反推物种，不混入同研究的 human 10x 或 mouse multiome。按 WMC 键精确关联 `metadata_f` 中的 `group` 与 `seq_batch_id`，不把 `cluster_assignment` 当细胞类型。保留重复基因名，不做跨参考转换或跨模态拼接。规模是来源记载，不能代替名册内容或真实回读。
 
@@ -60,7 +60,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[表征契约](../../../docs/contract_representation.md)。获准后 `lab.tasks.open('API_33')`，`get_split()` 核对 `all`，`load('all', unit_id=...)` 逐表读输入，`targets=None`。来源要求稀疏选择至多 1,600 万项，评价嵌入至多 256 MiB；还须遵守原生入口资源上限。
+见[原生接口](../../../docs/native_benchmarks.md)与[表征契约](../../../docs/contract_representation.md)。获准后 `lab.tasks.open('frozen_embedding_wmc')`，`get_split()` 核对 `all`，`load('all', unit_id=...)` 逐表读输入，`targets=None`。来源要求稀疏选择至多 1,600 万项，评价嵌入至多 256 MiB；还须遵守原生入口资源上限。
 
 保管方须先导出去标签元数据。名册按单元锁定 `species=null`、`reference_namespace=GSE193321_WMC_symbols` 和 `unit_id::原始键`。每单位提交 `sample_ids` 和 `embedding`；`submit_native` 独立留存回执。`check_native_batch` 不开真值，先拒绝跨参考、漏项、重复或错维。另获授权后 `score_native` / `replay_native` 才可核对原注释。范围见[建设验收](#建设验收)。
 
@@ -74,7 +74,7 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T5_uce_GSE193321_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_33](../../native/protocols/T5_uce_GSE193321_zplatform_v1.yaml) 仅 WMC；全量名册及预训练排除未核。 |
+| `T5_uce_GSE193321_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [frozen_embedding_wmc](../../native/protocols/T5_uce_GSE193321_zplatform_v1.yaml) 仅 WMC；全量名册及预训练排除未核。 |
 
 ## 13 更新记录
 

@@ -2,9 +2,9 @@
 from data_pipeline.local import check, numeric
 
 
-BARON = 'API_14'
-XIN = 'API_15'
-SEGERSTOLPE = 'API_16'
+BARON = 'cell_type_baron'
+XIN = 'cell_type_xin'
+SEGERSTOLPE = 'cell_type_segerstolpe'
 BARON_CELLS = {'human1': 1937, 'human2': 1724, 'human3': 3605, 'human4': 1303}
 ROLES = ('train', 'validation', 'test')
 _IDENTITY = {

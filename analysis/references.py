@@ -8,7 +8,7 @@ from data_pipeline.local import check, parse, read, token
 
 # Pin the reviewed snapshot independently of its per-file digests. Neither the
 # source locations in it nor any path supplied as a filter is ever opened.
-_INDEX_SHA256 = '0190b95d55efd77a8ccecc6abd61fddcc6b0049df4b295ee53917462faccde6a'
+_INDEX_SHA256 = 'e7ed6419551c1603334136302fc9bedd53f99232ff868855d4941206cecedb73'
 _PAPER = ('paper_current', 'paper_internal')
 
 

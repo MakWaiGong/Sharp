@@ -18,7 +18,7 @@
 
 | 入口 | 数据 ID | 来源契约范围 |
 |---|---|---|
-| `API_01` | `breast_neoadjuvant_GSE25065` | `z_holdout` 视图。原验证队列 198 位患者，每人一份活检，22,283 个 Affymetrix U133A 探针 ID；时间字段按来源拼写 `drfs_even_time_years`，单位年。 |
+| `drfs_breast_neoadjuvant` | `breast_neoadjuvant_GSE25065` | `z_holdout` 视图。原验证队列 198 位患者，每人一份活检，22,283 个 Affymetrix U133A 探针 ID；时间字段按来源拼写 `drfs_even_time_years`，单位年。 |
 
 保留提交尺度，不自动 log、标准化、拟合批次或选特征。排除重复名全部副本及完整日期样式特征的规则在此视图记录排除 0 列。按来源样本键精确映射患者；不得以通用产品覆盖本协议专用视图。规模与映射均来自协议，真实产品版本和有效事件数尚未核验。
 
@@ -55,7 +55,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[临床契约](../../../docs/contract_clinical.md)。获准后 `lab.tasks.open('API_01')`，`get_split()` 查固定患者划分，`load('test')` 取表达，`targets=None`。按 `z_holdout` 单元交 `sample_ids` 和一维 `risk`，不交响应概率或生存真值。
+见[原生接口](../../../docs/native_benchmarks.md)与[临床契约](../../../docs/contract_clinical.md)。获准后 `lab.tasks.open('drfs_breast_neoadjuvant')`，`get_split()` 查固定患者划分，`load('test')` 取表达，`targets=None`。按 `z_holdout` 单元交 `sample_ids` 和一维 `risk`，不交响应概率或生存真值。
 
 `submit_native` 留存回执；`check_native_batch` 不接触随访，只核名册与提交；`score_native` / `replay_native` 需独立授权及真值。无可比对不换折。范围见[建设验收](#建设验收)。
 
@@ -69,7 +69,7 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T3_breast_neoadjuvant_GSE25065_z_holdout_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_01](../../native/protocols/T3_breast_neoadjuvant_GSE25065_z_holdout_v1.yaml) 仅 DRFS，内部留出非整队列外测。 |
+| `T3_breast_neoadjuvant_GSE25065_z_holdout_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [drfs_breast_neoadjuvant](../../native/protocols/T3_breast_neoadjuvant_GSE25065_z_holdout_v1.yaml) 仅 DRFS，内部留出非整队列外测。 |
 
 ## 13 更新记录
 

@@ -4,7 +4,7 @@
 
 ## 快速开始
 
-在已有的[方法环境](environment.yaml)中运行。该文件记录实测直接依赖，不是完整系统锁；`+cu124` 是安装包构建标识，不表示本轮使用过 GPU。另跑 API_28 集成测试需要平台科学依赖（SciPy、h5py 等）。
+在已有的[方法环境](environment.yaml)中运行。该文件记录实测直接依赖，不是完整系统锁；`+cu124` 是安装包构建标识，不表示本轮使用过 GPU。另跑 rna_to_adt_citeseq 集成测试需要平台科学依赖（SciPy、h5py 等）。
 
 ```bash
 # Linux：创建独立父目录，训练命令独占其下的新目录，重跑不得复用。
@@ -76,15 +76,15 @@ encoder = models[1].online  # eval、冻结；仅适用于本次特征字典
 
 ## 对接平台时的最小分工
 
-[API_28 适配器](src/adt.py)是第一阶段的单细胞任务分支，不会把 ADT 冒充空间蛋白或把来源批次当患者。只在同一授权视图、同一明确折、已对齐的 RNA / ADT 轴上运行。操作端先取 `train`，方法拟合结束后才给 `test`；训练侧用掩码预测、重建和配对 ADT 损失，测试侧仅接收 RNA，按块返回 `units`。下面是接口示意，当前仅在[平台合成夹具](tests/test_api28.py)上演练：
+[rna_to_adt_citeseq 适配器](src/adt.py)是第一阶段的单细胞任务分支，不会把 ADT 冒充空间蛋白或把来源批次当患者。只在同一授权视图、同一明确折、已对齐的 RNA / ADT 轴上运行。操作端先取 `train`，方法拟合结束后才给 `test`；训练侧用掩码预测、重建和配对 ADT 损失，测试侧仅接收 RNA，按块返回 `units`。下面是接口示意，当前仅在[平台合成夹具](tests/test_rna_to_adt.py)上演练：
 
 ```python
-from methods.tme_jepa.src.adt import fit_api28, predict_api28
+from methods.tme_jepa.src.adt import fit_rna_to_adt, predict_rna_to_adt
 from methods.tme_jepa.src.config import recipe
-net, trace = fit_api28(projected_train_view, recipe())
-units = predict_api28(net, projected_test_view)
+net, trace = fit_rna_to_adt(projected_train_view, recipe())
+units = predict_rna_to_adt(net, projected_test_view)
 ```
 
-由受信宿主按[原生任务契约](../../docs/native_benchmarks.md)附加摘要并封存，方法不持有配置或评价对象。API_28 以来源批次留出，无固定验证集，不证明供体独立。这里没有接通其他 20 个候选范围；也不从无微米标定的 API_10 直接推断物理距离。
+由受信宿主按[原生任务契约](../../docs/native_benchmarks.md)附加摘要并封存，方法不持有配置或评价对象。rna_to_adt_citeseq 以来源批次留出，无固定验证集，不证明供体独立。这里没有接通其他 20 个候选范围；也不从无微米标定的 spatial_domain_dlpfc 直接推断物理距离。
 
-见[测试方法](tests/README.md)。旧版[编码器](../../history/BC_model/src/bc_model/tme_jepa.py)、[组织层级](../../history/BC_model/src/bc_model/tme_hierarchy.py)和[预测头](../../history/BC_model/src/bc_model/tme_future.py)仅作历史参考。新实现不加载历史包，不声称复现旧版或完成临床验证。
+用[两折合成对照](tests/README.md#两折合成对照另行执行)可比较第一阶段单细胞分支与岭回归，核对提交、独立计分和逐项复算。旧版[编码器](../../history/BC_model/src/bc_model/tme_jepa.py)、[组织层级](../../history/BC_model/src/bc_model/tme_hierarchy.py)和[预测头](../../history/BC_model/src/bc_model/tme_future.py)仅作历史参考。新实现不加载历史包，不声称复现旧版或完成临床验证。

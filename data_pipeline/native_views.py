@@ -93,7 +93,7 @@ class View:
         self.protocol = dict(self.catalog.protocol(row), fold=f)
         self.effective_fold = effective_fold(self.protocol, row['family'])
         self.stage = ('all' if row['scope'] == 'input_only' or row['family'] == 'spatial'
-                      or row['entry_id'] in ('API_25', 'API_33') else 'test')
+                      or row['entry_id'] in ('batch_integration_lung', 'frozen_embedding_wmc') else 'test')
         stages = data['stages']
         check(isinstance(stages, list) and all(isinstance(s, str) and s in STAGES for s in stages)
               and len(stages) == len(set(stages)) and stages, 'invalid stage grants')
@@ -128,22 +128,22 @@ class View:
                             dataset_id=row['dataset_id'], protocol_id=row['protocol_id'])
 
     def reader(self):
-        check(not (self.row['entry_id'] == 'API_14' and self.doc['fold'] is None),
+        check(not (self.row['entry_id'] == 'cell_type_baron' and self.doc['fold'] is None),
               'the out-of-fold roster is not a model input view')
         payload = self.folder / 'payload'
         verify_files(payload, self.doc['files'])
         module = import_module('data_pipeline.readers.' + self.row['family'])
         reader = module.make_reader(self.row['dataset_id'], payload, self.protocol)
-        if self.row['entry_id'] == 'API_28' and self.doc['purpose'] != 'synthetic':
+        if self.row['entry_id'] == 'rna_to_adt_citeseq' and self.doc['purpose'] != 'synthetic':
             split = reader.get_split(fold=self.doc['fold'])
             for stage in ('train', 'test'):
                 uid, = split[stage + '_units']
                 count, pin = ADT_MEMBERS[uid]
                 ids = read(self.folder / (uid + '_ids.txt'), pin).decode('utf-8').splitlines()
                 check(len(ids) == len(set(ids)) == count and ids == split[stage], 'wrong frozen ADT members')
-        if self.row['family'] == 'representation' and self.row['entry_id'] not in ('API_27', 'API_28'):
+        if self.row['family'] == 'representation' and self.row['entry_id'] not in ('input_single_cell_platforms', 'rna_to_adt_citeseq'):
             check(reader.required_files() == self.doc['files'].keys(), 'incomplete expression products')
-        if self.row['entry_id'] in ('API_25', 'API_33'):
+        if self.row['entry_id'] in ('batch_integration_lung', 'frozen_embedding_wmc'):
             check({u['unit_id'] for u in reader.list_units()} == self.roster['units'].keys(),
                   'different expression unit inventory')
         return reader
@@ -165,10 +165,10 @@ class View:
 
     def _load(self, reader, split, unit_id, load_expression):
         entry = self.row['entry_id']
-        arg = None if entry == 'API_27' and split == 'all' else split
+        arg = None if entry == 'input_single_cell_platforms' and split == 'all' else split
         result = reader.load(split=arg, fold=self.doc['fold'], unit_id=unit_id, load_expression=load_expression)
         check(isinstance(result, dict) and isinstance(result.get('inputs'), dict)
-              and (result.get('split') == split or (entry in ('API_02', 'API_06')
+              and (result.get('split') == split or (entry in ('input_tonic_imaging', 'input_nsclc_spatial')
                    and split == 'all' and result.get('split') is None)),
               'invalid reader payload')
         if split in ('test', 'all'):
@@ -184,16 +184,16 @@ class View:
                     ids = record['cell_ids'] if self.row['family'] == 'annotation' else record['sample_ids']
                     check(list(ids) == ref['sample_ids'], 'input ID order mismatch')
                     if 'feature_names' in ref:
-                        axis = 'target_feature_names' if entry == 'API_28' else 'feature_names'
+                        axis = 'target_feature_names' if entry == 'rna_to_adt_citeseq' else 'feature_names'
                         check(list(record[axis]) == ref['feature_names'], 'feature order mismatch')
-                    if entry == 'API_08':
+                    if entry == 'response_melanoma_pre':
                         check('source_sample_ids' in ref, 'missing PRE specimen mapping')
                     for key in ('species', 'reference_namespace', 'source_sample_ids'):
                         if key in ref:
                             check(key in record and record[key] == ref[key], 'input provenance mismatch')
                     if 'fold' in ref:
                         check(ref['fold'] == result['fold'], 'different input and roster folds')
-            elif split == 'all' and entry == 'API_28':
+            elif split == 'all' and entry == 'rna_to_adt_citeseq':
                 plan = reader.get_split(fold=self.doc['fold'])
                 for uid, record in result['inputs'].items():
                     role = 'test' if uid in plan['test_units'] else 'train'
@@ -213,7 +213,7 @@ class View:
         if not self.doc['files']:
             check(self.doc['purpose'] == 'synthetic', 'missing export')
             return
-        if self.row['entry_id'] == 'API_14' and self.doc['fold'] is None:
+        if self.row['entry_id'] == 'cell_type_baron' and self.doc['fold'] is None:
             from .readers.annotation import make_reader
             payload = self.folder / 'payload'
             verify_files(payload, self.doc['files'])
@@ -238,7 +238,7 @@ class View:
                       'unexpected target population size')
         if self.row['family'] == 'clinical':
             check(reader.required_matrices() <= self.doc['files'].keys(), 'missing clinical matrix')
-        if self.row['entry_id'] == 'API_10':
+        if self.row['entry_id'] == 'spatial_domain_dlpfc':
             for row in reader.list_units():
                 self._load(reader, self.stage, row['unit_id'], False)
         else:

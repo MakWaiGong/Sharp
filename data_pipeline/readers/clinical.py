@@ -20,8 +20,8 @@ _DATE = re.compile(rf'(?:{_DAY}[-/]{_MONTH}|{_MONTH}[-/]{_DAY}|\d{{4}}-\d{{2}}-\
 _OBS = ('sample_id', 'patient_id', 'timepoint', 'split')
 _ROLES = ('train', 'validation', 'test')
 _PRE = {'pre', 'pre-treatment', 'pretreatment', 'pre treatment'}
-_MANIFEST = {'API_01': 'clinical_manifest_z_holdout.json',
-             'API_36': 'clinical_manifest_predicted_response.json'}
+_MANIFEST = {'drfs_breast_neoadjuvant': 'clinical_manifest_z_holdout.json',
+             'response_deeppt': 'clinical_manifest_predicted_response.json'}
 
 
 def _selection(names):
@@ -63,32 +63,32 @@ def _observations(folder, unit, entry, name, n_expected):
         check(public_text(patient).casefold() != 'nan', 'missing patient ID')
         if phase:
             public_text(phase)
-        if entry == 'API_08':
+        if entry == 'response_melanoma_pre':
             # Historical holdout roles have no standing in this external protocol.
             check(phase == 'PRE Immune Checkpoint Blockade Therapy', 'strict PRE specimens required')
             split = row['split'] = 'test'
-        elif entry == 'API_36':
+        elif entry == 'response_deeppt':
             check(split == 'test' and patient == row['sample_id'], 'expected pre-aggregated external patient')
-        elif entry == 'API_04':
+        elif entry == 'input_nsclc_geomx':
             check(split == 'all', 'no validated ROI holdout')
         else:
             check(split in _ROLES, 'missing or unknown frozen role')
-            if entry in ('API_03', 'API_07', 'API_09', 'API_11'):
+            if entry in ('response_nsclc_immunotherapy', 'response_melanoma_prcr', 'response_melanoma_tcells', 'response_melanoma_hugo'):
                 check(phase.casefold() in _PRE, 'pretreatment observations required')
-            if entry == 'API_09':
+            if entry == 'response_melanoma_tcells':
                 check(re.fullmatch(r'P[0-9]+', patient) and row['sample_id'] == 'Pre_' + patient,
                       'expected a single PRE sample per patient')
         check(roles.setdefault(patient, split) == split, 'patient spans multiple frozen roles')
         groups[patient].append(pos)
-    if entry == 'API_08':
+    if entry == 'response_melanoma_pre':
         check(len(rows) == 11 and len(groups) == n_expected == 7, 'incomplete PRE patient set')
     else:
         check(len(rows) == n_expected, 'clinical observation count mismatch')
-        if entry == 'API_36':
+        if entry == 'response_deeppt':
             check(n_expected == DRUG_SIZES[name], 'incomplete external drug cohort')
-        elif entry != 'API_04':
+        elif entry != 'input_nsclc_geomx':
             check(set(roles.values()) == set(_ROLES), 'missing holdout role')
-        if entry == 'API_09':
+        if entry == 'response_melanoma_tcells':
             check(len(groups) == 19 and Counter(roles.values()) == {'train': 11, 'validation': 4, 'test': 4},
                   'incomplete PRE patient partition')
     return rows, groups
@@ -168,7 +168,7 @@ class _Clinical:
         check(protocol.get('clinical_manifest', 'clinical_manifest.json') == manifest, 'wrong clinical manifest')
         doc = document(self.folder / manifest)
         check(doc['dataset_id'] == dataset and doc['units'].keys() == set(units), 'wrong clinical units')
-        if entry == 'API_36':
+        if entry == 'response_deeppt':
             check(doc['variant'] == 'predicted_expression_response', 'wrong external expression stage')
         spec = protocol['model_input']
         check(spec['feature_selection_policy'] == FEATURE_POLICY, 'unsupported feature policy')
@@ -178,12 +178,12 @@ class _Clinical:
                      for key in ('training_targets', 'evaluation_targets', 'author_baseline_predictions')}
         for name in units:
             unit = doc['units'][name]
-            kind = None if entry == 'API_04' else ('survival' if entry in SURVIVAL else 'binary')
+            kind = None if entry == 'input_nsclc_geomx' else ('survival' if entry in SURVIVAL else 'binary')
             check(unit.get('target_kind') == kind, 'wrong clinical target')
             check(all(str(unit[k]).casefold() not in forbidden
                       for k in ('observations', 'features', 'expression', 'feature_identity_selection') if unit.get(k)),
                   'input aliases a clinical target or an author prediction')
-            if entry == 'API_09':
+            if entry == 'response_melanoma_tcells':
                 shape = shape2(spec['patient_mean_shape'])
                 view = {'shape': shape, 'source_feature_count': shape[1], 'excluded_feature_count': 0,
                         'feature_identifier_namespace': 'submitted_gene_label'}
@@ -192,9 +192,9 @@ class _Clinical:
             cols, features = _features(self.folder, unit, view)
             rows, groups = _observations(self.folder, unit, entry, name, view['shape'][0])
             scale = ('Arithmetic mean of deposited counts across strictly PRE samples per patient'
-                     if entry == 'API_08' else unit['expression_scale'])
+                     if entry == 'response_melanoma_pre' else unit['expression_scale'])
             self.units[name] = (rows, groups, features, cols, public_text(scale), unit['expression'])
-            if entry == 'API_09':
+            if entry == 'response_melanoma_tcells':
                 self.bags = _CellBags(root, dataset, unit, rows, features, spec)
 
     def list_units(self):
@@ -207,14 +207,14 @@ class _Clinical:
         return paths
 
     def get_split(self, fold=None):
-        if self.entry == 'API_04':
+        if self.entry == 'input_nsclc_geomx':
             check(fold is None, 'ROI inputs have no fold')
             return {'dataset_id': self.dataset, 'applicable': False, 'uses_train_val_test': False,
                     'split_unit': None, 'fold': None}
         fixed_fold(fold)
         result = {}
         for name, (rows, groups, *_) in self.units.items():
-            if self.entry == 'API_08':
+            if self.entry == 'response_melanoma_pre':
                 result[name] = {'train': [], 'validation': [], 'test': sorted(groups), 'all': sorted(groups)}
             else:
                 result[name] = {s: [r['sample_id'] for r in rows if r['split'] == s] for s in (*_ROLES, 'all')}
@@ -226,7 +226,7 @@ class _Clinical:
 
         rows, groups, features, cols, scale, filename = self.units[name]
         payload = dict(features, feature_names=list(features['feature_names']), expression_scale=scale, expression=None)
-        if self.entry == 'API_08':
+        if self.entry == 'response_melanoma_pre':
             ids = sorted(groups) if split in ('test', 'all') else []
             source = {p: [rows[i]['sample_id'] for i in groups[p]] for p in ids}
             payload.update(sample_ids=ids, patient_ids=list(ids), timepoints=['PRE'] * len(ids), source_sample_ids=source)
@@ -239,7 +239,7 @@ class _Clinical:
         if load_expression:
             x = matrix(member(self.folder, filename, '.npy'), [len(rows), features['source_feature_count']])
             try:
-                if self.entry == 'API_08':
+                if self.entry == 'response_melanoma_pre':
                     values = np.empty(payload['shape'], dtype=float)
                     for i, patient in enumerate(ids):
                         counts = x[np.ix_(groups[patient], cols)]
@@ -258,7 +258,7 @@ class _Clinical:
     @guarded
     def load(self, split=None, *, fold=None, unit_id=None, load_expression=True):
         check(type(load_expression) is bool and (unit_id is None or unit_id in self.units), 'invalid clinical unit')
-        if self.entry == 'API_04':
+        if self.entry == 'input_nsclc_geomx':
             check(fold is None and split in (None, 'all'), 'ROI inputs have no split')
             split = 'all'
         else:
@@ -283,7 +283,7 @@ def make_reader(dataset_id: str, data_root: Path, protocol: dict):
     check(protocol['dataset_id'] == dataset_id, 'clinical dataset mismatch')
     root = Path(data_root) / 'prepared'
     check(root.is_absolute() and root.resolve(strict=True) == root, 'expected real approved clinical directory')
-    if entry in ('API_02', 'API_06'):
+    if entry in ('input_tonic_imaging', 'input_nsclc_spatial'):
         from .clinical_assets import SpatialInputs
         return SpatialInputs(root / 'input_access_v1', dataset_id, entry)
     return _Clinical(dataset_id, root, protocol, entry, units)

@@ -24,7 +24,7 @@ root = Path.cwd()
 catalog = mapping(read(root / 'third_party/sources.yaml'))
 with (root / 'experiments/baseline_plans/queue.tsv').open(encoding='utf-8', newline='') as f:
     plans = csv.DictReader(f, delimiter='\t')
-    plan = next(p for p in plans if p['queue_id'] == 'API_35__CellOT')
+    plan = next(p for p in plans if p['queue_id'] == 'perturbation_sciplex__CellOT')
 ref = catalog['baseline_evidence'][plan['model_id']]
 print(plan['protocol_id'], plan['plan_type'], plan['execution_authorized'])
 print(ref['source_id'], ref['source_version'], ref.get('method_id'))
@@ -38,11 +38,11 @@ print(ref['source_id'], ref['source_version'], ref.get('method_id'))
 |---|---:|---|
 | `protocol_setup_only` | 92 | 15 项 `input_only` 资源没有评分资格。即使源状态只写缺权重或缺流程，也必须先审议评分协议。 |
 | `retest_candidate` | 72 | 71 条常规范围及 1 条仅限 WMC 的候选。复测不等于必须重训；固定打分器、冻结表示、拟合模型分开。先解决来源、协议、许可和方法缺口。 |
-| `author_reference_only` | 1 | API_36 只记录作者 EMS 预测参考，不是已取得 ENLIGHT 模型。DeepPT 是上游图像到表达阶段，仅在关联表；本协议输入是作者预测表达，8 个单元分别评估，不宣称图像端到端表现。 |
+| `author_reference_only` | 1 | response_deeppt 只记录作者 EMS 预测参考，不是已取得 ENLIGHT 模型。DeepPT 是上游图像到表达阶段，仅在关联表；本协议输入是作者预测表达，8 个单元分别评估，不宣称图像端到端表现。 |
 
-API_33 限 `GSE193321_WMC_symbols`，不能扩大物种或命名空间、混用 4 层和 33 层权重。API_35 只含 sci-Plex3，不含 4i。API_14 绑定 Baron v0.2，不回退 v0.1。scANVI 使用训练标签的设置不得与无标签设置混比；SpaDo 不能多取初始类别真值。API_04/06 有训练脚本不等于拿到固定系数，API_05 连续评分不补猜分组阈值。
+frozen_embedding_wmc 限 `GSE193321_WMC_symbols`，不能扩大物种或命名空间、混用 4 层和 33 层权重。perturbation_sciplex 只含 sci-Plex3，不含 4i。cell_type_baron 绑定 Baron v0.2，不回退 v0.1。scANVI 使用训练标签的设置不得与无标签设置混比；SpaDo 不能多取初始类别真值。input_nsclc_geomx、input_nsclc_spatial 有训练脚本不等于拿到固定系数，pfs_nsclc_immunotherapy 连续评分不补猜分组阈值。
 
-除 API_36 的既有作者参考外，其余 35 项均未证明与论文协议等价。若后续批准复测，按同一版本冻结输入预算、成员与折、处理、标签使用、对照、种子、选模、失败分母及指标；单独核验代码、数据和权重许可。方法只交预测，按原生协议由独立评价端复核。此处没有训练、计分或排名许可。
+除 response_deeppt 的既有作者参考外，其余 35 项均未证明与论文协议等价。若后续批准复测，按同一版本冻结输入预算、成员与折、处理、标签使用、对照、种子、选模、失败分母及指标；单独核验代码、数据和权重许可。方法只交预测，按原生协议由独立评价端复核。此处没有训练、计分或排名许可。
 
 ## 去重与版本冲突
 

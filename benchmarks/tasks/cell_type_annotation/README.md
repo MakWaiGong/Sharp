@@ -18,9 +18,9 @@
 
 | 入口 | 数据 ID | 参考记录与转换边界 |
 |---|---|---|
-| `API_14` | `baron_GSE84133` | 人胰腺 inDrop 原始 UMI，4 位供体、8,569 个细胞、20,125 个基因，`assigned_cluster` 并集 14 类；不加小鼠。 |
-| `API_15` | `xin_GSE81608` | 18 位供体，保留 GEO 1,600 个细胞，非文中 1,492 子集；按 SOFT 的供体与亚型，特征是数值型来源 `gene.id`，不可当基因符号。 |
-| `API_16` | `segerstolpe_E-MTAB-5061` | 10 位供体。按 SDRF 限 `quality=OK` 且推断类型不是 `not applicable`，保留 `unclassified` 和共表达类别。用来源基因符号，排除 ERCC 与 eGFP。 |
+| `cell_type_baron` | `baron_GSE84133` | 人胰腺 inDrop 原始 UMI，4 位供体、8,569 个细胞、20,125 个基因，`assigned_cluster` 并集 14 类；不加小鼠。 |
+| `cell_type_xin` | `xin_GSE81608` | 18 位供体，保留 GEO 1,600 个细胞，非文中 1,492 子集；按 SOFT 的供体与亚型，特征是数值型来源 `gene.id`，不可当基因符号。 |
+| `cell_type_segerstolpe` | `segerstolpe_E-MTAB-5061` | 10 位供体。按 SDRF 限 `quality=OK` 且推断类型不是 `not applicable`，保留 `unclassified` 和共表达类别。用来源基因符号，排除 ERCC 与 eGFP。 |
 
 后两项保留 RPKM 数值，只作 float32 表示，剔除重名特征的全部副本，不反推 counts。按名称精确对齐，不能跨命名空间猜测或私改类别词表。上述为协议范围，未实读数据或验证许可。
 
@@ -69,7 +69,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[注释契约](../../../docs/contract_annotation.md)。获准后 `lab.tasks.open('API_14')`，显式 `get_split(fold=1)` 与 `load('test', fold=1)`；`targets=None`。训练与验证须用独立授权导出，不能把含答案的原始混装文件交给方法。
+见[原生接口](../../../docs/native_benchmarks.md)与[注释契约](../../../docs/contract_annotation.md)。获准后 `lab.tasks.open('cell_type_baron')`，显式 `get_split(fold=1)` 与 `load('test', fold=1)`；`targets=None`。训练与验证须用独立授权导出，不能把含答案的原始混装文件交给方法。
 
 每个供体的提交含 `sample_ids`、整数 `fold`、`labels`。Baron 汇总收四折，不能把某一折设为全体。`submit_native` 留存回执，`check_native_batch` 预检错折、漏供体与细胞错配；另授权 `score_native` 和 `replay_native` 才用参考标签。范围见[建设验收](#建设验收)。
 
@@ -83,9 +83,9 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T1e_cell_type_annotation_baron_v0.2` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_14](../../native/protocols/T1e_cell_type_annotation_baron_v0.2.yaml) 待核四折隔离和折外覆盖。 |
-| `T1e_cell_type_annotation_xin_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_15](../../native/protocols/T1e_cell_type_annotation_xin_v1.yaml) 待核 GEO 全范围及特征身份。 |
-| `T1e_cell_type_annotation_segerstolpe_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_16](../../native/protocols/T1e_cell_type_annotation_segerstolpe_v1.yaml) 待核质量筛选和复合标签。 |
+| `T1e_cell_type_annotation_baron_v0.2` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [cell_type_baron](../../native/protocols/T1e_cell_type_annotation_baron_v0.2.yaml) 待核四折隔离和折外覆盖。 |
+| `T1e_cell_type_annotation_xin_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [cell_type_xin](../../native/protocols/T1e_cell_type_annotation_xin_v1.yaml) 待核 GEO 全范围及特征身份。 |
+| `T1e_cell_type_annotation_segerstolpe_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [cell_type_segerstolpe](../../native/protocols/T1e_cell_type_annotation_segerstolpe_v1.yaml) 待核质量筛选和复合标签。 |
 
 ## 13 更新记录
 

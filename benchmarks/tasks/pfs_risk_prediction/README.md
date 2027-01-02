@@ -18,7 +18,7 @@
 
 | 入口 | 数据 ID | 来源契约范围 |
 |---|---|---|
-| `API_05` | `nsclc_rna_GSE135222` | `cohort` 视图，27 位患者 × 57,820 个带版本的 Ensembl 基因标识。时间为 `pfs.time`，保留原提交单位；`pfs` 的 1 表示事件、0 表示删失。 |
+| `pfs_nsclc_immunotherapy` | `nsclc_rna_GSE135222` | `cohort` 视图，27 位患者 × 57,820 个带版本的 Ensembl 基因标识。时间为 `pfs.time`，保留原提交单位；`pfs` 的 1 表示事件、0 表示删失。 |
 
 保留原表达尺度，不再 log、缩放或全队列拟合。重复特征及完整日期样式列的排除规则在此视图记录排除 0 列。不得任意去掉版本后缀或把随访单位猜成年、月或日。事件构成须复核来源字典，不从治疗反应表或其他研究补写。人数是协议范围，非本次读取结果。
 
@@ -60,7 +60,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[临床契约](../../../docs/contract_clinical.md)。获准后 `lab.tasks.open('API_05')`，`get_split()` 查名册分区，`load('test')` 取去目标表达，`targets=None`。按 `cohort` 单元提交 `sample_ids` 和一维 `risk`；二分类 `scores` 或 `probabilities` 不能替代。
+见[原生接口](../../../docs/native_benchmarks.md)与[临床契约](../../../docs/contract_clinical.md)。获准后 `lab.tasks.open('pfs_nsclc_immunotherapy')`，`get_split()` 查名册分区，`load('test')` 取去目标表达，`targets=None`。按 `cohort` 单元提交 `sample_ids` 和一维 `risk`；二分类 `scores` 或 `probabilities` 不能替代。
 
 `submit_native` 留存回执，`check_native_batch` 只验名册与提交；另授权的 `score_native` / `replay_native` 方可读取时间和事件。无可比对时保留失败边界，不追加其他数据集。范围见[建设验收](#建设验收)。
 
@@ -74,7 +74,7 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T3_nsclc_rna_GSE135222_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_05](../../native/protocols/T3_nsclc_rna_GSE135222_zplatform_v1.yaml) 仅 PFS；不由原始时间推断六个月响应。 |
+| `T3_nsclc_rna_GSE135222_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [pfs_nsclc_immunotherapy](../../native/protocols/T3_nsclc_rna_GSE135222_zplatform_v1.yaml) 仅 PFS；不由原始时间推断六个月响应。 |
 
 ## 13 更新记录
 

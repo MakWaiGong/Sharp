@@ -22,9 +22,9 @@
 
 | 入口 | 数据 ID | 协议记录的输入和评价参考（非本次实读） |
 |---|---|---|
-| `API_10` | `dlpfc_humanpilot` | 10x Visium，12 张切片、47,681 个输入 barcode；47,329 个有层标注，另 352 个仍须预测。按切片与 barcode 联合对齐。 |
-| `API_12` | `osmfish_mouse_cortex` | `SScortex` 仅源 `Valid=1`，4,839 个细胞 × 33 基因。参考为 `Region` 的 11 个解剖区，不是 `ClusterID` / `ClusterName`。 |
-| `API_13` | `starmap_mouse_visual_cortex` | `STARmap_20180505_BY3_1k`，1,207 个细胞 × 1,020 基因。参考为 `obs/label` 的 7 个解剖区，不用细胞类型文件。 |
+| `spatial_domain_dlpfc` | `dlpfc_humanpilot` | 10x Visium，12 张切片、47,681 个输入 barcode；47,329 个有层标注，另 352 个仍须预测。按切片与 barcode 联合对齐。 |
+| `spatial_domain_osmfish` | `osmfish_mouse_cortex` | `SScortex` 仅源 `Valid=1`，4,839 个细胞 × 33 基因。参考为 `Region` 的 11 个解剖区，不是 `ClusterID` / `ClusterName`。 |
+| `spatial_domain_starmap` | `starmap_mouse_visual_cortex` | `STARmap_20180505_BY3_1k`，1,207 个细胞 × 1,020 基因。参考为 `obs/label` 的 7 个解剖区，不用细胞类型文件。 |
 
 两种小鼠测量沿用原表达与坐标尺度，不臆造微米换算；原文件混有答案，先做经批准的去标签投影。数据版本、坐标与表达键的双向核对及许可仍缺验收证据。
 
@@ -65,7 +65,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[空间契约](../../../docs/contract_spatial.md)。获准后以 `lab.tasks.open('API_10')` 选入口，`get_split()` 查范围，`load('all', unit_id=...)` 逐单位取表达和坐标，`targets=None`。预测 `units` 下每单位交 `sample_ids`、`labels`；读一片不代表只需交一片。
+见[原生接口](../../../docs/native_benchmarks.md)与[空间契约](../../../docs/contract_spatial.md)。获准后以 `lab.tasks.open('spatial_domain_dlpfc')` 选入口，`get_split()` 查范围，`load('all', unit_id=...)` 逐单位取表达和坐标，`targets=None`。预测 `units` 下每单位交 `sample_ids`、`labels`；读一片不代表只需交一片。
 
 用 `submit_native` 封存并独立留存回执；`check_native_batch` 只核覆盖，`score_native` / `replay_native` 分别需真值权限。预检若发现串片、漏点即停。当前证据见[建设验收](#建设验收)。
 
@@ -79,9 +79,9 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T1a_spatial_domain_dlpfc_v0.1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_10](../../native/protocols/T1a_spatial_domain_dlpfc_v0.1.yaml) 待核 12 片覆盖及 oracle 域数。 |
-| `T1a_spatial_domain_osmfish_mouse_cortex_v0.1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_12](../../native/protocols/T1a_spatial_domain_osmfish_mouse_cortex_v0.1.yaml) 待核筛选与许可。 |
-| `T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_13](../../native/protocols/T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1.yaml) 待核再上传来源和解剖参考。 |
+| `T1a_spatial_domain_dlpfc_v0.1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [spatial_domain_dlpfc](../../native/protocols/T1a_spatial_domain_dlpfc_v0.1.yaml) 待核 12 片覆盖及 oracle 域数。 |
+| `T1a_spatial_domain_osmfish_mouse_cortex_v0.1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [spatial_domain_osmfish](../../native/protocols/T1a_spatial_domain_osmfish_mouse_cortex_v0.1.yaml) 待核筛选与许可。 |
+| `T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [spatial_domain_starmap](../../native/protocols/T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1.yaml) 待核再上传来源和解剖参考。 |
 
 ## 13 更新记录
 

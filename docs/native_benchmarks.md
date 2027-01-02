@@ -10,8 +10,8 @@
 python3 -B -m tme_lab check
 python3 -B -m tme_lab native-list --include-inputs
 python3 -B -m tme_lab native-list --task-key treatment_response_prediction
-python3 -B -m tme_lab native-describe API_10
-python3 -B -m tme_lab reported --entry-id API_10 --kind paper_current
+python3 -B -m tme_lab native-describe spatial_domain_dlpfc
+python3 -B -m tme_lab reported --entry-id spatial_domain_dlpfc --kind paper_current
 python3 -B -m unittest discover -s tests -p test_native_end_to_end.py -v
 ```
 
@@ -21,23 +21,31 @@ python3 -B -m unittest discover -s tests -p test_native_end_to_end.py -v
 from tme_lab import Lab
 lab = Lab()
 print(lab.tasks.list_native()['inventory'])
-print(lab.tasks.open('API_33').describe()['scope'])  # wmc_only
+print(lab.tasks.open('spatial_domain_osmfish').describe()['dataset_id'])  # osmfish_mouse_cortex
+print(lab.tasks.open('rna_to_adt_citeseq').describe()['task_key'])  # rna_to_protein_prediction
+print(lab.tasks.open('frozen_embedding_wmc').describe()['scope'])  # wmc_only
 print(lab.results.reported(kind='paper')['count'])   # 482 个来源行，不是 482 篇论文
 ```
 
 `open` 可用入口 ID、协议 ID、数据集 ID，或唯一的任务键。多队列任务需附 `dataset_id=`。三个元数据入口可指定 `project=`；命令行只用当前仓。`describe()` 不会发放读取权限。[登记](../benchmarks/native/registry.json)固定来源提交、发布清单摘要、数据集、范围及原协议/本地协议两套 SHA-256；`source-snapshot/` 是历史定位记号，不是文件根。未改科学字段的本地化处理不表示认证旧版状态。没有把旧方法或数据路径加入 SDK。
 
+### 从旧版本迁移
+
+`entry_id` 现在使用有含义的英文名，见[任务及输入资源](native_task_map.md)。例如 `spatial_domain_osmfish` 指定小鼠体感皮层空间域识别，`input_tonic_imaging` 只供读取。数字序号不再是可调用的入口或别名。调用方可凭原 `dataset_id` 和 `protocol_id` 核对新名称，不能按表格行号对应。来源研究登记号、协议版本、文献原始行定位与划分未改。
+
+旧登记摘要、输入清单、计划、提交与回执必须与原代码版本一起保存。新视图须由保管方按新登记重新核准和签发，包括以 `entry_id` 命名的监督子目录；不要直接改旧文件或把新摘要填入旧许可。`reported --entry-id` 使用新名称查询同一来源关联，历史 `source_rows` 等定位字段按来源原样保留。
+
 ## 2. 查清要交什么
 
 | 契约与逐字段示例 | 入口 | 提交范围与限制 |
 |---|---|---|
-| [空间域](contract_spatial.md) | 10、12、13 | `all`。10 按单片读取，12 片全交，按协议提供 oracle k；其余两项不提供 k。 |
-| [注释](contract_annotation.md) | 14、15、16 | `test`。14 按折 1–4 独立读取，单折结果不是完整基准；15/16 固定折。 |
-| [表征和丰度](contract_representation.md) | 25、28、33 | 25/33 只用 `all`；33 仅 WMC，非全物种。28 只按 `test` 交付指定折，RNA 轴不等于 ADT 轴，无验证集。 |
-| [非配对分布](contract_perturb.md) | 17、18、35 | `test` 仅源群体。指标按条件独立，35 仅 sci-Plex3 的九项，不包括 4i。 |
-| [临床](contract_clinical.md) | 01、03、05、07、08、09、11、34、36 | `test`。01 DRFS 与 05 PFS 分开；08 仅 PRE，按来源样本到患者映射；36 是预测表达到响应，8 个单元不混池。 |
+| [空间域](contract_spatial.md) | Visium DLPFC、osmFISH、STARmap | `all`。DLPFC 按片读取，12 片全交，给定簇数；其余两个标本不提供簇数。 |
+| [注释](contract_annotation.md) | Baron、Xin、Segerstolpe | `test`。Baron 按折 1–4 独立读取，单折结果不是完整基准；其余为固定折。 |
+| [表征和丰度](contract_representation.md) | 肺组织整合、CITE-seq、WMC | 整合和冻结表征用 `all`，冻结评价限 WMC。CITE-seq 按 `test` 交指定折，RNA 轴不等于 ADT 轴，无验证集。 |
+| [非配对分布](contract_perturb.md) | Kang、GBM、sci-Plex | `test` 仅源群体。按条件独立评价，sci-Plex 仅含 sci-Plex3 的九项，不包括 4i。 |
+| [临床](contract_clinical.md) | DRFS、PFS、治疗响应 | `test`。DRFS 与 PFS 分开；黑色素瘤 PRE 外测按来源样本到患者映射；DeepPT 是预测表达到响应，8 个单元不混池。 |
 
-02/04/06、19–24、26/27、29–32 均 `input_only`，不可用作有分数的替代队列。27 只有 RNA，没有配对真值；统一使用 `load('all')`，内部按无分区资源读取。02、06 返回的原始 `split` 为 `None`。`all` 只表示获准的全部输入，不能替代有 `test` 的任务提交阶段。
+[仅输入资源清单](native_task_map.md#15-个仅输入资源)不提供计分。多平台单细胞输入只有 RNA，没有配对真值；统一使用 `load('all')`，内部按无分区资源读取。TONIC、NSCLC 空间段输入的原始 `split` 为 `None`。`all` 只表示获准的全部输入，不能替代有 `test` 的任务提交阶段。
 
 ## 3. 输入由管理方另发，不把原件目录交给方法
 
@@ -60,10 +68,10 @@ schema=1, view_id, entry_id, protocol_sha256, purpose, data_version,
 split_version, fold, stages, files, roster
 ```
 
-- `fold` 按清单使用原类型和值（含 `null`）；调用时也须传同值。结果另记 `effective_fold`，例如 28 默认 0。`stages` 是 `train/validation/test/all` 中实际许可的非空子集，`val` 调用别名映射到 `validation`。`get_split` 省略未授权的阶段成员和 ignored 成员；`list_units` 是协议/产品目录，不推导文件可用性或批准。
+- `fold` 按清单使用原类型和值（含 `null`）；调用时也须传同值。结果另记 `effective_fold`，例如 CITE-seq 默认 0。`stages` 是 `train/validation/test/all` 中实际许可的非空子集，`val` 调用别名映射到 `validation`。`get_split` 省略未授权的阶段成员和 ignored 成员；`list_units` 是协议/产品目录，不推导文件可用性或批准。
 - `files` 是相对于同级 `payload/` 的 POSIX 路径到原字节 SHA-256 的完整映射；产品目录、名称和阶段约束见上表。先限制声明，再核全目录和文件摘要，包括**已获准**的训练/验证产品；不需要监督时必须单独导出无监督根。只做合成计分单测可用空映射，不等于读取测试已通过。评价前重新核对非空导出和输入轴，不表示每个数值已解码。单独提供无真值的索引、表达、特征和坐标，不将猜测的名单写回。
-- `roster={"units":{...}}` 是保管方独立冻结的期望名册，不是从提交生成。每单元 `sample_ids` 唯一且有序；其他键依上表。分布任务的目标群体身份仅交受信宿主，不返回方法。14 的全折清单仅用于汇总，`fold=null, stages=["test"]`，`payload/fold_1/` 至 `fold_4/` 各存该折独立的测试投影，绝不放训练监督。全折清单不允许模型读取，真实汇总前另核四折来源回执和隔离证明。
-- 非合成 33 须在清单旁独立提供 `wmc_ids.txt`，按原公开单元和细胞顺序核验 149 单元、57,216 个命名空间内 ID；28 另核 `SLN111_ids.txt`（20,177）和 `SLN208_ids.txt`（19,698）与两折训练/留出双向顺序。以固定的原字节 SHA-256 为准，不能用自制排序表替换。仅有该摘要不能证明已核验名单实体。
+- `roster={"units":{...}}` 是保管方独立冻结的期望名册，不是从提交生成。每单元 `sample_ids` 唯一且有序；其他键依上表。分布任务的目标群体身份仅交受信宿主，不返回方法。Baron 的全折清单仅用于汇总，`fold=null, stages=["test"]`，`payload/fold_1/` 至 `fold_4/` 各存该折独立的测试投影，绝不放训练监督。全折清单不允许模型读取，真实汇总前另核四折来源回执和隔离证明。
+- 非合成 WMC 须在清单旁独立提供 `wmc_ids.txt`，按原公开单元和细胞顺序核验 149 单元、57,216 个命名空间内 ID；CITE-seq 另核 `SLN111_ids.txt`（20,177）和 `SLN208_ids.txt`（19,698）与两折训练/留出双向顺序。以固定的原字节 SHA-256 为准，不能用自制排序表替换。仅有该摘要不能证明已核验名单实体。
 
 ## 4. 封存预测，先验整批再开真值
 

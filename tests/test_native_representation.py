@@ -30,11 +30,11 @@ if _READ:
 def protocol(entry, fold=None):
     dataset = _DATASETS[entry]
     task = 'T5' if dataset.startswith('uce_') else 'T4'
-    task_key = {'API_25': 'batch_integration', 'API_28': 'rna_to_protein_prediction',
-                'API_33': 'frozen_cell_embedding'}.get(entry)
-    mode = {'API_27': 'unavailable_RNA_only_not_paired_MULTIVI', 'API_28': 'Z_leave_source_batch_out_RNA_to_ADT'}
-    split = dict(uses_train_val_test=False, applicable=entry == 'API_28')
-    if entry == 'API_28':
+    task_key = {'batch_integration_lung': 'batch_integration', 'rna_to_adt_citeseq': 'rna_to_protein_prediction',
+                'frozen_embedding_wmc': 'frozen_cell_embedding'}.get(entry)
+    mode = {'input_single_cell_platforms': 'unavailable_RNA_only_not_paired_MULTIVI', 'rna_to_adt_citeseq': 'Z_leave_source_batch_out_RNA_to_ADT'}
+    split = dict(uses_train_val_test=False, applicable=entry == 'rna_to_adt_citeseq')
+    if entry == 'rna_to_adt_citeseq':
         split.update(n_folds=2, default_fold=0, split_unit='source_batch',
                      fold_0=dict(train=['SLN208'], validation=[], test=['SLN111']),
                      fold_1=dict(train=['SLN111'], validation=[], test=['SLN208']))
@@ -46,7 +46,7 @@ def protocol(entry, fold=None):
 
 def example(entry_id):
     """Fresh ordinary JSON objects. ADT uses fold 0; input-only entries have no evaluator."""
-    if entry_id == 'API_28':
+    if entry_id == 'rna_to_adt_citeseq':
         unit = 'SLN111'
         ids = [unit + ':' + name for name in ('a', 'b', 'c', 'd')]
         ref = dict(sample_ids=ids, feature_names=['ADT_p', 'ADT_q'])
@@ -54,9 +54,9 @@ def example(entry_id):
         pred = dict(**deepcopy(ref), values=[[math.log1p(y) + .25 for y in r] for r in counts], scale=ADT_SCALE)
         answer = dict(**deepcopy(ref), raw_counts=counts)
         return tuple({'units': {unit: data}} for data in (ref, pred, answer))
-    if entry_id not in ('API_25', 'API_33'):
+    if entry_id not in ('batch_integration_lung', 'frozen_embedding_wmc'):
         raise ValueError('input-only resource has no scoring fixture')
-    wmc = entry_id == 'API_33'
+    wmc = entry_id == 'frozen_embedding_wmc'
     units = ('GSM0000001_AB01', 'GSM0000002_AB02') if wmc else (INTEGRATION_UNIT,)
     roster, predictions, truth = {}, {}, {}
     for i, uid in enumerate(units):
@@ -86,7 +86,7 @@ def direct_silhouette(x, labels):
 @unittest.skipUnless(_SCIENCE, 'requires NumPy and SciPy')
 class RepresentationEvaluation(unittest.TestCase):
     def test_two_global_components_permutations_missing_labels_and_no_mutation(self):
-        for entry in ('API_25', 'API_33'):
+        for entry in ('batch_integration_lung', 'frozen_embedding_wmc'):
             r, p, t = example(entry)
             samples = []
             for uid, unit in p['units'].items():
@@ -106,7 +106,7 @@ class RepresentationEvaluation(unittest.TestCase):
             self.assertEqual(before, (r, p, t))
             self.assertTrue(result['complete'])
             self.assertFalse(result['paper_reproduction'])
-            self.assertEqual(result['frozen_model_required'], entry == 'API_33')
+            self.assertEqual(result['frozen_model_required'], entry == 'frozen_embedding_wmc')
             self.assertFalse(result['pretraining_exclusion_verified'])
             self.assertEqual(set(result['metrics']), {'cell_type_asw', 'batch_asw_within_cell_type'})
             self.assertAlmostEqual(result['metrics']['cell_type_asw'], (sum(expected) / len(expected) + 1) / 2)
@@ -116,7 +116,7 @@ class RepresentationEvaluation(unittest.TestCase):
 
     def test_cap_sorted_before_filter_and_block_memory(self):
         n = 2003
-        r, p, t = example('API_25')
+        r, p, t = example('batch_integration_lung')
         ids = [INTEGRATION_UNIT + '::' + str(j) for j in range(n)]
         r['units'][INTEGRATION_UNIT]['sample_ids'] = ids
         p['units'][INTEGRATION_UNIT] = dict(sample_ids=ids[::-1], embedding=[[j] for j in reversed(range(n))])
@@ -125,7 +125,7 @@ class RepresentationEvaluation(unittest.TestCase):
         t['units'][INTEGRATION_UNIT] = dict(sample_ids=ids, batch_ids=['W', 'X', 'Y'] * 667 + ['W', 'Y'],
                                            cell_type=[None if v in missing else str(j % 4) for j, v in enumerate(ids)])
         with patch.object(scorer, 'cdist', wraps=scorer.cdist) as calls:
-            result = scorer.score(protocol('API_25'), r, p, t)
+            result = scorer.score(protocol('batch_integration_lung'), r, p, t)
         self.assertEqual(result['counts']['evaluated_cells_cap'], 2000)
         self.assertEqual(result['counts']['labeled_cells_in_cap'], 1998)
         self.assertGreater(len(calls.call_args_list), 1)
@@ -136,21 +136,21 @@ class RepresentationEvaluation(unittest.TestCase):
         labels = list('AABBC')
         np.testing.assert_allclose(scorer._silhouette(np.array(x), labels), direct_silhouette(x, labels))
         np.testing.assert_array_equal(scorer._silhouette(np.zeros((5, 1)), labels), np.zeros(5))
-        r, p, t = example('API_25')
+        r, p, t = example('batch_integration_lung')
         answer = t['units'][INTEGRATION_UNIT]
         answer['batch_ids'] = ['one'] * 9
-        result = scorer.score(protocol('API_25'), r, p, t)
+        result = scorer.score(protocol('batch_integration_lung'), r, p, t)
         self.assertFalse(result['complete'])
         self.assertEqual(result['evaluation_status'], 'partial')
         self.assertEqual(list(result['metrics']), ['cell_type_asw'])
         answer['cell_type'] = [None, 'nA', ' NAN ', 'None', ''] + [None] * 4
-        unsupported = scorer.score(protocol('API_25'), r, p, t)
+        unsupported = scorer.score(protocol('batch_integration_lung'), r, p, t)
         self.assertEqual(unsupported['metrics'], {})
         self.assertEqual(unsupported['evaluation_status'], 'unsupported')
         self.assertFalse(unsupported['complete'])
 
     def test_strict_scope_coverage_dimensions_budget_and_bad_labels(self):
-        for entry in ('API_25', 'API_33'):
+        for entry in ('batch_integration_lung', 'frozen_embedding_wmc'):
             spec = protocol(entry)
             for bad in ('unit', 'outside', 'missing', 'duplicate', 'empty', 'fields', 'nan', 'bool', 'string',
                         'ragged', 'species', 'namespace', 'wrong_prefix', 'label_gap', 'extra_truth'):
@@ -179,15 +179,15 @@ class RepresentationEvaluation(unittest.TestCase):
                 scorer.validate(spec, r, p)
             with self.assertRaises(ValueError):
                 scorer.validate(dict(spec, fold=0), r, p)
-        r, p, t = example('API_33')
+        r, p, t = example('frozen_embedding_wmc')
         for row in list(p['units'].values())[-1]['embedding']:
             row.append(0)
         with self.assertRaises(ValueError):
-            scorer.validate(protocol('API_33'), r, p)
+            scorer.validate(protocol('frozen_embedding_wmc'), r, p)
 
     def test_adt_both_folds_and_axis_reordering(self):
         for fold, uid in enumerate(ADT_BATCHES):
-            r, p, t = example('API_28')
+            r, p, t = example('rna_to_adt_citeseq')
             for doc in (r, p, t):
                 unit = doc['units'][uid] = doc['units'].pop('SLN111')
                 unit['sample_ids'] = [s.replace('SLN111', uid) for s in unit['sample_ids']]
@@ -196,7 +196,7 @@ class RepresentationEvaluation(unittest.TestCase):
             t['units'][uid]['feature_names'].reverse()
             for row in t['units'][uid]['raw_counts']:
                 row.reverse()
-            result = scorer.score(protocol('API_28', fold), r, p, t)
+            result = scorer.score(protocol('rna_to_adt_citeseq', fold), r, p, t)
             self.assertEqual(result['fold'], fold)
             self.assertTrue(result['complete'])
             self.assertEqual(result['donor_isolation'], 'unverified')
@@ -204,19 +204,19 @@ class RepresentationEvaluation(unittest.TestCase):
             for metric in ('pearson_macro_feature', 'spearman_macro_feature'):
                 self.assertAlmostEqual(result['metrics'][metric], 1.)
             with self.assertRaises(ValueError):
-                scorer.validate(protocol('API_28', 1 - fold), r, p)
+                scorer.validate(protocol('rna_to_adt_citeseq', 1 - fold), r, p)
 
     def test_adt_ties_and_undefined_features(self):
-        r, p, t = example('API_28')
+        r, p, t = example('rna_to_adt_citeseq')
         unit = p['units']['SLN111']
         unit['values'] = [[1, 0], [2, 0], [3, 0], [4, 0]]
-        result = scorer.score(protocol('API_28'), r, p, t)
+        result = scorer.score(protocol('rna_to_adt_citeseq'), r, p, t)
         self.assertFalse(result['complete'])
         self.assertEqual(result['counts']['defined_correlation_features'], 1)
         self.assertAlmostEqual(result['metrics']['spearman_macro_feature'], math.sqrt(.9))
         for row in t['units']['SLN111']['raw_counts']:
             row[0] = 1
-        result = scorer.score(protocol('API_28'), r, p, t)
+        result = scorer.score(protocol('rna_to_adt_citeseq'), r, p, t)
         self.assertEqual(result['counts']['undefined_correlation_features'], 2)
         self.assertIsNone(result['metrics']['pearson_macro_feature'])
         self.assertIsNone(result['metrics']['spearman_macro_feature'])
@@ -225,13 +225,13 @@ class RepresentationEvaluation(unittest.TestCase):
     def test_adt_rejects_invalid_folds_scales_cells_features_and_counts(self):
         for fold in (-1, 2, True, 1.0, '0'):
             with self.assertRaises(ValueError):
-                scorer.score(protocol('API_28', fold), *example('API_28'))
-        spec = protocol('API_28')
+                scorer.score(protocol('rna_to_adt_citeseq', fold), *example('rna_to_adt_citeseq'))
+        spec = protocol('rna_to_adt_citeseq')
         spec['split']['fold_1']['test'] = ['SLN111']
         with self.assertRaises(ValueError):
-            scorer.score(spec, *example('API_28'))
+            scorer.score(spec, *example('rna_to_adt_citeseq'))
         for bad in ('scale', 'feature', 'duplicate', 'id', 'shape', 'nan', 'negative', 'non_count', 'truth_id'):
-            r, p, t = example('API_28')
+            r, p, t = example('rna_to_adt_citeseq')
             pred = p['units']['SLN111']
             if bad == 'scale': pred['scale'] = 'raw'
             if bad == 'feature': pred['feature_names'][0] = 'HTO_1'
@@ -243,12 +243,12 @@ class RepresentationEvaluation(unittest.TestCase):
             if bad == 'non_count': t['units']['SLN111']['raw_counts'][0][0] = 1.5
             if bad == 'truth_id': t['units']['SLN111']['sample_ids'][0] = 'wrong'
             with self.subTest(mutation=bad), self.assertRaises(ValueError):
-                scorer.score(protocol('API_28'), r, p, t)
+                scorer.score(protocol('rna_to_adt_citeseq'), r, p, t)
 
     def test_no_input_resource_can_be_scored(self):
-        for entry in set(_DATASETS) - {'API_25', 'API_28', 'API_33'}:
+        for entry in set(_DATASETS) - {'batch_integration_lung', 'rna_to_adt_citeseq', 'frozen_embedding_wmc'}:
             with self.subTest(entry=entry), self.assertRaises(ValueError):
-                scorer.score(protocol(entry), *example('API_25'))
+                scorer.score(protocol(entry), *example('batch_integration_lung'))
 
 
 def dump(path, obj):
@@ -310,8 +310,8 @@ class RepresentationReads(unittest.TestCase):
 
     def test_transductive_read_only_projection_and_selection_limits(self):
         uid = INTEGRATION_UNIT
-        self.project('API_25', uid, genes=['same', 'same'])
-        rec = self.open('API_25')
+        self.project('batch_integration_lung', uid, genes=['same', 'same'])
+        rec = self.open('batch_integration_lung')
         self.assertEqual(rec.get_split()['all'], [uid])
         self.assertIsNone(rec.load('all', load_expression=False)['inputs'][uid]['expression'])
         for split in ('train', 'val', 'test'):
@@ -338,9 +338,9 @@ class RepresentationReads(unittest.TestCase):
 
     def test_wmc_projected_view_is_not_the_mixed_archive(self):
         uid = 'GSM0000001_AB01'
-        row, meta = self.project('API_33', uid, namespace=WMC, delimiter='\t')
+        row, meta = self.project('frozen_embedding_wmc', uid, namespace=WMC, delimiter='\t')
         compressed(self.files / f'{uid}.txt.gz', 'a\tb\tc\ng1\t1\t0\t3\ng2\t0\t2\t4\n')
-        rec = self.open('API_33')
+        rec = self.open('frozen_embedding_wmc')
         self.assert_matrix(rec, uid)
         self.assertEqual(rec.list_units()[0]['reference_namespace'], WMC)
         self.assertIsNone(rec.list_units()[0]['species'])
@@ -354,49 +354,49 @@ class RepresentationReads(unittest.TestCase):
         for change in (dict(species='mouse'), dict(reference_namespace=None), dict(unit_id='GSE193321_matrix'),
                        dict(unit_id='GSM0000001_Sample1'),
                        dict(unit_id='../outside'), dict(format='mtx'), dict(path='bad'), dict(shape=[1, -1])):
-            dump(self.index, dict(schema=1, dataset_id=_DATASETS['API_33'], units=[dict(row, **change)]))
+            dump(self.index, dict(schema=1, dataset_id=_DATASETS['frozen_embedding_wmc'], units=[dict(row, **change)]))
             with self.subTest(change=change), self.assertRaises(ValueError):
                 rec.list_units()
 
     def test_no_legacy_metadata_fallback_or_unsafe_paths(self):
         dump(self.prepared / 'integration_index.json', {'metadata_path': 'must_not_open'})
         with patch.object(reader, 'read', wraps=reader.read) as reads, self.assertRaises(ValueError) as error:
-            self.open('API_25').load()
+            self.open('batch_integration_lung').load()
         self.assertEqual([c.args[0] for c in reads.call_args_list], [self.index])
         self.assertNotIn(str(self.root), str(error.exception))
         with self.assertRaises(ValueError):
-            reader.make_reader(_DATASETS['API_25'], self.root, protocol('API_19'))
+            reader.make_reader(_DATASETS['batch_integration_lung'], self.root, protocol('input_pancreas_atlas'))
         with self.assertRaises(ValueError):
-            reader.make_reader(_DATASETS['API_25'], Path('.'), protocol('API_25'))
-        row, meta = self.project('API_19', 'safe')
+            reader.make_reader(_DATASETS['batch_integration_lung'], Path('.'), protocol('batch_integration_lung'))
+        row, meta = self.project('input_pancreas_atlas', 'safe')
         for bad in (dict(meta, cell_ids=['wrong'] * 3), dict(meta, batch_ids=[]), dict(meta, gene_names=['g'])):
             dump(self.prepared / 'inputs/safe.json', bad)
             with self.assertRaises(ValueError):
-                self.open('API_19').load()
-        dump(self.index, dict(schema=1, dataset_id=_DATASETS['API_19'], units=[row, row]))
+                self.open('input_pancreas_atlas').load()
+        dump(self.index, dict(schema=1, dataset_id=_DATASETS['input_pancreas_atlas'], units=[row, row]))
         with self.assertRaises(ValueError):
-            self.open('API_19').list_units()
+            self.open('input_pancreas_atlas').list_units()
 
     def test_input_only_tables_observation_kind_and_species(self):
-        for entry in ('API_19', 'API_20', 'API_21', 'API_22', 'API_23', 'API_24',
-                      'API_29', 'API_30', 'API_31', 'API_32'):
-            uid = {'API_30': 'source_nmr', 'API_32': 'demo_chicken_spatial_RNAseq'}.get(entry, 'source')
-            species = {'API_30': 'nmr', 'API_31': 'chicken', 'API_32': 'chicken'}.get(entry)
+        for entry in ('input_pancreas_atlas', 'input_islet_diabetes', 'input_bone_marrow', 'input_mouse_hematopoiesis', 'input_healthy_pbmc', 'input_blood_dendritic',
+                      'input_monkey_lung', 'input_rodent_spleen', 'input_chick_retina', 'input_chick_heart'):
+            uid = {'input_rodent_spleen': 'source_nmr', 'input_chick_heart': 'demo_chicken_spatial_RNAseq'}.get(entry, 'source')
+            species = {'input_rodent_spleen': 'nmr', 'input_chick_retina': 'chicken', 'input_chick_heart': 'chicken'}.get(entry)
             self.project(entry, uid, species=species)
             compressed(self.files / f'{uid}.csv.gz', ',a,b,c\ng1,1,0,3\ng2,0,2,4\n')
             with self.subTest(entry=entry):
                 rec = self.open(entry)
                 self.assert_matrix(rec, uid)
-                expected = 'spatial_spot' if entry == 'API_32' else 'cell_or_nucleus'
+                expected = 'spatial_spot' if entry == 'input_chick_heart' else 'cell_or_nucleus'
                 self.assertEqual(rec.list_units()[0]['observation_kind'], expected)
                 self.assertFalse(rec.get_split()['applicable'])
-        self.project('API_30', 'source_mouse', species='nmr')
+        self.project('input_rodent_spleen', 'source_mouse', species='nmr')
         with self.assertRaises(ValueError):
-            self.open('API_30').list_units()
+            self.open('input_rodent_spleen').list_units()
 
     def test_market_filters_non_rna_and_validates_axes_and_length(self):
-        self.project('API_21', 'demo', 'mtx')
-        rec = self.open('API_21')
+        self.project('input_bone_marrow', 'demo', 'mtx')
+        rec = self.open('input_bone_marrow')
         compressed(self.files / 'demo.barcodes.tsv.gz', 'a\nb\nc\n')
         compressed(self.files / 'demo.features.tsv.gz', 'f1\tg1\tGene Expression\np\tpeak\tPeaks\nf3\tg2\tGene Expression\n')
         content = ('%%MatrixMarket matrix coordinate integer general\n% fixture\n3 3 5\n1 1 1\n2 1 9\n'
@@ -413,7 +413,7 @@ class RepresentationReads(unittest.TestCase):
 
     def test_tenx_and_dense_csr_csc_h5ad(self):
         raw = np.insert(self.x, 1, [8, 9, 7], axis=1)
-        self.project('API_22', 'demo', '10x_h5')
+        self.project('input_mouse_hematopoiesis', 'demo', '10x_h5')
         with h5py.File(self.files / 'demo.h5', 'w') as h:
             g = h.create_group('matrix')
             csr(g, sparse.csr_matrix(raw))
@@ -422,9 +422,9 @@ class RepresentationReads(unittest.TestCase):
             features = g.create_group('features')
             features['name'] = ['g1', 'antibody', 'g2']
             features['feature_type'] = ['Gene Expression', 'Antibody Capture', 'Gene Expression']
-        rec = self.open('API_22')
+        rec = self.open('input_mouse_hematopoiesis')
         self.assert_matrix(rec, 'demo')
-        self.project('API_22', 'demo', 'h5ad')
+        self.project('input_mouse_hematopoiesis', 'demo', 'h5ad')
         for encoding in ('dense', 'csr_matrix', 'csc_matrix'):
             with h5py.File(self.files / 'demo.h5ad', 'w') as h:
                 h.create_group('obs')['_index'] = list('abc')
@@ -438,21 +438,21 @@ class RepresentationReads(unittest.TestCase):
             self.assert_matrix(rec, 'demo')
 
     def test_backed_mat_checks_original_dimensions_and_excluded_source(self):
-        self.project('API_26', 'demo', 'mat_csc')
+        self.project('input_neural_atlas', 'demo', 'mat_csc')
         path = self.files / 'demo.mat'
         info = dict(barcodes=np.array(list('abc')), genes=np.array(['g1', 'g2']))
         savemat(path, dict(info, DGE=sparse.csc_matrix(self.x)), do_compression=False)
-        rec = self.open('API_26')
+        rec = self.open('input_neural_atlas')
         self.assert_matrix(rec, 'demo')
         savemat(path, dict(info, DGE=sparse.csc_matrix(self.x[:2])), do_compression=False)
         with self.assertRaises(ValueError):
             rec.load()['inputs']['demo']['expression'][:, :]
-        self.project('API_26', 'GSM3017260_100_CNS_nuclei', 'mat_csc')
+        self.project('input_neural_atlas', 'GSM3017260_100_CNS_nuclei', 'mat_csc')
         with self.assertRaises(ValueError):
             rec.get_split()
 
     def counts_fixture(self, entry):
-        paired = entry == 'API_28'
+        paired = entry == 'rna_to_adt_citeseq'
         for uid in (ADT_BATCHES if paired else ('cortex_mm10', 'mixture_hg19_mm10', 'pbmc_hg38')):
             barcodes = ['a.1', 'a.2', 'b.3']
             ids = [uid + ':' + s for s in barcodes]
@@ -467,8 +467,8 @@ class RepresentationReads(unittest.TestCase):
         return meta
 
     def test_multivi_is_rna_only_without_paired_holdout(self):
-        self.counts_fixture('API_27')
-        rec = self.open('API_27')
+        self.counts_fixture('input_single_cell_platforms')
+        rec = self.open('input_single_cell_platforms')
         self.assertFalse(rec.get_split()['applicable'])
         self.assertEqual(len(rec.list_units()), 3)
         result = rec.load(unit_id='pbmc_hg38')
@@ -483,8 +483,8 @@ class RepresentationReads(unittest.TestCase):
                 rec.load(split)
 
     def test_holdout_never_opens_test_protein_and_training_requires_a_projection(self):
-        self.counts_fixture('API_28')
-        rec = self.open('API_28')
+        self.counts_fixture('rna_to_adt_citeseq')
+        rec = self.open('rna_to_adt_citeseq')
         for i, test in enumerate(ADT_BATCHES):
             train = ADT_BATCHES[1 - i]
             split = rec.get_split(i)
@@ -520,7 +520,7 @@ class RepresentationReads(unittest.TestCase):
                 h['sample_ids'][0] = 'wrong'
             with self.assertRaises(ValueError):
                 rec.load('train', fold=i)
-        bound = self.open('API_28', fold=1, load_max_cells=2)
+        bound = self.open('rna_to_adt_citeseq', fold=1, load_max_cells=2)
         with self.assertRaises(ValueError):
             bound.load('train', fold=0)
         truncated = bound.load('test')['inputs']['SLN208']
@@ -529,8 +529,8 @@ class RepresentationReads(unittest.TestCase):
         self.assertEqual(len(bound.get_split()['test']), 3)
 
     def test_invalid_csr_external_data_and_antibody_controls(self):
-        meta = self.counts_fixture('API_28')
-        rec = self.open('API_28')
+        meta = self.counts_fixture('rna_to_adt_citeseq')
+        rec = self.open('rna_to_adt_citeseq')
         uid = meta['unit_id']
         for bad in (dict(protein_feature_symbols=['CD3', 'bad_ISOtype']),
                     dict(protein_feature_names=['ADT_p', 'HTO_q']), dict(feature_names=['ADT_p', 'g2']),

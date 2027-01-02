@@ -58,7 +58,7 @@ def validate(protocol, roster, predictions):
     entry = verify_protocol(protocol, protocol.get('dataset_id'), scoring=True)
     frozen = _units(roster)
     supplied = _units(predictions, frozen)
-    if entry == 'API_28':
+    if entry == 'rna_to_adt_citeseq':
         test = ADT_BATCHES[fold_for(entry, protocol.get('fold'))]
         check(frozen.keys() == {test}, 'incorrect held-out source batch')
         ref = frozen[test]
@@ -161,7 +161,7 @@ def _embedding(entry, frozen, supplied, answers):
                 counts=dict(n_units=len(frozen), submitted_cells=n, scope_available_cells=n,
                             missing_scope_cells=0, evaluated_cells_cap=len(rows), labeled_cells_in_cap=len(labeled),
                             eligible_cell_types_for_batch_asw=len(parts)), coverage=1.0, coverage_complete=True,
-                frozen_model_required=entry == 'API_33', pretraining_exclusion_verified=False,
+                frozen_model_required=entry == 'frozen_embedding_wmc', pretraining_exclusion_verified=False,
                 paper_reproduction=False)
 
 
@@ -191,7 +191,7 @@ def score(protocol, roster, predictions, truth):
     frozen = roster['units']
     answers = _units(truth, frozen)
     entry = protocol['entry_id']
-    if entry == 'API_28':
+    if entry == 'rna_to_adt_citeseq':
         fold = fold_for(entry, protocol.get('fold'))
         test = ADT_BATCHES[fold]
         return _adt(fold, validated, frozen[test], answers[test])

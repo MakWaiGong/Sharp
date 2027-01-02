@@ -30,19 +30,19 @@ def _values(row, key, ids):
 
 
 def _sample_scope(entry, unit, roster):
-    fields = {'sample_ids', 'source_sample_ids'} if entry == 'API_08' else {'sample_ids'}
+    fields = {'sample_ids', 'source_sample_ids'} if entry == 'response_melanoma_pre' else {'sample_ids'}
     check(roster.keys() == fields, 'clinical roster must contain only alignment keys')
     ids = identifiers(roster['sample_ids'])
-    if entry == 'API_08':
+    if entry == 'response_melanoma_pre':
         sources = roster['source_sample_ids']
         check(len(ids) == 7 and isinstance(sources, dict) and sources.keys() == set(ids),
               'expected all seven PRE patients with their specimen mapping')
         raw_ids = identifiers([i for patient in ids for i in identifiers(sources[patient])])
         check(len(raw_ids) == 11, 'expected eleven distinct strictly PRE samples')
-    elif entry == 'API_09':
+    elif entry == 'response_melanoma_tcells':
         check(len(ids) == 4 and all(re.fullmatch(r'Pre_P[0-9]+', s) for s in ids),
               'expected the four held-out PRE patient IDs, not cell IDs')
-    elif entry == 'API_36':
+    elif entry == 'response_deeppt':
         check(len(ids) == DRUG_SIZES[unit], 'incomplete external clinical unit')
     return ids
 

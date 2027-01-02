@@ -45,25 +45,29 @@ class Catalog:
         for row in data['entries']:
             exact(row, FIELDS)
             entry = token(row['entry_id'])
+            check(re.fullmatch(r'[a-z]+(?:_[a-z]+)+', entry), 'expected a descriptive benchmark name')
             pid = token(row['protocol_id'])
             token(row['dataset_id'])
             check(entry not in self.entries and pid not in self.protocols, 'duplicate scope or protocol')
             fingerprint(row['source_protocol_sha256'])
             fingerprint(row['protocol_sha256'])
             family, key, scope = row['family'], row['task_key'], row['scope']
+            check(entry.startswith('input_') == (scope == 'input_only'), 'ambiguous input resource name')
             check(family in TASKS.values() and scope in ('evaluation', 'input_only', 'wmc_only'),
                   'unknown type of native scope')
             if scope == 'input_only':
                 check(key is None and family in ('clinical', 'representation'), 'invalid input resource')
             else:
                 check(TASKS.get(key) == family, 'unknown task or inconsistent implementation')
-            check((entry == 'API_33') == (scope == 'wmc_only') == (key == 'frozen_cell_embedding'),
+            check((entry == 'frozen_embedding_wmc') == (scope == 'wmc_only') == (key == 'frozen_cell_embedding'),
                   'unrecognized WMC scope')
             check(row['status'] in ('approved', 'pending'), 'invalid native admission')
             if row['status'] == 'approved' or row['data_version'] is not None:
                 token(row['data_version'])
             self.entries[entry] = row
             self.protocols[pid] = entry
+        other_keys = set(self.protocols) | set(TASKS) | {r['dataset_id'] for r in self.entries.values()}
+        check(self.entries.keys().isdisjoint(other_keys), 'scope name collides with another lookup key')
 
     def select(self, name, *, dataset_id=None):
         name = token(name)

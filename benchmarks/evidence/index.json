@@ -75,7 +75,7 @@
     }
   },
   "entries": {
-    "API_01": {
+    "drfs_breast_neoadjuvant": {
       "task_key": "drfs_risk_prediction",
       "dataset_id": "breast_neoadjuvant_GSE25065",
       "protocol_id": "T3_breast_neoadjuvant_GSE25065_z_holdout_v1",
@@ -84,7 +84,7 @@
       "source_protocol_sha256": "b914be8e227546905345fc6d80cbc087c8f0a8783da684f2145f919f8bdaefd5",
       "source_scope": "complete_default_protocol"
     },
-    "API_02": {
+    "input_tonic_imaging": {
       "task_key": null,
       "dataset_id": "tnbc_tonic_imaging",
       "protocol_id": "T3_tnbc_tonic_imaging_input_access_v1",
@@ -93,7 +93,7 @@
       "source_protocol_sha256": "042cbc63d6fb7c66148a55b65f1cb415383c7bc1cbef0f03443f5568ccee34ea",
       "source_scope": "internal_input_resource"
     },
-    "API_03": {
+    "response_nsclc_immunotherapy": {
       "task_key": "treatment_response_prediction",
       "dataset_id": "nsclc_anti_pd1_GSE126044",
       "protocol_id": "T3_nsclc_anti_pd1_GSE126044_zplatform_v1",
@@ -102,7 +102,7 @@
       "source_protocol_sha256": "7ebed71a55c57b5e0b8ca318eadfe832f5079f53c3ef8a471e320bca41ee4b5d",
       "source_scope": "complete_default_protocol"
     },
-    "API_04": {
+    "input_nsclc_geomx": {
       "task_key": null,
       "dataset_id": "nsclc_dsp_GSE221733",
       "protocol_id": "T3_nsclc_dsp_GSE221733_zplatform_v1",
@@ -111,7 +111,7 @@
       "source_protocol_sha256": "0f9a62053a315413561baeb82c93b8a6eb41d49fd510d6dbbc7bb4cb493ad429",
       "source_scope": "internal_input_resource"
     },
-    "API_05": {
+    "pfs_nsclc_immunotherapy": {
       "task_key": "pfs_risk_prediction",
       "dataset_id": "nsclc_rna_GSE135222",
       "protocol_id": "T3_nsclc_rna_GSE135222_zplatform_v1",
@@ -120,7 +120,7 @@
       "source_protocol_sha256": "6328dcea4532dca373bd14eb1c2eede0fd269b4f47b554db8a028c0ce9fb7be9",
       "source_scope": "complete_default_protocol"
     },
-    "API_06": {
+    "input_nsclc_spatial": {
       "task_key": null,
       "dataset_id": "nsclc_spatial_GSE271689",
       "protocol_id": "T3_nsclc_spatial_GSE271689_input_access_v1",
@@ -129,7 +129,7 @@
       "source_protocol_sha256": "da0528e783afa36882334d1ec1c35bd97aa528a3891e29d3c289c8dc729a06fd",
       "source_scope": "internal_input_resource"
     },
-    "API_07": {
+    "response_melanoma_prcr": {
       "task_key": "treatment_response_prediction",
       "dataset_id": "melanoma_GSE91061",
       "protocol_id": "T3_melanoma_GSE91061_zplatform_v1",
@@ -138,7 +138,7 @@
       "source_protocol_sha256": "b17fe2a74ef0d00fd91ebc80052407e870c4c1c18b1173d384d39d4fc43f9050",
       "source_scope": "complete_default_protocol"
     },
-    "API_08": {
+    "response_melanoma_pre": {
       "task_key": "treatment_response_prediction",
       "dataset_id": "melanoma_icb_GSE115821",
       "protocol_id": "T3_melanoma_icb_GSE115821_zplatform_v1",
@@ -147,7 +147,7 @@
       "source_protocol_sha256": "90d699c0def3c4ec2ee67815607716242958ff928027f8268c3bd80b4b5ea533",
       "source_scope": "complete_default_protocol"
     },
-    "API_09": {
+    "response_melanoma_tcells": {
       "task_key": "treatment_response_prediction",
       "dataset_id": "melanoma_tcells_GSE120575",
       "protocol_id": "T3_melanoma_tcells_cellbags_response_v1",
@@ -156,7 +156,7 @@
       "source_protocol_sha256": "69f343779ca667f7d194eb65019596565af58739ea776e58ba56f43657cbec5e",
       "source_scope": "complete_default_protocol"
     },
-    "API_10": {
+    "spatial_domain_dlpfc": {
       "task_key": "spatial_domain_identification",
       "dataset_id": "dlpfc_humanpilot",
       "protocol_id": "T1a_spatial_domain_dlpfc_v0.1",
@@ -165,7 +165,7 @@
       "source_protocol_sha256": "75dcffdb442330f0bf013cf01010dbcd1331a5127853bc082422f77e412b86fc",
       "source_scope": "complete_default_protocol"
     },
-    "API_11": {
+    "response_melanoma_hugo": {
       "task_key": "treatment_response_prediction",
       "dataset_id": "hugo_GSE78220",
       "protocol_id": "T3_hugo_GSE78220_zplatform_v1",
@@ -174,7 +174,7 @@
       "source_protocol_sha256": "cc0badd355145b5f1ce77a9c02d13bf35715e2b996bfb56100f8820fccac47d3",
       "source_scope": "complete_default_protocol"
     },
-    "API_12": {
+    "spatial_domain_osmfish": {
       "task_key": "spatial_domain_identification",
       "dataset_id": "osmfish_mouse_cortex",
       "protocol_id": "T1a_spatial_domain_osmfish_mouse_cortex_v0.1",
@@ -183,7 +183,7 @@
       "source_protocol_sha256": "b6878ba691f1b39b94cd90aa74f477b1a7f22e555d37360a761c2e29e565e179",
       "source_scope": "complete_default_protocol"
     },
-    "API_13": {
+    "spatial_domain_starmap": {
       "task_key": "spatial_domain_identification",
       "dataset_id": "starmap_mouse_visual_cortex",
       "protocol_id": "T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1",
@@ -192,7 +192,7 @@
       "source_protocol_sha256": "19531b43171e6d3429fad82671ccfdc8981f22553528afc5f339971678f4c337",
       "source_scope": "complete_default_protocol"
     },
-    "API_14": {
+    "cell_type_baron": {
       "task_key": "cell_type_annotation",
       "dataset_id": "baron_GSE84133",
       "protocol_id": "T1e_cell_type_annotation_baron_v0.2",
@@ -201,7 +201,7 @@
       "source_protocol_sha256": "b09af691be8796f72e0150bbdb3353644b5fd4f2d1cba513ae82441facd39f4f",
       "source_scope": "complete_default_protocol"
     },
-    "API_15": {
+    "cell_type_xin": {
       "task_key": "cell_type_annotation",
       "dataset_id": "xin_GSE81608",
       "protocol_id": "T1e_cell_type_annotation_xin_v1",
@@ -210,7 +210,7 @@
       "source_protocol_sha256": "1d141633f8ed5ee01d8ebadfba36961acc47b9b1708462ae7b6fcf5842e5c2f8",
       "source_scope": "complete_default_protocol"
     },
-    "API_16": {
+    "cell_type_segerstolpe": {
       "task_key": "cell_type_annotation",
       "dataset_id": "segerstolpe_E-MTAB-5061",
       "protocol_id": "T1e_cell_type_annotation_segerstolpe_v1",
@@ -219,7 +219,7 @@
       "source_protocol_sha256": "c19ff8f63d6f52f0a9e092b91a41b4ea8bdf47f9da4cc380013b90ba3a12dfc1",
       "source_scope": "complete_default_protocol"
     },
-    "API_17": {
+    "perturbation_kang": {
       "task_key": "perturbation_distribution_prediction",
       "dataset_id": "cellot_GSE96583",
       "protocol_id": "T2_cellot_GSE96583_v1",
@@ -228,7 +228,7 @@
       "source_protocol_sha256": "4028aa9d3bc379e460a4e83fcd1268fe03334440e73160173e52c30e57918ffc",
       "source_scope": "complete_default_protocol"
     },
-    "API_18": {
+    "perturbation_gbm": {
       "task_key": "perturbation_distribution_prediction",
       "dataset_id": "cellot_GSE148842",
       "protocol_id": "T2_cellot_GSE148842_v1",
@@ -237,7 +237,7 @@
       "source_protocol_sha256": "0459b47145be3ccda7b00da8c459ee6118eff350d4e566b304717cfbea2afaa9",
       "source_scope": "complete_default_protocol"
     },
-    "API_19": {
+    "input_pancreas_atlas": {
       "task_key": null,
       "dataset_id": "scib_GSE81076",
       "protocol_id": "T4_scib_GSE81076_zplatform_v1",
@@ -246,7 +246,7 @@
       "source_protocol_sha256": "680466e5dc9d2a081f5a958c2b0981abac91d399450a41875c09e5d210352a6c",
       "source_scope": "internal_input_resource"
     },
-    "API_20": {
+    "input_islet_diabetes": {
       "task_key": null,
       "dataset_id": "scib_GSE86469",
       "protocol_id": "T4_scib_GSE86469_zplatform_v1",
@@ -255,7 +255,7 @@
       "source_protocol_sha256": "b96e0154f417e1033bc020fb7a711ea3d359234353b71bd0bed489920b54796c",
       "source_scope": "internal_input_resource"
     },
-    "API_21": {
+    "input_bone_marrow": {
       "task_key": null,
       "dataset_id": "scib_GSE120221",
       "protocol_id": "T4_scib_GSE120221_zplatform_v1",
@@ -264,7 +264,7 @@
       "source_protocol_sha256": "8e70c602051b365c198703eb475b27f1df60cfce29c19db1c301261da0526177",
       "source_scope": "internal_input_resource"
     },
-    "API_22": {
+    "input_mouse_hematopoiesis": {
       "task_key": null,
       "dataset_id": "scib_GSE107727",
       "protocol_id": "T4_scib_GSE107727_zplatform_v1",
@@ -273,7 +273,7 @@
       "source_protocol_sha256": "41ccc8c371a3bb219dfe874f3dab7afa94613bfaf0497ba56b538b3fc1caeb0c",
       "source_scope": "internal_input_resource"
     },
-    "API_23": {
+    "input_healthy_pbmc": {
       "task_key": null,
       "dataset_id": "scib_GSE115189",
       "protocol_id": "T4_scib_GSE115189_zplatform_v1",
@@ -282,7 +282,7 @@
       "source_protocol_sha256": "e215322d083a7ab04d19b66875438a0cf4045f7e64c24f05af37803f42e4cc06",
       "source_scope": "internal_input_resource"
     },
-    "API_24": {
+    "input_blood_dendritic": {
       "task_key": null,
       "dataset_id": "scib_GSE94820",
       "protocol_id": "T4_scib_GSE94820_zplatform_v1",
@@ -291,7 +291,7 @@
       "source_protocol_sha256": "f2980d3bf84ee7aad26a73fe5eaf1a78b77695337b0b064f92479c2647278ab8",
       "source_scope": "internal_input_resource"
     },
-    "API_25": {
+    "batch_integration_lung": {
       "task_key": "batch_integration",
       "dataset_id": "scib_GSE130148",
       "protocol_id": "T4_scib_GSE130148_zplatform_v1",
@@ -300,7 +300,7 @@
       "source_protocol_sha256": "db28810b66ee7bec0bf45c9afe6c5139061367beac8dc8212ae7d794eebacb98",
       "source_scope": "complete_default_protocol"
     },
-    "API_26": {
+    "input_neural_atlas": {
       "task_key": null,
       "dataset_id": "scib_scarches_GSE110823",
       "protocol_id": "T4_scib_scarches_GSE110823_zplatform_v1",
@@ -309,7 +309,7 @@
       "source_protocol_sha256": "a5b553cd5e200c4824eb9d5363d871974eeabb415071a7e447a96e650ca065df",
       "source_scope": "internal_input_resource"
     },
-    "API_27": {
+    "input_single_cell_platforms": {
       "task_key": null,
       "dataset_id": "multivi_GSE132044",
       "protocol_id": "T4_multivi_GSE132044_zplatform_v1",
@@ -318,7 +318,7 @@
       "source_protocol_sha256": "681b73419ed09cfed7f9257cbba678dd5856261c530ac76baabb7581ec65ea96",
       "source_scope": "internal_input_resource"
     },
-    "API_28": {
+    "rna_to_adt_citeseq": {
       "task_key": "rna_to_protein_prediction",
       "dataset_id": "totalvi_GSE150599",
       "protocol_id": "T4_totalvi_GSE150599_zplatform_v1",
@@ -327,7 +327,7 @@
       "source_protocol_sha256": "ad88bf57f70f4a32faedbfe99b40d0a5036e56a8af7b03e76b15e63ca4db3390",
       "source_scope": "complete_default_protocol"
     },
-    "API_29": {
+    "input_monkey_lung": {
       "task_key": null,
       "dataset_id": "uce_GSE156755",
       "protocol_id": "T5_uce_GSE156755_zplatform_v1",
@@ -336,7 +336,7 @@
       "source_protocol_sha256": "ecd2eb61a7193bfb9d00dc3ec99683738b180ffc249c29786ae4ab23afbd8a7c",
       "source_scope": "internal_input_resource"
     },
-    "API_30": {
+    "input_rodent_spleen": {
       "task_key": null,
       "dataset_id": "uce_GSE132642",
       "protocol_id": "T5_uce_GSE132642_zplatform_v1",
@@ -345,7 +345,7 @@
       "source_protocol_sha256": "f05c47463cc49039a1665387f9df41aab776d719dd0e06a148b751fc5961de9d",
       "source_scope": "internal_input_resource"
     },
-    "API_31": {
+    "input_chick_retina": {
       "task_key": null,
       "dataset_id": "uce_GSE159107",
       "protocol_id": "T5_uce_GSE159107_zplatform_v1",
@@ -354,7 +354,7 @@
       "source_protocol_sha256": "e74c6d381458b25c885e4578e11895e3e6d3ef3ea4bdc12e36920a6d30821902",
       "source_scope": "internal_input_resource"
     },
-    "API_32": {
+    "input_chick_heart": {
       "task_key": null,
       "dataset_id": "uce_GSE149457",
       "protocol_id": "T5_uce_GSE149457_zplatform_v1",
@@ -363,7 +363,7 @@
       "source_protocol_sha256": "d80e02deead2fe2c87824c4a2e7a792ea4412f668f97a5cdfb56c2e919c6bc35",
       "source_scope": "internal_input_resource"
     },
-    "API_33": {
+    "frozen_embedding_wmc": {
       "task_key": "frozen_cell_embedding",
       "dataset_id": "uce_GSE193321",
       "protocol_id": "T5_uce_GSE193321_zplatform_v1",
@@ -372,7 +372,7 @@
       "source_protocol_sha256": "b6f06916a22bdab534fad887c05970ac2f879e874b74f12d654aa9d4f6f9cac4",
       "source_scope": "reference_namespace:GSE193321_WMC_symbols"
     },
-    "API_34": {
+    "response_urothelial_compass": {
       "task_key": "treatment_response_prediction",
       "dataset_id": "compass_GSE176307",
       "protocol_id": "T3_compass_GSE176307_zplatform_v1",
@@ -381,7 +381,7 @@
       "source_protocol_sha256": "3d1cf3aeab11200d9fc49dcc4b12e0dab6c86e089741a7cc4fd233760b15c828",
       "source_scope": "complete_default_protocol"
     },
-    "API_35": {
+    "perturbation_sciplex": {
       "task_key": "perturbation_distribution_prediction",
       "dataset_id": "cellot_ethz_609681",
       "protocol_id": "T2_cellot_ethz_sciplex3_v1",
@@ -390,7 +390,7 @@
       "source_protocol_sha256": "2070880387ba39fd9917fc279dacbfcdc8abc8764b5ffbe72d2ffc621c52f971",
       "source_scope": "complete_default_protocol"
     },
-    "API_36": {
+    "response_deeppt": {
       "task_key": "treatment_response_prediction",
       "dataset_id": "enlight_deeppt_zenodo",
       "protocol_id": "T3_enlight_deeppt_predicted_expression_response_v1",
@@ -404,19 +404,19 @@
     "paper_current": {
       "file": "paper_current.tsv",
       "rows": 217,
-      "sha256": "1d0e00dfa3d976ae8cae2d2e12b04250189f334abe4223a8941b7c82a1bc41c7",
+      "sha256": "c1e3e93ae8e53307a50dd447ebf1bfe0f7614633cb2195521428ca6682281153",
       "source_file": "handoff/current/paper_scores.tsv"
     },
     "paper_internal": {
       "file": "paper_internal.tsv",
       "rows": 265,
-      "sha256": "141452bad653a88eca92a820bf03c614c2e45e26d8023f573957d440354a1b47",
+      "sha256": "3302e0bc9f54b680e37fd72293a266f134942ff56a78c31ceb434b09e80fe3b1",
       "source_file": "handoff/20270102/paper_scores.tsv"
     },
     "author_prediction": {
       "file": "author_prediction.tsv",
       "rows": 16,
-      "sha256": "75fcb5180bd98692dfbae54911331abeaf7337b0a7ed1dd9436c566d66058c59",
+      "sha256": "107d6a8ba0e2768032b146a748091d2fbea221ce00aab56bac7ecdb01b3da81d",
       "source_file": "handoff/current/author_prediction_scores.tsv"
     },
     "task_reference": {

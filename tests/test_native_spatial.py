@@ -13,24 +13,24 @@ from evaluation.spatial import _partition_scores, diagnose_synthetic, score, val
 
 
 _UNITS = {
-    'API_10': ['151507', '151508', '151509', '151510', '151669', '151670', '151671', '151672',
+    'spatial_domain_dlpfc': ['151507', '151508', '151509', '151510', '151669', '151670', '151671', '151672',
                '151673', '151674', '151675', '151676'],
-    'API_12': ['SScortex'],
-    'API_13': ['STARmap_20180505_BY3_1k'],
+    'spatial_domain_osmfish': ['SScortex'],
+    'spatial_domain_starmap': ['STARmap_20180505_BY3_1k'],
 }
-_NAMES = {'API_10': 'dlpfc_humanpilot', 'API_12': 'osmfish_mouse_cortex',
-          'API_13': 'starmap_mouse_visual_cortex'}
+_NAMES = {'spatial_domain_dlpfc': 'dlpfc_humanpilot', 'spatial_domain_osmfish': 'osmfish_mouse_cortex',
+          'spatial_domain_starmap': 'starmap_mouse_visual_cortex'}
 _LABELS = {
-    'API_10': ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'WM'],
-    'API_12': ['Layer 4', 'Layer 6', 'Layer 5', 'White matter', 'Pia Layer 1', 'Ventricle',
+    'spatial_domain_dlpfc': ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'WM'],
+    'spatial_domain_osmfish': ['Layer 4', 'Layer 6', 'Layer 5', 'White matter', 'Pia Layer 1', 'Ventricle',
                'Hippocampus', 'Layer 2-3 medial', 'Layer 2-3 lateral', 'Layer 3-4',
                'Internal Capsule Caudoputamen'],
-    'API_13': ['L4', 'L6', 'L1', 'L2/3', 'L5', 'CC', 'HPC'],
+    'spatial_domain_starmap': ['L4', 'L6', 'L1', 'L2/3', 'L5', 'CC', 'HPC'],
 }
 
 
 def _protocol(entry):
-    dlpfc = entry == 'API_10'
+    dlpfc = entry == 'spatial_domain_dlpfc'
     name = 'dlpfc' if dlpfc else _NAMES[entry]
     p = dict(entry_id=entry, dataset_id=_NAMES[entry], protocol_id=f'T1a_spatial_domain_{name}_v0.1',
              task_key='spatial_domain_identification', task_id='T1a_spatial_domain' if dlpfc else 'T1a',
@@ -52,9 +52,9 @@ def _fixture(entry, *, full=False):
     roster, predictions, truth = {}, {}, {}
     for i, uid in enumerate(_UNITS[entry]):
         # The split of the synthetic totals across slices is arbitrary, not real membership.
-        total = {'API_10': 3973 + (i < 5), 'API_12': 4839, 'API_13': 1207}[entry] if full else 5
-        unlabelled = (29 + (i < 4) if full else 1) if entry == 'API_10' else 0
-        classes = _LABELS[entry][2:] if entry == 'API_10' and 4 <= i < 8 else _LABELS[entry]
+        total = {'spatial_domain_dlpfc': 3973 + (i < 5), 'spatial_domain_osmfish': 4839, 'spatial_domain_starmap': 1207}[entry] if full else 5
+        unlabelled = (29 + (i < 4) if full else 1) if entry == 'spatial_domain_dlpfc' else 0
+        classes = _LABELS[entry][2:] if entry == 'spatial_domain_dlpfc' and 4 <= i < 8 else _LABELS[entry]
         ids = [f'syn{j}' for j in range(total)]  # local barcodes may recur in different slices
         groups = [j % len(classes) if full else (j // 2) % 2 for j in range(total)]
         labels = [classes[j] for j in groups[:total - unlabelled]] + [None] * unlabelled
@@ -73,8 +73,8 @@ def example(entry_id):
 
 class SpatialEvaluation(unittest.TestCase):
     def test_full_synthetic_denominators_and_independent_orders(self):
-        for entry, total, labelled in [('API_10', 47681, 47329), ('API_12', 4839, 4839),
-                                       ('API_13', 1207, 1207)]:
+        for entry, total, labelled in [('spatial_domain_dlpfc', 47681, 47329), ('spatial_domain_osmfish', 4839, 4839),
+                                       ('spatial_domain_starmap', 1207, 1207)]:
             with self.subTest(entry=entry):
                 p = _protocol(entry)
                 args = example(entry)
@@ -83,7 +83,7 @@ class SpatialEvaluation(unittest.TestCase):
                     result = score(p, *args)
                 self.assertEqual(snapshot, (p, args))
                 self.assertTrue(result['complete'])
-                self.assertEqual(result['oracle_k'], entry == 'API_10')
+                self.assertEqual(result['oracle_k'], entry == 'spatial_domain_dlpfc')
                 self.assertEqual(result['counts']['n_slices_valid'], len(_UNITS[entry]))
                 self.assertEqual(result['counts']['n_input_barcodes'], total)
                 self.assertEqual(result['counts']['n_spots_evaluated'], labelled)
@@ -102,7 +102,7 @@ class SpatialEvaluation(unittest.TestCase):
         for args in [([], []), ([1], [1, 2])]:
             with self.assertRaises(ValueError):
                 _partition_scores(*args)
-        r, pred, truth = _fixture('API_10')
+        r, pred, truth = _fixture('spatial_domain_dlpfc')
         u = '151507'
         pred['units'][u]['labels'] = ['unused', 1, 0, 1, 0]
         # Twice as many points in this slice must not double its weight in the mean.
@@ -111,7 +111,7 @@ class SpatialEvaluation(unittest.TestCase):
             record['sample_ids'] += [s + 'x' for s in record['sample_ids']]
             if 'labels' in record:
                 record['labels'] *= 2
-        res = score(_protocol('API_10'), r, pred, truth)
+        res = score(_protocol('spatial_domain_dlpfc'), r, pred, truth)
         self.assertAlmostEqual(res['per_unit'][u]['ari'], -1/6)
         self.assertAlmostEqual(res['metrics']['mean_ari'], (11 - 1/6) / 12)
         self.assertAlmostEqual(res['metrics']['mean_nmi'], 11/12)
@@ -119,7 +119,7 @@ class SpatialEvaluation(unittest.TestCase):
         self.assertAlmostEqual(res['metrics']['median_nmi'], 1.)
 
     def test_preflight_rejects_before_truth_and_reports_failure_semantics(self):
-        p = _protocol('API_10')
+        p = _protocol('spatial_domain_dlpfc')
         u = '151507'
         for reason, mutate in [
             ('missing_slice', lambda units: units.pop(u)),
@@ -129,7 +129,7 @@ class SpatialEvaluation(unittest.TestCase):
             ('invalid_label', lambda units: units[u]['labels'].__setitem__(0, None)),
         ]:
             with self.subTest(reason=reason):
-                r, pred, truth = _fixture('API_10')
+                r, pred, truth = _fixture('spatial_domain_dlpfc')
                 mutate(pred['units'])  # first predicted barcode here is an unlabelled input
                 with self.assertRaisesRegex(ValueError, reason):
                     validate(p, r, pred)
@@ -188,7 +188,7 @@ class SpatialEvaluation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'anatomical'):
                 score(p, r, pred, truth)
             truth['units'][uid]['labels'] = [None] * 5
-            if entry == 'API_10':
+            if entry == 'spatial_domain_dlpfc':
                 res = score(p, r, pred, truth)
                 self.assertFalse(res['complete'])
                 self.assertEqual(res['per_unit'][uid]['failure_reason'], 'no_reference_labels_in_input')
@@ -214,11 +214,11 @@ class SpatialEvaluation(unittest.TestCase):
             r, pred, _ = _fixture(entry)
             for patch_value in [dict(fold=1), dict(task_key='other'), dict(dataset_id='wrong'),
                                 dict(protocol_id='other'), dict(labels=dict(p['labels'], used_as_model_input=True)),
-                                dict(labels=dict(p['labels'], oracle_k=entry != 'API_10')),
+                                dict(labels=dict(p['labels'], oracle_k=entry != 'spatial_domain_dlpfc')),
                                 dict(split=dict(p['split'], applicable=True)), dict(metrics={'primary': 'ari'})]:
                 with self.assertRaises(ValueError):
                     validate(dict(p, **patch_value), r, pred)
-            if entry == 'API_10':
+            if entry == 'spatial_domain_dlpfc':
                 with self.assertRaisesRegex(ValueError, 'unit_id'):
                     reader.load()
                 self.assertEqual([u['oracle_k'] for u in reader.list_units()], [7] * 4 + [5] * 4 + [7] * 4)
@@ -263,7 +263,7 @@ class SpatialInput(unittest.TestCase):
         path = self.root / 'prepared' / 'spatial_inputs_v1' / (_UNITS[entry][0] + '.h5')
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.h5.File(path, 'w') as h:
-            if entry == 'API_12':
+            if entry == 'spatial_domain_osmfish':
                 h['col_attrs/CellID'] = [b'a', b'b', b'excluded', b'c']
                 h['col_attrs/Valid'] = [1, 1, 0, 1]
                 h['col_attrs/X'] = [1., 2., 3., 4.]
@@ -280,7 +280,7 @@ class SpatialInput(unittest.TestCase):
     def test_projected_input_exact_axes_and_original_scale(self):
         for entry in _UNITS:
             uid = _UNITS[entry][0]
-            paths = self.dlpfc() if entry == 'API_10' else (self.specimen(entry),)
+            paths = self.dlpfc() if entry == 'spatial_domain_dlpfc' else (self.specimen(entry),)
             reader = self.reader(entry)
             with patch('data_pipeline.readers.spatial.regular', wraps=regular) as opened:
                 out = reader.load(unit_id=uid, load_expression=False)
@@ -296,19 +296,19 @@ class SpatialInput(unittest.TestCase):
             self.assertFalse(item['reference_labels_included'])
             self.assertFalse(set(item) & {'labels', 'label', 'source', 'path', 'Region', 'ClusterID'})
             self.assertNotIn(str(self.root), repr(item))
-            if entry == 'API_10':
+            if entry == 'spatial_domain_dlpfc':
                 self.assertEqual(item['oracle_k'], 7)
                 self.assertEqual(item['coordinate_columns'], ['pixel_col', 'pixel_row'])
                 self.assertEqual(item['gene_symbols'], ['G', 'G'])
             else:
                 self.assertNotIn('oracle_k', item)
                 expr = reader.load()['inputs'][uid]['expression']
-                self.np.testing.assert_array_equal(expr, [[1, 4], [2, 5 if entry == 'API_12' else 0], [3, 6]])
+                self.np.testing.assert_array_equal(expr, [[1, 4], [2, 5 if entry == 'spatial_domain_osmfish' else 0], [3, 6]])
 
     @unittest.skipUnless(find_spec('scipy'), '10x expression requires scipy')
     def test_dlpfc_sparse_orientation_and_bad_indices(self):
         uid = '151669'
-        reader = self.reader('API_10')
+        reader = self.reader('spatial_domain_dlpfc')
         self.dlpfc(uid)
         x = reader.load('all', unit_id=uid)['inputs'][uid]
         self.assertEqual(x['oracle_k'], 5)
@@ -325,14 +325,14 @@ class SpatialInput(unittest.TestCase):
 
     def test_positions_by_key_not_by_row(self):
         _, positions = self.dlpfc()
-        reader = self.reader('API_10')
+        reader = self.reader('spatial_domain_dlpfc')
         for text in ['a,1,1,2,3,4\n', 'a,1,1,2,3,4\na,1,1,2,3,4\n', 'a,1,1,2,nan,4\n']:
             positions.write_text(text, encoding='utf-8')
             with self.assertRaises(ValueError):
                 reader.load(unit_id='151507', load_expression=False)
 
     def test_no_mixed_source_fallback_and_projection_whitelist(self):
-        for entry, field in [('API_12', 'col_attrs/Region'), ('API_13', 'obs/label')]:
+        for entry, field in [('spatial_domain_osmfish', 'col_attrs/Region'), ('spatial_domain_starmap', 'obs/label')]:
             reader = self.reader(entry)
             with patch('data_pipeline.readers.spatial.regular', wraps=regular) as opened:
                 with self.assertRaises(ValueError) as error:
@@ -348,24 +348,24 @@ class SpatialInput(unittest.TestCase):
 
     def test_no_indirect_storage_or_aliases(self):
         for link in (self.h5.ExternalLink('private.h5', 'X'), self.h5.SoftLink('/obsm/spatial')):
-            path = self.specimen('API_13')
+            path = self.specimen('spatial_domain_starmap')
             with self.h5.File(path, 'r+') as h:
                 del h['X']
                 h['X'] = link
             with self.assertRaisesRegex(ValueError, 'linked'):
-                self.reader('API_13').load()
-        path = self.specimen('API_13')
+                self.reader('spatial_domain_starmap').load()
+        path = self.specimen('spatial_domain_starmap')
         (self.root / 'alias.h5').hardlink_to(path)
         with self.assertRaisesRegex(ValueError, 'standalone'):
-            self.reader('API_13').load()
+            self.reader('spatial_domain_starmap').load()
 
     def test_invalid_specimen_values_and_no_eager_expression_read(self):
-        for entry, field, index, value in [('API_12', 'col_attrs/Valid', 0, 2),
-                                           ('API_12', 'col_attrs/CellID', 0, b'b'),
-                                           ('API_12', 'col_attrs/X', 1, self.np.nan),
-                                           ('API_13', 'obsm/spatial', (0, 0), self.np.inf),
-                                           ('API_13', 'obs/_index', 1, b'a'),
-                                           ('API_13', 'X', (0, 0), self.np.nan)]:
+        for entry, field, index, value in [('spatial_domain_osmfish', 'col_attrs/Valid', 0, 2),
+                                           ('spatial_domain_osmfish', 'col_attrs/CellID', 0, b'b'),
+                                           ('spatial_domain_osmfish', 'col_attrs/X', 1, self.np.nan),
+                                           ('spatial_domain_starmap', 'obsm/spatial', (0, 0), self.np.inf),
+                                           ('spatial_domain_starmap', 'obs/_index', 1, b'a'),
+                                           ('spatial_domain_starmap', 'X', (0, 0), self.np.nan)]:
             path = self.specimen(entry)
             with self.h5.File(path, 'r+') as h:
                 h[field][index] = value

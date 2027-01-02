@@ -51,22 +51,22 @@ class ReferenceTest(unittest.TestCase):
         links = Counter(e for r in active for e in r['entry_ids'])
         self.assertEqual((len(links), sum(links.values())), (19, 227))
         self.assertEqual(len({r['score_id'] for r in active}), 217)
-        one = reported(ROOT, entry_id='API_07')['records']
-        self.assertEqual(one, reported(ROOT, entry_id='API_11')['records'])
+        one = reported(ROOT, entry_id='response_melanoma_prcr')['records']
+        self.assertEqual(one, reported(ROOT, entry_id='response_melanoma_hugo')['records'])
         self.assertEqual({r['value'] for r in one}, {'0.88', '0.87'})
-        self.assertTrue(all(r['entry_ids'] == ['API_07', 'API_11'] and len(r['linked_protocol_ids']) == 2
+        self.assertTrue(all(r['entry_ids'] == ['response_melanoma_prcr', 'response_melanoma_hugo'] and len(r['linked_protocol_ids']) == 2
                             and r['evidence_type'] == 'shared_scope' for r in one))
-        self.assertEqual(reported(ROOT, entry_id='API_03', task_key='pfs_risk_prediction')['count'], 0)
-        self.assertEqual(reported(ROOT, entry_id='API_05', task_key='pfs_risk_prediction')['count'], 3)
-        self.assertFalse(reported(ROOT, entry_id='API_02')['entry_links']['API_02']['task_key'])
+        self.assertEqual(reported(ROOT, entry_id='response_nsclc_immunotherapy', task_key='pfs_risk_prediction')['count'], 0)
+        self.assertEqual(reported(ROOT, entry_id='pfs_nsclc_immunotherapy', task_key='pfs_risk_prediction')['count'], 3)
+        self.assertFalse(reported(ROOT, entry_id='input_tonic_imaging')['entry_links']['input_tonic_imaging']['task_key'])
 
     def test_aggregate_is_not_a_single_dataset_measurement(self):
-        self.assertEqual(reported(ROOT, entry_id='API_34')['count'], 0)
+        self.assertEqual(reported(ROOT, entry_id='response_urothelial_compass')['count'], 0)
         overall = reported(ROOT, kind='task_reference')['records']
         self.assertTrue(all(not r['entry_ids'] and not r['linked_protocol_ids'] for r in overall))
         self.assertEqual(Counter(r['model'] for r in overall), dict(COMPASS=2, UCE=6, MultiVI=1))
-        for entry, count, label in [('API_25', 68, 'atlas_composite'), ('API_28', 22, 'different_endpoint'),
-                                    ('API_33', 1, 'descriptive')]:
+        for entry, count, label in [('batch_integration_lung', 68, 'atlas_composite'), ('rna_to_adt_citeseq', 22, 'different_endpoint'),
+                                    ('frozen_embedding_wmc', 1, 'descriptive')]:
             rows = reported(ROOT, entry_id=entry)['records']
             self.assertEqual(Counter(r['evidence_type'] for r in rows), {label: count})
         self.assertEqual(sum(r['evidence_type'] == 'atlas_composite' for r in self.rows), 307)
@@ -74,16 +74,16 @@ class ReferenceTest(unittest.TestCase):
     def test_disjoint_perturbation_scopes_and_denominators(self):
         rows = reported(ROOT, task_key='perturbation_distribution_prediction')['records']
         self.assertEqual(len(rows), 81)
-        self.assertEqual(Counter((r['evidence_type'], r['n_source_rows']) for r in rows if 'API_35' in r['entry_ids']),
+        self.assertEqual(Counter((r['evidence_type'], r['n_source_rows']) for r in rows if 'perturbation_sciplex' in r['entry_ids']),
                          {('outside_scope_4i', '350'): 21, ('supplement_aggregate', '190'): 18})
         self.assertTrue(all(r['sd'] and (r['evidence_type'] == 'outside_scope_4i') ==
                             r['experiment_setting'].startswith('4i-') for r in rows))
-        self.assertEqual(Counter(r['n_source_rows'] for r in rows if 'API_18' in r['entry_ids']), {'70': 30, '20': 6})
+        self.assertEqual(Counter(r['n_source_rows'] for r in rows if 'perturbation_gbm' in r['entry_ids']), {'70': 30, '20': 6})
         self.assertEqual({r['method_variant'] for r in rows},
                          {'average', 'cae', 'cellot', 'identity', 'popalign', 'random', 'scgen'})
 
     def test_author_scores_stay_per_unit(self):
-        report = reported(ROOT, entry_id='API_36')
+        report = reported(ROOT, entry_id='response_deeppt')
         self.assertEqual(report['counts']['author_prediction'], report['count'])
         rows = report['records']
         self.assertEqual(len({r['unit_id'] for r in rows}), 8)
@@ -99,7 +99,7 @@ class ReferenceTest(unittest.TestCase):
 
     def test_original_precision_and_candidates(self):
         result = reported(ROOT, task_key='spatial_domain_identification')
-        self.assertEqual(result['entry_links']['API_10']['version'], '0.1.0')
+        self.assertEqual(result['entry_links']['spatial_domain_dlpfc']['version'], '0.1.0')
         self.assertEqual(result['counts']['spatial_supplement'], 11)
         by_id = {r['perf_id']: r for r in result['records'] if r['perf_id']}
         self.assertEqual((by_id['MPP001']['value'], by_id['MPP007']['value']), ('0.60', '0.538'))
@@ -115,7 +115,7 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(sum(int(r['n_missing_cells_zero']) > 0 for r in op), 36)
 
     def test_filter_validation_and_read_boundary(self):
-        for query in (dict(kind='ranking'), dict(kind='../truth'), dict(entry_id='API_99'),
+        for query in (dict(kind='ranking'), dict(kind='../truth'), dict(entry_id='missing_scope'),
                       dict(task_key=''), dict(entry_id=False)):
             with self.assertRaises(ValueError):
                 reported(ROOT, **query)
@@ -130,4 +130,4 @@ class ReferenceTest(unittest.TestCase):
                 return io.BytesIO(path.read_bytes() + (b' ' if path.name == name else b''))
 
             with patch.object(local, 'regular', side_effect=changed), self.assertRaisesRegex(ValueError, 'digest'):
-                reported(ROOT, kind='paper_current', entry_id='API_34')
+                reported(ROOT, kind='paper_current', entry_id='response_urothelial_compass')

@@ -180,35 +180,40 @@ class NativeBaselines(unittest.TestCase):
         self.assertEqual(Counter(v['source_status'] for v in self.queue.values()),
                          dict(pending_scoring_interface=87, pending_baseline_wrapper=68, needs_weights=5,
                               needs_recipe=2, needs_pipeline=2, reference_evaluation_available=1))
-        self.assertEqual(self.queue['API_36__ENLIGHT_reference']['plan_type'], 'author_reference_only')
-        self.assertNotIn('API_36__DeepPT', self.queue)
-        self.assertEqual(self.retest['API_36']['baseline_retest_required'], 'no_for_provided_reference')
+        self.assertEqual(self.queue['response_deeppt__ENLIGHT_reference']['plan_type'], 'author_reference_only')
+        self.assertNotIn('response_deeppt__DeepPT', self.queue)
+        self.assertEqual(self.retest['response_deeppt']['baseline_retest_required'], 'no_for_provided_reference')
         self.assertEqual(sum(r['baseline_retest_required']=='yes_for_same_protocol_comparison'
                              for r in self.retest.values()), 35)
 
     def test_reject_changed_scope_approval_or_membership(self):
-        key = 'API_02__SpaceCat_LASSO'
+        key = 'input_tonic_imaging__SpaceCat_LASSO'
         row = self.queue[key]
         for delta in ({'scope': 'evaluation'}, {'status': 'ready'}, {'execution_authorized': 'yes'},
-                      {'our_run_status': 'success'}, {'protocol_id': self.retest['API_03']['protocol_id']},
+                      {'our_run_status': 'success'}, {'protocol_id': self.retest['response_nsclc_immunotherapy']['protocol_id']},
                       {'plan_type': 'retest_candidate'}, {'model_id': 'ComBat_sva'}):
             with self.subTest(delta=delta), self.assertRaises(ValueError):
                 check_plans(self.retest, self.links, {**self.queue, key: {**row, **delta}}, self.evidence)
-        for bad in ({k: v for k, v in self.queue.items() if k != key}, {**self.queue, 'API_36__DeepPT': row}):
+        for bad in ({k: v for k, v in self.queue.items() if k != key}, {**self.queue, 'response_deeppt__DeepPT': row}):
             with self.assertRaisesRegex(ValueError, 'membership'):
                 check_plans(self.retest, self.links, bad, self.evidence)
         with self.assertRaisesRegex(ValueError, 'duplicate'):
             indexed([row, row], 'queue_id')
 
     def test_protocol_scope_and_historical_labels(self):
-        self.assertEqual(set(self.retest), {f'API_{i:02}' for i in range(1, 37)})
+        self.assertEqual(len(self.retest), 36)
+        for name in self.retest:
+            self.assertRegex(name, r'^[a-z]+(?:_[a-z]+)+$')
         self.assertEqual(len({v['protocol_id'] for v in self.retest.values()}), 36)
         self.assertEqual({k for k, v in self.retest.items() if v['scope']=='input_only'},
-                         {f'API_{i:02}' for i in (2, 4, 6, 19, 20, 21, 22, 23, 24, 26, 27, 29, 30, 31, 32)})
-        self.assertEqual({k for k, v in self.retest.items() if v['scope']=='wmc_only'}, {'API_33'})
-        self.assertEqual(self.retest['API_14']['protocol_id'], 'T1e_cell_type_annotation_baron_v0.2')
-        self.assertEqual(self.retest['API_35']['protocol_id'], 'T2_cellot_ethz_sciplex3_v1')
-        self.assertEqual(self.retest['API_36']['protocol_id'], 'T3_enlight_deeppt_predicted_expression_response_v1')
+                         {'input_tonic_imaging', 'input_nsclc_geomx', 'input_nsclc_spatial', 'input_pancreas_atlas',
+                          'input_islet_diabetes', 'input_bone_marrow', 'input_mouse_hematopoiesis', 'input_healthy_pbmc',
+                          'input_blood_dendritic', 'input_neural_atlas', 'input_single_cell_platforms', 'input_monkey_lung',
+                          'input_rodent_spleen', 'input_chick_retina', 'input_chick_heart'})
+        self.assertEqual({k for k, v in self.retest.items() if v['scope']=='wmc_only'}, {'frozen_embedding_wmc'})
+        self.assertEqual(self.retest['cell_type_baron']['protocol_id'], 'T1e_cell_type_annotation_baron_v0.2')
+        self.assertEqual(self.retest['perturbation_sciplex']['protocol_id'], 'T2_cellot_ethz_sciplex3_v1')
+        self.assertEqual(self.retest['response_deeppt']['protocol_id'], 'T3_enlight_deeppt_predicted_expression_response_v1')
         for path in [ROOT/'third_party/sources.yaml', PLANS/'links.tsv', PLANS/'queue.tsv', PLANS/'retest.tsv']:
             text = read(path).decode('utf-8')
             self.assertNotRegex(text, re.compile(r'(?i)\b(?:zlab|outinglab)\b|(?:^|[\s"\'])(?:/|[a-z]:[\\/])|\\\\'))

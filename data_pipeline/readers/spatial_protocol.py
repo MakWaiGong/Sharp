@@ -8,9 +8,9 @@ STARMAP = 'starmap_mouse_visual_cortex'
 _SLICES = ('151507', '151508', '151509', '151510', '151669', '151670',
            '151671', '151672', '151673', '151674', '151675', '151676')
 _ENTRIES = {
-    'API_10': (DLPFC, 'T1a_spatial_domain_dlpfc_v0.1', _SLICES),
-    'API_12': (OSMFISH, 'T1a_spatial_domain_osmfish_mouse_cortex_v0.1', ('SScortex',)),
-    'API_13': (STARMAP, 'T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1',
+    'spatial_domain_dlpfc': (DLPFC, 'T1a_spatial_domain_dlpfc_v0.1', _SLICES),
+    'spatial_domain_osmfish': (OSMFISH, 'T1a_spatial_domain_osmfish_mouse_cortex_v0.1', ('SScortex',)),
+    'spatial_domain_starmap': (STARMAP, 'T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1',
                ('STARmap_20180505_BY3_1k',)),
 }
 

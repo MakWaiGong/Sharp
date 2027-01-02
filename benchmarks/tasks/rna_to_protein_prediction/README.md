@@ -18,7 +18,7 @@
 
 | 入口 | 数据 ID | 来源契约范围 |
 |---|---|---|
-| `API_28` | `totalvi_GSE150599` | `SLN111` 20,177 个细胞，`SLN208` 19,698 个细胞。每批有 28,692 个 Gene Expression 特征与 210 个 Antibody Capture 特征，评价面板为 199 个 ADT。 |
+| `rna_to_adt_citeseq` | `totalvi_GSE150599` | `SLN111` 20,177 个细胞，`SLN208` 19,698 个细胞。每批有 28,692 个 Gene Expression 特征与 210 个 Antibody Capture 特征，评价面板为 199 个 ADT。 |
 
 以 `source_batch:barcode` 标识细胞，目标限带 ADT 前缀的 Antibody Capture，排除 HTO hash tags 和不区分大小写识别的 isotype controls。RNA 与 ADT 独立锁定特征名、次序及摘要。这里只列来源规模，不代表已获准访问或实读；HTO 不是已验证供体标签。
 
@@ -60,7 +60,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[跨模态契约](../../../docs/contract_representation.md)。获准后 `lab.tasks.open('API_28')`，`get_split(fold=0)`，`load('test', fold=0)` 只取 RNA 和许可键，`targets=None`。每单位交 `sample_ids`、`feature_names`、`values`，按两轴精确标识对齐；换折须更换受控视图和回执。
+见[原生接口](../../../docs/native_benchmarks.md)与[跨模态契约](../../../docs/contract_representation.md)。获准后 `lab.tasks.open('rna_to_adt_citeseq')`，`get_split(fold=0)`，`load('test', fold=0)` 只取 RNA 和许可键，`targets=None`。每单位交 `sample_ids`、`feature_names`、`values`，按两轴精确标识对齐；换折须更换受控视图和回执。
 
 `submit_native` 封存后，`check_native_batch` 无真值核对覆盖；`score_native` / `replay_native` 另获授权才核对实测 ADT。缺真值不得以另一折替代。范围见[建设验收](#建设验收)。
 
@@ -74,7 +74,7 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T4_totalvi_GSE150599_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_28](../../native/protocols/T4_totalvi_GSE150599_zplatform_v1.yaml) 两折来源批次互留，供体独立性未核。 |
+| `T4_totalvi_GSE150599_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [rna_to_adt_citeseq](../../native/protocols/T4_totalvi_GSE150599_zplatform_v1.yaml) 两折来源批次互留，供体独立性未核。 |
 
 ## 13 更新记录
 

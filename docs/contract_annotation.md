@@ -4,16 +4,16 @@
 
 | 入口 | 数据集 / 原协议 ID | 读端划分 | 完整评价名册 |
 |---|---|---|---|
-| API_14 | `baron_GSE84133` / `T1e_cell_type_annotation_baron_v0.2` | 显式整数折 1–4；每折 2/1/1 供体 | `fold=None`，四折折外预测各一次；`human1` 至 `human4` 分别属于测试折 1 至 4 |
-| API_15 | `xin_GSE81608` / `T1e_cell_type_annotation_xin_v1` | `None` 或整数 1；12/3/3 供体 | `Non T2D 11`、`Non T2D 12`、`T2D 6` |
-| API_16 | `segerstolpe_E-MTAB-5061` / `T1e_cell_type_annotation_segerstolpe_v1` | `None` 或整数 1；6/2/2 供体 | `H6`、`T2D4` |
+| cell_type_baron | `baron_GSE84133` / `T1e_cell_type_annotation_baron_v0.2` | 显式整数折 1–4；每折 2/1/1 供体 | `fold=None`，四折折外预测各一次；`human1` 至 `human4` 分别属于测试折 1 至 4 |
+| cell_type_xin | `xin_GSE81608` / `T1e_cell_type_annotation_xin_v1` | `None` 或整数 1；12/3/3 供体 | `Non T2D 11`、`Non T2D 12`、`T2D 6` |
+| cell_type_segerstolpe | `segerstolpe_E-MTAB-5061` / `T1e_cell_type_annotation_segerstolpe_v1` | `None` 或整数 1；6/2/2 供体 | `H6`、`T2D4` |
 
 供体名保留大小写和内部空格。`get_split(fold=...)` 返回 `train`、`validation`、`test` 的冻结供体列表；`list_units()` 只列协议声明的单位，不证明物理文件就绪。Baron v0.1 没有这里要求的独立验证供体，不能代替 v0.2。每个 Baron 折单独授权、单独进程、单独根目录；不同折不共享标签、缓存、训练状态或选模结果。全折评价权限不自动授予任一折的输入权限。
 
 ## 模型视图
 
 ```python
-task = lab.tasks.open('API_14')          # 仅限已被明确授权的用途
+task = lab.tasks.open('cell_type_baron')          # 仅限已被明确授权的用途
 split = task.get_split(fold=1)
 batch = task.load('test', fold=1, unit_id=split['test'][0], load_expression=False)
 assert batch['targets'] is None
@@ -46,7 +46,7 @@ assert batch['targets'] is None
 
 ## 提交与评价端字段
 
-`validate(protocol, roster, predictions)` 仅核对冻结测试名册与提交。`score(protocol, roster, predictions, truth)` 先重新预检，再按供体和细胞键计算；两者都不读文件。以下是 **API_16 合成示例**，三个字典分开保管和传递，真值不进入提交：
+`validate(protocol, roster, predictions)` 仅核对冻结测试名册与提交。`score(protocol, roster, predictions, truth)` 先重新预检，再按供体和细胞键计算；两者都不读文件。以下是 **cell_type_segerstolpe 合成示例**，三个字典分开保管和传递，真值不进入提交：
 
 ```python
 roster = {'units': {
@@ -60,7 +60,7 @@ truth = {'units': {
     'T2D4': {'fold': 1, 'sample_ids': ['c4', 'c5', 'c3'], 'labels': ['beta', 'beta', 'beta']}}}
 ```
 
-- `sample_ids` 是有序非空 `cell_ids` 字符串列表，`labels` 与本对象的 ID 等长同序。三者可独立乱序，但供体、折、每供体的细胞集合必须完全相同。单位内 `fold` 始终用整数，不能用 `true` 或字符串。外层 `protocol.fold` 为 `None` 或合法整数；Baron 指定单折时只能传入该折测试供体。具体样例由[测试模块](../tests/test_native_annotation.py)的 `example('API_14')`、`example('API_15')` 和 `example('API_16')` 生成，均对应 `protocol.fold=None`。
+- `sample_ids` 是有序非空 `cell_ids` 字符串列表，`labels` 与本对象的 ID 等长同序。三者可独立乱序，但供体、折、每供体的细胞集合必须完全相同。单位内 `fold` 始终用整数，不能用 `true` 或字符串。外层 `protocol.fold` 为 `None` 或合法整数；Baron 指定单折时只能传入该折测试供体。具体样例由[测试模块](../tests/test_native_annotation.py)的 `example('cell_type_baron')`、`example('cell_type_xin')` 和 `example('cell_type_segerstolpe')` 生成，均对应 `protocol.fold=None`。
 - 原预测映射需无损转换为上述有键列表，不得直接按行拼接、静默去重或附加真值字段。类别不做字符串转换或跨研究协调。预测沿用有限数字或非空类别字符串，数字不是类别索引，布尔值、空白及 `NaN`、`Inf`、`None`、`null` 等占位无效。真值用原类别字符串；仅 Baron 可用显式 `null` 表示来源无标注，仍须预测并计入未标注数，不能省略该行。不得按预测结果删减名册。真实 Baron 规格为全部有标注，异常缺标须先由保管方核实。
 - **拒收边界**：任何错折、缺漏、重复、非法类型、额外字段、非法标签或无可评参考供体均抛 `ValueError`。来源实现可在个别供体失败后给成功子集诊断均值；当前整批入口在预检即拦截失败提交，不开真值、不返回子集诊断，不将其当成完整结果。预测前须独立冻结实际测试名册并核对批准的完整导出；仅凭供体数、上限或合成样例不能认证实际人群。
 - **计量**：每供体在有参考标签的细胞上算 accuracy 和参考、预测类别并集的 macro-F1（每类 `2TP/(2TP+FP+FN)`，无命中贡献 0）。再按供体等权给 `mean_accuracy`、`median_accuracy`、`mean_macro_f1`、`median_macro_f1`，均越高越好，不按细胞总数加权。上例供体等权平均 accuracy 为 0.75，不是合并细胞的 0.8。返回 `metrics`、`counts`、按协议顺序且不带逐例标识的 `per_donor`、`complete`、`completion_scope`、`fold_complete`。Baron 单折仅 `fold_only`，即使全预测正确也 `complete=False`。小组统计仍留在授权评价环境。完成覆盖不证明真实运行、盲测或排名资格。

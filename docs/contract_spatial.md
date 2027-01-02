@@ -4,9 +4,9 @@
 
 | 入口和来源协议 | 单元与输入范围 | 簇数信息 |
 |---|---|---|
-| `API_10` · `T1a_spatial_domain_dlpfc_v0.1` | DLPFC：151507–151510、151669–151676，逐片，12 片均须提交。协议载明 47,681 个输入 spot，47,329 个有层标注，352 个未标注。 | `oracle_k`：151669–151672 为 5，其余为 7。由公开协议给出，不能从答案求值。 |
-| `API_12` · `T1a_spatial_domain_osmfish_mouse_cortex_v0.1` | `SScortex`；仅源 `Valid == 1`，协议载明 4,839 个细胞、33 个基因。 | 不提供 k，不可用区域标签选簇数。 |
-| `API_13` · `T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1` | `STARmap_20180505_BY3_1k`；全部源细胞，协议载明 1,207 个细胞、1,020 个基因。 | 同上。 |
+| `spatial_domain_dlpfc` · `T1a_spatial_domain_dlpfc_v0.1` | DLPFC：151507–151510、151669–151676，逐片，12 片均须提交。协议载明 47,681 个输入 spot，47,329 个有层标注，352 个未标注。 | `oracle_k`：151669–151672 为 5，其余为 7。由公开协议给出，不能从答案求值。 |
+| `spatial_domain_osmfish` · `T1a_spatial_domain_osmfish_mouse_cortex_v0.1` | `SScortex`；仅源 `Valid == 1`，协议载明 4,839 个细胞、33 个基因。 | 不提供 k，不可用区域标签选簇数。 |
+| `spatial_domain_starmap` · `T1a_spatial_domain_starmap_mouse_visual_cortex_v0.1` | `STARmap_20180505_BY3_1k`；全部源细胞，协议载明 1,207 个细胞、1,020 个基因。 | 同上。 |
 
 正式范围须在入库时独立核对来源版本、逐单元身份、顺序、计数、坐标和表达摘要。上述公开总数不是成员清单；库函数按外部冻结名册核全覆盖，报告实际分母，不用总数猜测成员或填补缺失。DLPFC 的 k 是方法可用信息，不是“预测必须恰有 k 个非空簇”的新验收规则。
 
@@ -15,7 +15,7 @@
 `get_split()` 声明 `applicable=False`、`split='all'`，无训练、验证、测试或折。`list_units()` 仅列协议单元，不证明文件可用。`load()` 只接受 `split=None` 或 `'all'`、`fold=None`；DLPFC 必传一个字符串 `unit_id`，两个单标本可省略。示例（需独立授权的任务对象）：
 
 ```python
-task = lab.tasks.open('API_10')
+task = lab.tasks.open('spatial_domain_dlpfc')
 view = task.load('all', unit_id='151507', load_expression=False)
 unit = view['inputs']['151507']
 assert view['targets'] is None and unit['oracle_k'] == 7
@@ -38,7 +38,7 @@ assert unit['expression'] is None  # 只读轴、坐标及结构，不读表达�
 
 ## 评价侧：三个独立 JSON 对象
 
-`roster`、`predictions`、`truth` 的唯一顶层键是 `units`，其下使用上表完整单元名。每个名册单元仅 `sample_ids`，预测与答案每单元仅 `sample_ids` 和等长的 `labels`。ID 为非空字符串，**以单元和 ID 联合对齐**，同一单元内不得重复，三个对象可各自乱序。示例是缩小的合成 `API_12`，三行分别来自不同保管边界，不是同一个提交文件：
+`roster`、`predictions`、`truth` 的唯一顶层键是 `units`，其下使用上表完整单元名。每个名册单元仅 `sample_ids`，预测与答案每单元仅 `sample_ids` 和等长的 `labels`。ID 为非空字符串，**以单元和 ID 联合对齐**，同一单元内不得重复，三个对象可各自乱序。示例是缩小的合成 `spatial_domain_osmfish`，三行分别来自不同保管边界，不是同一个提交文件：
 
 ```json
 {"units":{"SScortex":{"sample_ids":["a","b","c"]}}}

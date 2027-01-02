@@ -16,36 +16,36 @@ from evaluation import clinical as scoring
 
 DRUGS = dict(ALKi_Alectinib=8, ALKi_Crizotinib=6, PARPi=13, Trastuzumab_1=64,
              Trastuzumab_2=85, Bintrafusp_cesc=16, Bintrafusp_hnsc=33, Bintrafusp_lung=9)
-DATA = {'API_01': 'breast_neoadjuvant_GSE25065', 'API_02': 'tnbc_tonic_imaging',
-        'API_03': 'nsclc_anti_pd1_GSE126044', 'API_04': 'nsclc_dsp_GSE221733',
-        'API_05': 'nsclc_rna_GSE135222', 'API_06': 'nsclc_spatial_GSE271689',
-        'API_07': 'melanoma_GSE91061', 'API_08': 'melanoma_icb_GSE115821',
-        'API_09': 'melanoma_tcells_GSE120575', 'API_11': 'hugo_GSE78220',
-        'API_34': 'compass_GSE176307', 'API_36': 'enlight_deeppt_zenodo'}
-ASSETS = ('API_02', 'API_04', 'API_06')
+DATA = {'drfs_breast_neoadjuvant': 'breast_neoadjuvant_GSE25065', 'input_tonic_imaging': 'tnbc_tonic_imaging',
+        'response_nsclc_immunotherapy': 'nsclc_anti_pd1_GSE126044', 'input_nsclc_geomx': 'nsclc_dsp_GSE221733',
+        'pfs_nsclc_immunotherapy': 'nsclc_rna_GSE135222', 'input_nsclc_spatial': 'nsclc_spatial_GSE271689',
+        'response_melanoma_prcr': 'melanoma_GSE91061', 'response_melanoma_pre': 'melanoma_icb_GSE115821',
+        'response_melanoma_tcells': 'melanoma_tcells_GSE120575', 'response_melanoma_hugo': 'hugo_GSE78220',
+        'response_urothelial_compass': 'compass_GSE176307', 'response_deeppt': 'enlight_deeppt_zenodo'}
+ASSETS = ('input_tonic_imaging', 'input_nsclc_geomx', 'input_nsclc_spatial')
 SCORED = tuple(e for e in DATA if e not in ASSETS)
 POLICY = 'exclude_all_duplicate_occurrences_and_full_date_like_labels_v1'
 
 
 def _protocol(entry):
     dataset = DATA[entry]
-    external = entry in ('API_08', 'API_36')
-    suffix = 'input_access_v1' if entry in ('API_02', 'API_06') else 'zplatform_v1'
-    pid = {'API_01': 'T3_breast_neoadjuvant_GSE25065_z_holdout_v1',
-           'API_09': 'T3_melanoma_tcells_cellbags_response_v1',
-           'API_36': 'T3_enlight_deeppt_predicted_expression_response_v1'}.get(entry, f'T3_{dataset}_{suffix}')
-    task = {'API_01': 'drfs_risk_prediction', 'API_05': 'pfs_risk_prediction'}.get(entry, 'treatment_response_prediction')
+    external = entry in ('response_melanoma_pre', 'response_deeppt')
+    suffix = 'input_access_v1' if entry in ('input_tonic_imaging', 'input_nsclc_spatial') else 'zplatform_v1'
+    pid = {'drfs_breast_neoadjuvant': 'T3_breast_neoadjuvant_GSE25065_z_holdout_v1',
+           'response_melanoma_tcells': 'T3_melanoma_tcells_cellbags_response_v1',
+           'response_deeppt': 'T3_enlight_deeppt_predicted_expression_response_v1'}.get(entry, f'T3_{dataset}_{suffix}')
+    task = {'drfs_breast_neoadjuvant': 'drfs_risk_prediction', 'pfs_nsclc_immunotherapy': 'pfs_risk_prediction'}.get(entry, 'treatment_response_prediction')
     mode = 'external_evaluation' if external else 'patient_holdout'
     p = dict(entry_id=entry, dataset_id=dataset, protocol_id=pid, task_key=task, fold=None,
              evaluation_mode=mode, model_input=dict(feature_selection_policy=POLICY),
              split=dict(seed=None if external else 42, split_unit='patient_id', uses_train_val_test=not external))
-    if entry == 'API_01':
+    if entry == 'drfs_breast_neoadjuvant':
         p['clinical_manifest'] = 'clinical_manifest_z_holdout.json'
-    if entry == 'API_08':
+    if entry == 'response_melanoma_pre':
         p['clinical_evaluation_view'] = 'all_pre_patient_mean'
-    if entry == 'API_09':
+    if entry == 'response_melanoma_tcells':
         p['model_input'].update(post_reference=False, patient_mean_shape=[19, 2], cell_matrix_shape=[5928, 2])
-    if entry == 'API_36':
+    if entry == 'response_deeppt':
         p.update(clinical_manifest='clinical_manifest_predicted_response.json', allow_continuous_scores=True,
                  default_load_split='test')
         p['model_input'].update(stage='author_predicted_expression', units=list(DRUGS))
@@ -59,23 +59,23 @@ def example(entry_id):
     roster, predictions, truth = {}, {}, {}
     if entry_id in ASSETS:
         return {'units': {}}, {'units': {}}, {'units': {}}
-    name = 'z_holdout' if entry_id == 'API_01' else 'cohort'
-    sizes = DRUGS if entry_id == 'API_36' else {name: 7 if entry_id == 'API_08' else 4}
+    name = 'z_holdout' if entry_id == 'drfs_breast_neoadjuvant' else 'cohort'
+    sizes = DRUGS if entry_id == 'response_deeppt' else {name: 7 if entry_id == 'response_melanoma_pre' else 4}
     for unit, count in sizes.items():
         ids = [f'demo{i}' for i in range(count)]
-        if entry_id == 'API_09':
+        if entry_id == 'response_melanoma_tcells':
             ids = [f'Pre_P{9000+i}' for i in range(count)]
         roster[unit] = {'sample_ids': ids}
-        if entry_id in ('API_01', 'API_05'):
+        if entry_id in ('drfs_breast_neoadjuvant', 'pfs_nsclc_immunotherapy'):
             predictions[unit] = dict(sample_ids=ids[::-1], risk=[-3, 1, 1, 3])
             truth[unit] = dict(sample_ids=ids.copy(), event=[1, 1, 0, 1], time=[1, 2, 3, 3])
         else:
-            labels = [int(i < 2) if entry_id == 'API_08' else i % 2 for i in range(count)]
-            if entry_id in ('API_08', 'API_36'):
+            labels = [int(i < 2) if entry_id == 'response_melanoma_pre' else i % 2 for i in range(count)]
+            if entry_id in ('response_melanoma_pre', 'response_deeppt'):
                 predictions[unit] = dict(sample_ids=ids[::-1], scores=[3 * v - 1 for v in labels[::-1]])
             else:
                 predictions[unit] = dict(sample_ids=ids[::-1], probabilities=[0.9, 0.5, 0.5, 0.1])
-            if entry_id == 'API_08':
+            if entry_id == 'response_melanoma_pre':
                 groups = {p: [p + '_a', p + '_b'] if i < 4 else [p + '_a'] for i, p in enumerate(ids)}
                 roster[unit]['source_sample_ids'] = groups
                 specimens = [k for p in ids for k in groups[p]]
@@ -108,8 +108,8 @@ class ClinicalEvaluation(unittest.TestCase):
                 scoring.score(_protocol(entry), *example(entry))
 
     def test_threshold_ties_and_exhaustive_independent_rank_oracle(self):
-        p = _protocol('API_03')
-        r, pred, truth = example('API_03')
+        p = _protocol('response_nsclc_immunotherapy')
+        r, pred, truth = example('response_nsclc_immunotherapy')
         row = pred['units']['cohort']
         # Independent patient-pair AUC and precision at each positive's own threshold.
         for labels in product((0, 1), repeat=4):
@@ -132,7 +132,7 @@ class ClinicalEvaluation(unittest.TestCase):
                 self.assertAlmostEqual(metrics['average_precision'], ap, places=14)
 
     def test_survival_censoring_ties_and_denominator(self):
-        for entry in ('API_01', 'API_05'):
+        for entry in ('drfs_breast_neoadjuvant', 'pfs_nsclc_immunotherapy'):
             p, (r, pred, truth) = _protocol(entry), example(entry)
             name = next(iter(r['units']))
             report = scoring.score(p, r, pred, truth)
@@ -151,8 +151,8 @@ class ClinicalEvaluation(unittest.TestCase):
                     scoring.score(p, r, pred, bad)
 
     def test_external_pre_requires_all_samples_and_consistent_labels(self):
-        p = _protocol('API_08')
-        r, pred, truth = example('API_08')
+        p = _protocol('response_melanoma_pre')
+        r, pred, truth = example('response_melanoma_pre')
         self.assertEqual(scoring.score(p, r, pred, truth)['metrics'], {'roc_auc': 1, 'average_precision': 1})
         row = pred['units']['cohort']
         row['probabilities'] = [0.5] * 7
@@ -168,8 +168,8 @@ class ClinicalEvaluation(unittest.TestCase):
             scoring.validate(p, r, pred)
 
     def test_all_drugs_independent_no_implicit_pooling(self):
-        p = _protocol('API_36')
-        r, pred, truth = example('API_36')
+        p = _protocol('response_deeppt')
+        r, pred, truth = example('response_deeppt')
         scores = pred['units']['PARPi']['scores']
         scores[:] = [-v for v in scores]
         report = scoring.score(p, r, pred, truth)
@@ -184,34 +184,34 @@ class ClinicalEvaluation(unittest.TestCase):
             scoring.score(p, r, pred, truth)
 
     def test_bad_predictions_fail_before_truth(self):
-        p = _protocol('API_03')
-        r, pred, _ = example('API_03')
+        p = _protocol('response_nsclc_immunotherapy')
+        r, pred, _ = example('response_nsclc_immunotherapy')
         for bad in ([True] * 4, ['0'] * 4, [[0]] * 4, [float('inf')] * 4, [0.1, 0.2], [2] * 4, [-1] * 4):
             pred['units']['cohort']['probabilities'] = bad
             with self.assertRaisesRegex(ValueError, 'vector|probabilities'):
                 scoring.score(p, r, pred, None)
         for key in ('scores', 'label', 'risk', 'reason'):
-            bad = example('API_03')[1]
+            bad = example('response_nsclc_immunotherapy')[1]
             bad['units']['cohort'][key] = [1] * 4
             with self.assertRaises(ValueError):
                 scoring.validate(p, r, bad)
         for document in range(3):
             for ids in (['a'] * 4, ['unknown'], ['demo0', 'demo1', 'demo2', 'wrong'], [1, 2, 3, 4]):
-                args = example('API_03')
+                args = example('response_nsclc_immunotherapy')
                 args[document]['units']['cohort']['sample_ids'] = ids
                 with self.assertRaises(ValueError):
                     scoring.score(p, *args)
         for change in (dict(fold=True), dict(fold=1), dict(fold='00'), dict(task_key='pfs_risk_prediction'),
-                       dict(protocol_id='working_split'), dict(entry_id='API_04')):
+                       dict(protocol_id='working_split'), dict(entry_id='input_nsclc_geomx')):
             with self.assertRaises(ValueError):
-                scoring.score({**p, **change}, *example('API_03'))
+                scoring.score({**p, **change}, *example('response_nsclc_immunotherapy'))
 
     def test_synchronized_wrong_scopes_and_ambiguous_truth_are_still_rejected(self):
-        for entry, name in (('API_09', 'cohort'), ('API_36', 'PARPi')):
+        for entry, name in (('response_melanoma_tcells', 'cohort'), ('response_deeppt', 'PARPi')):
             args = example(entry)
             for doc in args:
                 rec = doc['units'][name]
-                if entry == 'API_09':
+                if entry == 'response_melanoma_tcells':
                     rec['sample_ids'][:] = [f'cell{i}' for i in range(4)]
                 else:
                     for vector in rec.values():
@@ -219,13 +219,13 @@ class ClinicalEvaluation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 scoring.validate(_protocol(entry), *args[:2])
         for field, value in (('label', [1, 2, 0, 1]), ('label', [0, .5, 1, 0]), ('time', [1] * 4)):
-            r, pred, truth = example('API_03')
+            r, pred, truth = example('response_nsclc_immunotherapy')
             truth['units']['cohort'][field] = value
             with self.assertRaises(ValueError):
-                scoring.score(_protocol('API_03'), r, pred, truth)
+                scoring.score(_protocol('response_nsclc_immunotherapy'), r, pred, truth)
         r['units']['cohort']['label'] = [0] * 4
         with self.assertRaises(ValueError):
-            scoring.validate(_protocol('API_03'), r, pred)
+            scoring.validate(_protocol('response_nsclc_immunotherapy'), r, pred)
 
 
 def _dump(path, value):
@@ -239,15 +239,15 @@ def _hash(path):
 
 
 def _roles(entry, count=0):
-    if entry == 'API_08':
+    if entry == 'response_melanoma_pre':
         mapping = example(entry)[0]['units']['cohort']['source_sample_ids']
         return [(s, p, 'PRE Immune Checkpoint Blockade Therapy', 'train') for p, ids in mapping.items() for s in ids]
-    if entry == 'API_09':
+    if entry == 'response_melanoma_tcells':
         roles = ['train'] * 11 + ['validation'] * 4 + ['test'] * 4
         return [(f'Pre_P{i}', f'P{i}', 'Pre', split) for i, split in enumerate(roles, 8985)]
-    if entry == 'API_36':
+    if entry == 'response_deeppt':
         return [(f'demo{i}', f'demo{i}', 'author', 'test') for i in range(count)]
-    if entry == 'API_04':
+    if entry == 'input_nsclc_geomx':
         return [('a', 'group', 'unknown', 'all'), ('b', 'group', 'unknown', 'all')]
     return [('a', 'same', 'Pre', 'train'), ('b', 'same', 'Pre', 'train'), ('c', 'other', 'Pre', 'validation'),
             *[(f'demo{i}', f'held{i}', 'Pre', 'test') for i in range(4)]]
@@ -260,33 +260,33 @@ def _write_cohort(root, entry):
     folder = root / 'prepared/zplatform_v1'
     folder.mkdir(parents=True)
     manifest = dict(dataset_id=DATA[entry], evaluation_scope='synthetic', units={})
-    if entry == 'API_36':
+    if entry == 'response_deeppt':
         manifest['variant'] = 'predicted_expression_response'
-    names = ['0001', 'Probe_A'] if entry == 'API_09' else ['dup', '0001', '1-Mar', 'Probe_A', 'dup', ' ']
-    units = DRUGS if entry == 'API_36' else {'z_holdout' if entry == 'API_01' else 'cohort': 0}
+    names = ['0001', 'Probe_A'] if entry == 'response_melanoma_tcells' else ['dup', '0001', '1-Mar', 'Probe_A', 'dup', ' ']
+    units = DRUGS if entry == 'response_deeppt' else {'z_holdout' if entry == 'drfs_breast_neoadjuvant' else 'cohort': 0}
     views = {}
     for unit, n in units.items():
         rows = _roles(entry, n)
-        kind = 'survival' if entry in ('API_01', 'API_05') else 'binary'
-        spec = dict(target_kind=None if entry == 'API_04' else kind, observations=unit + '_observations.csv',
+        kind = 'survival' if entry in ('drfs_breast_neoadjuvant', 'pfs_nsclc_immunotherapy') else 'binary'
+        spec = dict(target_kind=None if entry == 'input_nsclc_geomx' else kind, observations=unit + '_observations.csv',
                     features=unit + '_features.json', feature_identity_selection=unit + '_selection.json',
                     expression=unit + '_expression.npy', expression_scale='deposited (synthetic)',
                     training_targets='never_read_training.csv', evaluation_targets='never_read_evaluation.csv',
-                    author_baseline_predictions='never_read_ems.csv', split_available=entry != 'API_04')
+                    author_baseline_predictions='never_read_ems.csv', split_available=entry != 'input_nsclc_geomx')
         manifest['units'][unit] = spec
         (folder / spec['observations']).write_text('sample_id,patient_id,timepoint,split\n' + ''.join(
             ','.join(row) + '\n' for row in rows), encoding='utf-8')
         digest = _dump(folder / spec['features'], names)
         _dump(folder / spec['feature_identity_selection'], dict(policy=POLICY, source_features_sha256=digest,
-                                                               selected_indices=[0, 1] if entry == 'API_09' else [1, 3]))
+                                                               selected_indices=[0, 1] if entry == 'response_melanoma_tcells' else [1, 3]))
         x = np.arange(len(rows) * len(names), dtype=float).reshape(len(rows), len(names))
         np.save(folder / spec['expression'], x)
-        namespace = {'API_01': 'affymetrix_u133a_probe_id', 'API_04': 'geomx_probe_target_id',
-                     'API_05': 'ensembl_gene_id_with_version', 'API_07': 'ncbi_entrez_gene_id',
-                     'API_36': 'author_submitted_gene_label'}.get(entry, 'submitted_gene_label')
-        views[unit] = dict(shape=[7 if entry == 'API_08' else len(rows), 2], source_feature_count=len(names),
+        namespace = {'drfs_breast_neoadjuvant': 'affymetrix_u133a_probe_id', 'input_nsclc_geomx': 'geomx_probe_target_id',
+                     'pfs_nsclc_immunotherapy': 'ensembl_gene_id_with_version', 'response_melanoma_prcr': 'ncbi_entrez_gene_id',
+                     'response_deeppt': 'author_submitted_gene_label'}.get(entry, 'submitted_gene_label')
+        views[unit] = dict(shape=[7 if entry == 'response_melanoma_pre' else len(rows), 2], source_feature_count=len(names),
                            excluded_feature_count=len(names) - 2, feature_identifier_namespace=namespace)
-        if entry in ('API_08', 'API_36', 'API_04'):
+        if entry in ('response_melanoma_pre', 'response_deeppt', 'input_nsclc_geomx'):
             continue
         directory = root / 'prepared/clinical_supervision_v1' / entry / unit
         directory.mkdir(parents=True)
@@ -298,7 +298,7 @@ def _write_cohort(root, entry):
                 value = f'{i + 0.5},{i % 2}' if kind == 'survival' else str(i % 2)
                 text.append(f'{ids[i]},{value}')
             (directory / (role + '.csv')).write_text('\n'.join(text) + '\n', encoding='utf-8')
-        if entry == 'API_09':
+        if entry == 'response_melanoma_tcells':
             cells = root / 'prepared/cellbags_v1'
             genes = _dump(cells / 'gene_names.json', names)
             source = {spec[k]: _hash(folder / spec[k]) for k in ('observations', 'features', 'expression',
@@ -314,7 +314,7 @@ def _write_cohort(root, entry):
                 bags['patients'][patient] = dict(split=role, timepoint='PRE', shape=[312, 2],
                                                  expression=array, cell_ids=ids)
             _dump(cells / 'cellbags_manifest.json', bags)
-    if entry != 'API_09':
+    if entry != 'response_melanoma_tcells':
         p['model_input']['feature_identity_views'] = views
     _dump(folder / p.get('clinical_manifest', 'clinical_manifest.json'), manifest)
     return p
@@ -331,9 +331,9 @@ class ClinicalReaders(unittest.TestCase):
         return clinical.make_reader(p['dataset_id'], self.root, p)
 
     def test_unusable_supervision_does_not_block_independent_input_access(self):
-        p = _write_cohort(self.root, 'API_03')
+        p = _write_cohort(self.root, 'response_nsclc_immunotherapy')
         reader = self.open(p)
-        target = self.root / 'prepared/clinical_supervision_v1/API_03/cohort/train.csv'
+        target = self.root / 'prepared/clinical_supervision_v1/response_nsclc_immunotherapy/cohort/train.csv'
         original = clinical.table
 
         def restricted(path, columns):
@@ -355,12 +355,12 @@ class ClinicalReaders(unittest.TestCase):
     def test_all_clinical_matrices_match_by_id_no_mixed_truth(self):
         import numpy as np
 
-        for entry in ('API_01', 'API_03', 'API_05', 'API_07', 'API_11', 'API_34'):
+        for entry in ('drfs_breast_neoadjuvant', 'response_nsclc_immunotherapy', 'pfs_nsclc_immunotherapy', 'response_melanoma_prcr', 'response_melanoma_hugo', 'response_urothelial_compass'):
             with self.subTest(entry=entry):
                 folder = self.root / entry
                 p = _write_cohort(folder, entry)
                 reader = clinical.make_reader(DATA[entry], folder, p)
-                unit = 'z_holdout' if entry == 'API_01' else 'cohort'
+                unit = 'z_holdout' if entry == 'drfs_breast_neoadjuvant' else 'cohort'
                 self.assertEqual(reader.list_units(), [{'unit_id': unit}])
                 splits = reader.get_split(fold='0')['units'][unit]
                 self.assertEqual(splits['train'], ['a', 'b'])
@@ -373,7 +373,7 @@ class ClinicalReaders(unittest.TestCase):
                 self.assertNotIsInstance(x['expression'], np.memmap)
                 y = loaded['targets'][unit]
                 self.assertEqual(y['sample_ids'], ['a', 'b'])
-                if entry in ('API_01', 'API_05'):
+                if entry in ('drfs_breast_neoadjuvant', 'pfs_nsclc_immunotherapy'):
                     np.testing.assert_array_equal(y['time'], [.5, 1.5])
                     np.testing.assert_array_equal(y['event'], [0, 1])
                 else:
@@ -389,7 +389,7 @@ class ClinicalReaders(unittest.TestCase):
                 self.assertEqual(reader.load('all')['inputs'][unit]['shape'], [7, 2])
 
     def test_strict_patient_grouping_pre_and_isolated_supervision(self):
-        p = _write_cohort(self.root, 'API_11')
+        p = _write_cohort(self.root, 'response_melanoma_hugo')
         path = self.root / 'prepared/zplatform_v1/cohort_observations.csv'
         original = path.read_text()
         for text in (original.replace('b,same,Pre,train', 'b,same,Pre,test'), original.replace('Pre', 'On'),
@@ -399,7 +399,7 @@ class ClinicalReaders(unittest.TestCase):
                 self.open(p)
         path.write_text(original)
         reader = self.open(p)
-        labels = self.root / 'prepared/clinical_supervision_v1/API_11/cohort/train.csv'
+        labels = self.root / 'prepared/clinical_supervision_v1/response_melanoma_hugo/cohort/train.csv'
         labels.write_text('sample_id,label\na,1\nb,0\nc,1\n')
         with self.assertRaises(ValueError):
             reader.load('train')
@@ -412,13 +412,13 @@ class ClinicalReaders(unittest.TestCase):
     def test_pre_only_per_patient_mean_and_empty_external_roles(self):
         import numpy as np
 
-        p = _write_cohort(self.root, 'API_08')
+        p = _write_cohort(self.root, 'response_melanoma_pre')
         reader = self.open(p)
         self.assertIsNone(reader.get_split()['seed'])
         out = reader.load()
         self.assertTrue(out['split'] == 'test' and out['targets'] is None)
         x = out['inputs']['cohort']
-        self.assertEqual(x['source_sample_ids'], example('API_08')[0]['units']['cohort']['source_sample_ids'])
+        self.assertEqual(x['source_sample_ids'], example('response_melanoma_pre')[0]['units']['cohort']['source_sample_ids'])
         self.assertEqual(x['shape'], [7, 2])
         np.testing.assert_array_equal(x['expression'][0], [4., 6.])
         for split in ('train', 'validation'):
@@ -431,7 +431,7 @@ class ClinicalReaders(unittest.TestCase):
             self.open(p)
 
     def test_drug_inputs_preserve_all_eight_external_units_no_authors_or_targets(self):
-        p = _write_cohort(self.root, 'API_36')
+        p = _write_cohort(self.root, 'response_deeppt')
         reader = self.open(p)
         self.assertEqual(reader.list_units(), [{'unit_id': k} for k in DRUGS])
         loaded = reader.load()
@@ -452,7 +452,7 @@ class ClinicalReaders(unittest.TestCase):
     def test_pre_cell_bags_full_identity_and_readonly_mapping(self):
         import numpy as np
 
-        p = _write_cohort(self.root, 'API_09')
+        p = _write_cohort(self.root, 'response_melanoma_tcells')
         reader = self.open(p)
         split = reader.get_split()['units']['cohort']
         self.assertEqual([len(split[k]) for k in ('train', 'validation', 'test')], [11, 4, 4])
@@ -493,7 +493,7 @@ class ClinicalReaders(unittest.TestCase):
             self.open(p)
 
     def test_input_only_roi_and_path_guards(self):
-        p = _write_cohort(self.root, 'API_04')
+        p = _write_cohort(self.root, 'input_nsclc_geomx')
         reader = self.open(p)
         self.assertFalse(reader.get_split()['applicable'])
         self.assertIsNone(reader.load()['targets'])
@@ -521,7 +521,7 @@ def _write_assets(root, entry):
     folder.mkdir(parents=True)
     doc = dict(dataset_id=DATA[entry], capabilities=dict(load=True, split=False, evaluate=False), units={},
                source={'sha256_before': '0' * 64}, evaluation_scope='synthetic input-only')
-    if entry == 'API_06':
+    if entry == 'input_nsclc_spatial':
         doc.update(modality='geomx_probe_counts', feature_identifier_namespace='GeoMx.RTS_probe_id',
                    value_scale='deposited nonnegative integer DCC Code_Summary counts')
         for i, counts in enumerate(('A,1\nB,1\n', 'B,45\nC,30\nD,0\n')):
@@ -581,7 +581,7 @@ class ClinicalAssets(unittest.TestCase):
     def test_dcc_per_segment_order_low_count_no_padding_or_imagined_patient(self):
         import numpy as np
 
-        p, _ = _write_assets(self.root, 'API_06')
+        p, _ = _write_assets(self.root, 'input_nsclc_spatial')
         reader = self.open(p)
         self.assertFalse(reader.get_split()['applicable'])
         self.assertEqual([u['shape'] for u in reader.list_units()], [[1, 2], [1, 3]])
@@ -600,7 +600,7 @@ class ClinicalAssets(unittest.TestCase):
             np.testing.assert_array_equal(out['expression'], [values])
 
     def test_dcc_integrity_negatives_duplicate_or_wrong_segment(self):
-        p, doc = _write_assets(self.root, 'API_06')
+        p, doc = _write_assets(self.root, 'input_nsclc_spatial')
         path = self.folder / 'unit0.dcc.gz'
         text = gzip.decompress(path.read_bytes()).decode()
         reader = self.open(p)
@@ -623,7 +623,7 @@ class ClinicalAssets(unittest.TestCase):
     def test_tonic_metadata_filtered_and_h5ad_bounded_with_original_axes(self):
         import numpy as np
 
-        p, doc = _write_assets(self.root, 'API_02')
+        p, doc = _write_assets(self.root, 'input_tonic_imaging')
         reader = self.open(p)
         with self.assertRaises(ValueError):
             reader.load()
@@ -650,7 +650,7 @@ class ClinicalAssets(unittest.TestCase):
     def test_tonic_reject_changed_signature_axis_and_external_storage(self):
         import h5py
 
-        p, doc = _write_assets(self.root, 'API_02')
+        p, doc = _write_assets(self.root, 'input_tonic_imaging')
         path = self.folder / 'adata_processed.h5ad'
         reader = self.open(p)
         with h5py.File(path, 'r+') as data:

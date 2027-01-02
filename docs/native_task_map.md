@@ -8,15 +8,15 @@
 
 | 导航 | 问题与档案 | 候选评价范围 | 交付什么，在哪里读出 |
 |---|---|---|---|
-| I1 | [空间域识别](../benchmarks/tasks/spatial_domain_identification/README.md) | `API_10`、`API_12`、`API_13` | 逐点域簇 → 切片或标本 ARI、NMI；DLPFC 给定域数，两种小鼠标本不给。 |
-| I2 | [细胞类型注释](../benchmarks/tasks/cell_type_annotation/README.md) | `API_14`、`API_15`、`API_16` | 逐细胞类型 → 留出供体 Accuracy、Macro-F1。 |
-| I3 | [跨批次整合](../benchmarks/tasks/batch_integration/README.md) | `API_25` | 联合拟合的细胞向量 → 类型保留与类型内批次混合两个 ASW 分量。 |
-| I4 | [RNA → 蛋白丰度预测](../benchmarks/tasks/rna_to_protein_prediction/README.md) | `API_28` | 留出批次的细胞 × ADT → 全元素 MAE、逐蛋白相关宏均值。 |
-| I5 | [冻结细胞表征评价](../benchmarks/tasks/frozen_cell_embedding/README.md) | `API_33` | 不在目标集拟合的向量 → 两项 ASW；仅 WMC，149 单元、57,216 个 ID。 |
-| II-A | [扰动后细胞分布预测](../benchmarks/tasks/perturbation_distribution_prediction/README.md) | `API_17`、`API_18`、`API_35` | 非配对群体 → 分实验和条件报 MMD、均值距离与相关；最后一项仅 sci-Plex3。 |
-| III-R | [治疗响应预测](../benchmarks/tasks/treatment_response_prediction/README.md) | `API_03`、`API_07`、`API_08`、`API_09`、`API_11`、`API_34`、`API_36` | 响应概率或获准的固定评分 → 单元内 AUROC、AP；概率另报 Accuracy。预测表达至响应的 8 个外测单元不混池。 |
-| III-D | [无远处复发生存风险](../benchmarks/tasks/drfs_risk_prediction/README.md) | `API_01` | 连续风险 → 按 DRFS 可比患者对算 C-index。 |
-| III-P | [无进展生存风险](../benchmarks/tasks/pfs_risk_prediction/README.md) | `API_05` | 连续风险 → 按 PFS 可比患者对算 C-index。 |
+| I1 | [空间域识别](../benchmarks/tasks/spatial_domain_identification/README.md) | `spatial_domain_dlpfc`、`spatial_domain_osmfish`、`spatial_domain_starmap` | 逐点域簇 → 切片或标本 ARI、NMI；DLPFC 给定域数，两种小鼠标本不给。 |
+| I2 | [细胞类型注释](../benchmarks/tasks/cell_type_annotation/README.md) | `cell_type_baron`、`cell_type_xin`、`cell_type_segerstolpe` | 逐细胞类型 → 留出供体 Accuracy、Macro-F1。 |
+| I3 | [跨批次整合](../benchmarks/tasks/batch_integration/README.md) | `batch_integration_lung` | 联合拟合的细胞向量 → 类型保留与类型内批次混合两个 ASW 分量。 |
+| I4 | [RNA → 蛋白丰度预测](../benchmarks/tasks/rna_to_protein_prediction/README.md) | `rna_to_adt_citeseq` | 留出批次的细胞 × ADT → 全元素 MAE、逐蛋白相关宏均值。 |
+| I5 | [冻结细胞表征评价](../benchmarks/tasks/frozen_cell_embedding/README.md) | `frozen_embedding_wmc` | 不在目标集拟合的向量 → 两项 ASW；仅 WMC，149 单元、57,216 个 ID。 |
+| II-A | [扰动后细胞分布预测](../benchmarks/tasks/perturbation_distribution_prediction/README.md) | `perturbation_kang`、`perturbation_gbm`、`perturbation_sciplex` | 非配对群体 → 分实验和条件报 MMD、均值距离与相关；最后一项仅 sci-Plex3。 |
+| III-R | [治疗响应预测](../benchmarks/tasks/treatment_response_prediction/README.md) | `response_nsclc_immunotherapy`、`response_melanoma_prcr`、`response_melanoma_pre`、`response_melanoma_tcells`、`response_melanoma_hugo`、`response_urothelial_compass`、`response_deeppt` | 响应概率或获准的固定评分 → 单元内 AUROC、AP；概率另报 Accuracy。预测表达至响应的 8 个外测单元不混池。 |
+| III-D | [无远处复发生存风险](../benchmarks/tasks/drfs_risk_prediction/README.md) | `drfs_breast_neoadjuvant` | 连续风险 → 按 DRFS 可比患者对算 C-index。 |
+| III-P | [无进展生存风险](../benchmarks/tasks/pfs_risk_prediction/README.md) | `pfs_nsclc_immunotherapy` | 连续风险 → 按 PFS 可比患者对算 C-index。 |
 
 相同算法不决定任务归属。例：编码器可在目标集联合拟合时选 I3，要求冻结且评 WMC 时选 I5；两者共用指标也不共享分母。预测表达作**输入**、二元响应作**输出**时选 III-R；若输出是表达，须另找对应协议。DRFS 和 PFS 虽共用 C-index，但事件定义不同，分别建档。
 
@@ -57,21 +57,21 @@
 
 | 输入入口 | `dataset_id` | 不计分的边界 |
 |---|---|---|
-| `API_02` | `tnbc_tonic_imaging` | 影像、患者和时点说明不构成已验证的结局映射。 |
-| `API_04` | `nsclc_dsp_GSE221733` | ROI 视图不等于患者级 PFS；不报 ROI 响应分。 |
-| `API_06` | `nsclc_spatial_GSE271689` | DCC 数据缺已验证的患者与结局对应。 |
-| `API_19` | `scib_GSE81076` | 胰腺表达资源，不拆分论文整合总分。 |
-| `API_20` | `scib_GSE86469` | 胰腺表达资源，不代入 I3 名册。 |
-| `API_21` | `scib_GSE120221` | 免疫表达资源，未建立本范围独立评分。 |
-| `API_22` | `scib_GSE107727` | 免疫表达资源，批次范围另核。 |
-| `API_23` | `scib_GSE115189` | 免疫表达资源，细胞类型参考另核。 |
-| `API_24` | `scib_GSE94820` | 免疫表达资源，不能接用其他队列评价标签。 |
-| `API_26` | `scib_scarches_GSE110823` | 脑组织表达资源，整合与参考映射须分清。 |
-| `API_27` | `multivi_GSE132044` | 仅 RNA；不具备配对 ATAC 真值，不能当跨模态评价。 |
-| `API_29` | `uce_GSE156755` | 表征输入，不是 WMC 名册。 |
-| `API_30` | `uce_GSE132642` | 表征输入，不是 WMC 名册。 |
-| `API_31` | `uce_GSE159107` | 表征输入，不是 WMC 名册。 |
-| `API_32` | `uce_GSE149457` | 表征输入，不是 WMC 名册。 |
+| `input_tonic_imaging` | `tnbc_tonic_imaging` | 影像、患者和时点说明不构成已验证的结局映射。 |
+| `input_nsclc_geomx` | `nsclc_dsp_GSE221733` | ROI 视图不等于患者级 PFS；不报 ROI 响应分。 |
+| `input_nsclc_spatial` | `nsclc_spatial_GSE271689` | DCC 数据缺已验证的患者与结局对应。 |
+| `input_pancreas_atlas` | `scib_GSE81076` | 胰腺表达资源，不拆分论文整合总分。 |
+| `input_islet_diabetes` | `scib_GSE86469` | 胰腺表达资源，不代入 I3 名册。 |
+| `input_bone_marrow` | `scib_GSE120221` | 免疫表达资源，未建立本范围独立评分。 |
+| `input_mouse_hematopoiesis` | `scib_GSE107727` | 免疫表达资源，批次范围另核。 |
+| `input_healthy_pbmc` | `scib_GSE115189` | 免疫表达资源，细胞类型参考另核。 |
+| `input_blood_dendritic` | `scib_GSE94820` | 免疫表达资源，不能接用其他队列评价标签。 |
+| `input_neural_atlas` | `scib_scarches_GSE110823` | 脑组织表达资源，整合与参考映射须分清。 |
+| `input_single_cell_platforms` | `multivi_GSE132044` | 仅 RNA；不具备配对 ATAC 真值，不能当跨模态评价。 |
+| `input_monkey_lung` | `uce_GSE156755` | 表征输入，不是 WMC 名册。 |
+| `input_rodent_spleen` | `uce_GSE132642` | 表征输入，不是 WMC 名册。 |
+| `input_chick_retina` | `uce_GSE159107` | 表征输入，不是 WMC 名册。 |
+| `input_chick_heart` | `uce_GSE149457` | 表征输入，不是 WMC 名册。 |
 
 ## 如何使用档案
 
@@ -89,7 +89,7 @@
 from tme_lab import Lab
 
 lab = Lab()
-main = lab.results.reported(kind='paper_current', entry_id='API_10')
+main = lab.results.reported(kind='paper_current', entry_id='spatial_domain_dlpfc')
 extra = lab.results.reported(kind='spatial_supplement', task_key='spatial_domain_identification')
 print(main['count'], main['rankable'], extra['counts'])
 ```

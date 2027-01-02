@@ -20,7 +20,7 @@ def effective_fold(protocol, family):
         return fold_for(entry, f)
     if family == 'annotation':
         from .readers.annotation_contract import protocol_splits, selected_fold
-        if entry == 'API_14' and f is None:
+        if entry == 'cell_type_baron' and f is None:
             return None  # complete out-of-fold scoring only, not a four-fold reader
         return selected_fold(protocol_splits(protocol), f)
     if family == 'clinical' and protocol['task_key']:
@@ -33,11 +33,11 @@ def effective_fold(protocol, family):
 
 def _representation(entry, fold, stages, names):
     from .readers.representation_contract import ADT_BATCHES, RNA_UNITS
-    if entry in ('API_27', 'API_28'):
-        units = ADT_BATCHES if entry == 'API_28' else RNA_UNITS
+    if entry in ('input_single_cell_platforms', 'rna_to_adt_citeseq'):
+        units = ADT_BATCHES if entry == 'rna_to_adt_citeseq' else RNA_UNITS
         required = {PREPARED + u + ext for u in units for ext in ('.json', '.rna.h5')}
         allowed = required.copy()
-        if entry == 'API_28' and 'train' in stages:
+        if entry == 'rna_to_adt_citeseq' and 'train' in stages:
             allowed.add(f'{PREPARED}training/fold_{fold}/{ADT_BATCHES[1 - fold]}.protein.h5')
         return required <= names <= allowed
     metadata = PREPARED + 'inputs/'
@@ -51,9 +51,9 @@ def _representation(entry, fold, stages, names):
 
 
 def _clinical(entry, stages, names):
-    if entry in ('API_02', 'API_06'):
+    if entry in ('input_tonic_imaging', 'input_nsclc_spatial'):
         product = (r'(?:source_tables/)?feature_metadata\.csv|adata_processed\.h5ad|(?:units/)?[^/]+\.npz'
-                   if entry == 'API_02' else r'(?:dcc/)?[^/]+\.dcc\.gz')
+                   if entry == 'input_tonic_imaging' else r'(?:dcc/)?[^/]+\.dcc\.gz')
         return all(re.fullmatch(r'prepared/input_access_v1/(?:manifest\.json|' + product + ')', n) for n in names)
     for n in names:
         if n.startswith(PREPARED):
@@ -61,12 +61,12 @@ def _clinical(entry, stages, names):
             if ('/' in leaf or not leaf.endswith(('.json', '.npy', 'observations.csv', 'obs.csv'))
                     or re.search(r'target|truth|prediction|label|outcome', leaf, re.I)):
                 return False
-        elif entry == 'API_09' and re.fullmatch(
+        elif entry == 'response_melanoma_tcells' and re.fullmatch(
                 r'prepared/cellbags_v1/(?:cellbags_manifest\.json|gene_names\.json|P\d+(?:_cell_ids\.json|\.npy))', n):
             continue
         else:
             part = re.fullmatch(r'prepared/clinical_supervision_v1/' + entry + r'/[^/]+/(train|validation)\.csv', n)
-            if not part or part[1] not in stages or entry in ('API_04', 'API_08', 'API_36'):
+            if not part or part[1] not in stages or entry in ('input_nsclc_geomx', 'response_melanoma_pre', 'response_deeppt'):
                 return False
     return True
 
@@ -83,7 +83,7 @@ def check_products(protocol, family, stages, files, fold):
     elif family == 'annotation':
         from .readers.annotation_contract import protocol_splits
         splits = protocol_splits(protocol)
-        if entry == 'API_14' and fold is None:
+        if entry == 'cell_type_baron' and fold is None:
             check(stages == ['test'], 'out-of-fold review requires test-only exports')
             for number in splits:
                 prefix = f'fold_{number}/'
@@ -123,7 +123,7 @@ def check_products(protocol, family, stages, files, fold):
     else:
         from .readers.spatial_protocol import spatial_units
         units = spatial_units(protocol)
-        if entry == 'API_10':
+        if entry == 'spatial_domain_dlpfc':
             allowed = {f'files/h5/{u}_filtered_feature_bc_matrix.h5' for u in units}
             allowed.update(f'files/10x/{u}/tissue_positions_list.txt' for u in units)
         else:

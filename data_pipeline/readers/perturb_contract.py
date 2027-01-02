@@ -9,11 +9,11 @@ from data_pipeline.local import check
 GAMMAS = (2., 1., .5, .1, .01, .005)
 DIRECTIONS = {'mmd_rbf': 'minimize', 'l2_means': 'minimize', 'r2_means': 'maximize'}
 _SCOPES = {
-    'API_17': ('cellot_GSE96583', 'T2_cellot_GSE96583_v1', 'kang', 'ood:101',
+    'perturbation_kang': ('cellot_GSE96583', 'T2_cellot_GSE96583_v1', 'kang', 'ood:101',
                'condition', 'sample_id', 'ctrl', ['stim']),
-    'API_18': ('cellot_GSE148842', 'T2_cellot_GSE148842_v1', 'gbm', 'ood:PW034',
+    'perturbation_gbm': ('cellot_GSE148842', 'T2_cellot_GSE148842_v1', 'gbm', 'ood:PW034',
                'perturbation', 'sample', 'control', ['panobinostat']),
-    'API_35': ('cellot_ethz_609681', 'T2_cellot_ethz_sciplex3_v1', 'sciplex3', 'iid',
+    'perturbation_sciplex': ('cellot_ethz_609681', 'T2_cellot_ethz_sciplex3_v1', 'sciplex3', 'iid',
                'drug', None, 'control', None),
 }
 # The nine published unit IDs, not all drugs in the preparation or the 4i bundle.

@@ -14,22 +14,22 @@ from evaluation.annotation import score, validate
 
 
 _ENTRIES = {
-    'API_14': ('baron_GSE84133', 'baron_v0.2'),
-    'API_15': ('xin_GSE81608', 'xin_v1'),
-    'API_16': ('segerstolpe_E-MTAB-5061', 'segerstolpe_v1'),
+    'cell_type_baron': ('baron_GSE84133', 'baron_v0.2'),
+    'cell_type_xin': ('xin_GSE81608', 'xin_v1'),
+    'cell_type_segerstolpe': ('segerstolpe_E-MTAB-5061', 'segerstolpe_v1'),
 }
 _SIZES = {'human1': 1937, 'human2': 1724, 'human3': 3605, 'human4': 1303}
 _ROLES = ['train', 'validation', 'test']
 _FIXED = {
-    'API_15': (['Non T2D ' + str(i) for i in range(1, 9)] + ['T2D 1', 'T2D 2', 'T2D 3', 'T2D 4'],
+    'cell_type_xin': (['Non T2D ' + str(i) for i in range(1, 9)] + ['T2D 1', 'T2D 2', 'T2D 3', 'T2D 4'],
                ['Non T2D 9', 'Non T2D 10', 'T2D 5'], ['Non T2D 11', 'Non T2D 12', 'T2D 6']),
-    'API_16': (['H1', 'H2', 'H3', 'H4', 'T2D1', 'T2D2'], ['H5', 'T2D3'], ['H6', 'T2D4']),
+    'cell_type_segerstolpe': (['H1', 'H2', 'H3', 'H4', 'T2D1', 'T2D2'], ['H5', 'T2D3'], ['H6', 'T2D4']),
 }
 
 
 def _protocol(entry):
     dataset, suffix = _ENTRIES[entry]
-    baron = entry == 'API_14'
+    baron = entry == 'cell_type_baron'
     split = dict(uses_train_val_test=True, applicable=True, split_unit='donor', n_folds=4 if baron else 1)
     labels = dict(role='evaluation_only', oracle_k=False, used_as_model_input=False,
                   train_labels=dict(available=True, allowed_for_training=True),
@@ -52,10 +52,10 @@ def _protocol(entry):
 
 
 def _counts(entry):
-    if entry == 'API_14':
+    if entry == 'cell_type_baron':
         return _SIZES.copy()
     donors = sorted(sum(_FIXED[entry], []))
-    if entry == 'API_15':
+    if entry == 'cell_type_xin':
         return {d: 89 if i < 16 else 88 for i, d in enumerate(donors)}
     return {d: 3 if d == 'T2D4' else 2 for d in donors}
 
@@ -70,10 +70,10 @@ def example(entry_id):
     """Fresh test-only payloads for the complete scope (protocol fold=None)."""
     if entry_id not in _ENTRIES:
         raise ValueError('unknown annotation example')
-    donors = list(_SIZES) if entry_id == 'API_14' else _FIXED[entry_id][2]
+    donors = list(_SIZES) if entry_id == 'cell_type_baron' else _FIXED[entry_id][2]
     roster, predictions, truth = {}, {}, {}
     for i, donor in enumerate(donors):
-        fold = i + 1 if entry_id == 'API_14' else 1
+        fold = i + 1 if entry_id == 'cell_type_baron' else 1
         ids = _cells(entry_id, donor)
         actual = ['alpha' if j % 2 == 0 else 'beta' for j in range(len(ids))]
         guessed = ['unseen' if j == i else v for j, v in enumerate(actual)]
@@ -93,13 +93,13 @@ def _export(root, protocol, role, fold=1, *, matrices=True):
     """Create only the permitted role. Test references do not exist in this fixture."""
     entry = protocol['entry_id']
     counts = _counts(entry)
-    split = protocol['split']['folds'][fold - 1] if entry == 'API_14' else protocol['split']
+    split = protocol['split']['folds'][fold - 1] if entry == 'cell_type_baron' else protocol['split']
     folder = root / 'prepared' / 'annotation_v1' / role
     folder.mkdir(parents=True, exist_ok=True)
-    genes = (['g' + str(i) for i in range(20125)] if entry == 'API_14' else
-             ['202', '11'] if entry == 'API_15' else ['Z', 'A'])
+    genes = (['g' + str(i) for i in range(20125)] if entry == 'cell_type_baron' else
+             ['202', '11'] if entry == 'cell_type_xin' else ['Z', 'A'])
     view = dict(schema=1, dataset_id=protocol['dataset_id'], protocol_id=protocol['protocol_id'],
-                fold=fold, split=role, source_scale='raw_umi_counts' if entry == 'API_14' else 'RPKM',
+                fold=fold, split=role, source_scale='raw_umi_counts' if entry == 'cell_type_baron' else 'RPKM',
                 n_genes=len(genes), genes_sha256=_dump(folder / 'genes.json', genes),
                 cell_counts=counts, units={})
     for donor in split[role + '_donors']:
@@ -114,7 +114,7 @@ def _export(root, protocol, role, fold=1, *, matrices=True):
         if matrices:
             from scipy import sparse
             path = folder / (stem + '.npz')
-            x = sparse.csr_matrix(([2 if entry == 'API_14' else 2.5, 3], ([0, 1], [1, 0])),
+            x = sparse.csr_matrix(([2 if entry == 'cell_type_baron' else 2.5, 3], ([0, 1], [1, 0])),
                                   shape=(len(ids), len(genes)), dtype='float32')
             sparse.save_npz(path, x)
             pins['matrix_sha256'] = sha256(path.read_bytes()).hexdigest()
@@ -148,8 +148,8 @@ class AnnotationScoring(unittest.TestCase):
             self.assertEqual(before[1:], example(entry))
 
     def test_accuracy_and_union_macro_f1_aggregate_by_donor_not_cell(self):
-        spec = _protocol('API_16')
-        r, p, t = example('API_16')
+        spec = _protocol('cell_type_segerstolpe')
+        r, p, t = example('cell_type_segerstolpe')
         t['units']['H6']['labels'] = ['alpha', 'alpha']
         p['units']['H6']['labels'] = ['novel', 'alpha']
         p['units']['T2D4'] = deepcopy(t['units']['T2D4'])
@@ -162,8 +162,8 @@ class AnnotationScoring(unittest.TestCase):
         self.assertEqual(result, score(spec, r, p, t))
 
     def test_baron_oof_and_single_fold_with_explicit_unlabelled(self):
-        spec = _protocol('API_14')
-        r, p, t = example('API_14')
+        spec = _protocol('cell_type_baron')
+        r, p, t = example('cell_type_baron')
         self.assertEqual(score(spec, r, p, t)['counts']['n_cells_evaluated'], 8569)
         for fold, (donor, size) in enumerate(_SIZES.items(), 1):
             spec['fold'] = fold
@@ -189,12 +189,12 @@ class AnnotationScoring(unittest.TestCase):
                 validate(spec, *payloads[:2])
 
     def test_reject_bad_coverage_fields_and_folds_on_each_side(self):
-        spec = _protocol('API_16')
+        spec = _protocol('cell_type_segerstolpe')
         for side in range(3):
             for damage in ('missing', 'unknown', 'wrong_fold', 'bool_fold', 'blank', 'duplicate',
                            'foreign_cell', 'extra', 'missing_cell', 'extra_field', 'malformed', 'top'):
                 with self.subTest(side=side, damage=damage):
-                    payloads = example('API_16')
+                    payloads = example('cell_type_segerstolpe')
                     obj = payloads[side]
                     units = obj['units']
                     unit = units['H6']
@@ -231,24 +231,24 @@ class AnnotationScoring(unittest.TestCase):
 
         for bad in [None, True, '', '  ', 'InF', '-Infinity', ' NULL ', 'None', 'NaN', {}, [],
                     float('-inf'), float('nan'), float('inf')]:
-            r, p, t = example('API_16')
+            r, p, t = example('cell_type_segerstolpe')
             p['units']['H6']['labels'][0] = bad
             with self.assertRaises(ValueError):
-                score(_protocol('API_16'), r, p, Unavailable())
+                score(_protocol('cell_type_segerstolpe'), r, p, Unavailable())
         for bad in [None, 1, 'not applicable', 'NaN', ' ', True]:
-            r, p, t = example('API_16')
+            r, p, t = example('cell_type_segerstolpe')
             t['units']['H6']['labels'][0] = bad
             with self.assertRaises(ValueError):
-                score(_protocol('API_16'), r, p, t)
+                score(_protocol('cell_type_segerstolpe'), r, p, t)
         for side in (1, 2):
-            payloads = example('API_16')
+            payloads = example('cell_type_segerstolpe')
             payloads[side]['units']['H6']['labels'].pop()
             with self.assertRaises(ValueError):
-                score(_protocol('API_16'), *payloads)
+                score(_protocol('cell_type_segerstolpe'), *payloads)
 
     def test_fixed_split_and_budget_cannot_be_redefined(self):
         for damage in ('version', 'role', 'fold', 'metric', 'oracle', 'feature', 'inactive_fold', 'swap'):
-            spec = _protocol('API_14')
+            spec = _protocol('cell_type_baron')
             spec['fold'] = 1
             if damage == 'version':
                 spec['protocol_id'] = 'T1e_cell_type_annotation_baron_v0.1'
@@ -269,10 +269,10 @@ class AnnotationScoring(unittest.TestCase):
                 row['validation_donors'], row['test_donors'] = row['test_donors'], row['validation_donors']
             with self.subTest(damage=damage), self.assertRaises(ValueError):
                 make_reader(spec['dataset_id'], Path.cwd(), spec)
-        spec = _protocol('API_15')
+        spec = _protocol('cell_type_xin')
         spec['split']['test_donors'][0] = spec['split']['validation_donors'][0]
         with self.assertRaises(ValueError):
-            validate(spec, *example('API_15')[:2])
+            validate(spec, *example('cell_type_xin')[:2])
 
 
 class AnnotationReader(unittest.TestCase):
@@ -293,7 +293,7 @@ class AnnotationReader(unittest.TestCase):
             self.assertEqual(len(reader.list_units()), len(_counts(entry)))
             split['train'].clear()
             self.assertTrue(reader.get_split(1)['train'])
-            for bad in (0, 5, '1', 1.0, True, None if entry == 'API_14' else 2):
+            for bad in (0, 5, '1', 1.0, True, None if entry == 'cell_type_baron' else 2):
                 with self.assertRaises(ValueError):
                     reader.get_split(bad)
             with patch('data_pipeline.readers.annotation.read', wraps=read) as opened:
@@ -301,7 +301,7 @@ class AnnotationReader(unittest.TestCase):
                                dict(split='train', unit_id=split['test'][0])]:
                     with self.assertRaises(ValueError):
                         reader.load(fold=1, **kwargs)
-                if entry == 'API_14':
+                if entry == 'cell_type_baron':
                     with self.assertRaises(ValueError):
                         reader.load(fold=1)
                 opened.assert_not_called()
@@ -336,7 +336,7 @@ class AnnotationReader(unittest.TestCase):
                     self.assertEqual(result['targets'][donor][unit['cell_ids'][0]], 'beta')
 
     def test_bound_fold_and_export_identity_precede_label_reads(self):
-        spec = _protocol('API_14')
+        spec = _protocol('cell_type_baron')
         _export(self.root, spec, 'train', fold=1, matrices=False)
         with patch('data_pipeline.readers.annotation.read', wraps=read) as opened:
             with self.assertRaises(ValueError):
@@ -347,7 +347,7 @@ class AnnotationReader(unittest.TestCase):
             self.reader(spec).get_split(2)
 
     def test_xin_identity_duplicate_inputs_and_test_label_metadata_rejected(self):
-        spec = _protocol('API_15')
+        spec = _protocol('cell_type_xin')
         reader = self.reader(spec)
         for damage in ('population', 'symbol', 'cell_reuse', 'repeated_field', 'test_pin'):
             folder, view = _export(self.root, spec, 'test', matrices=False)
@@ -359,11 +359,11 @@ class AnnotationReader(unittest.TestCase):
             elif damage == 'symbol':
                 view['genes_sha256'] = _dump(folder / 'genes.json', ['202', 'INS'])
             elif damage == 'cell_reuse':
-                ids = _cells('API_15', donor)
-                ids[0] = _cells('API_15', other)[0]
+                ids = _cells('cell_type_xin', donor)
+                ids[0] = _cells('cell_type_xin', other)[0]
                 pins['inputs_sha256'] = _dump(folder / name, {'cell_ids': ids})
             elif damage == 'repeated_field':
-                ids = json.dumps(_cells('API_15', donor))
+                ids = json.dumps(_cells('cell_type_xin', donor))
                 raw = ('{"cell_ids":[],"cell_ids":' + ids + '}').encode()
                 (folder / name).write_bytes(raw)
                 pins['inputs_sha256'] = sha256(raw).hexdigest()
@@ -374,7 +374,7 @@ class AnnotationReader(unittest.TestCase):
                 reader.load(load_expression=False)
 
     def test_bad_exports_hashes_and_coverage_fail_closed(self):
-        spec = _protocol('API_16')
+        spec = _protocol('cell_type_segerstolpe')
         reader = self.reader(spec)
         for damage in ('dataset', 'protocol', 'fold', 'split', 'scale', 'donors', 'extra', 'size',
                        'path', 'digest', 'genes', 'controls', 'inputs', 'duplicate', 'label', 'coverage'):
@@ -404,7 +404,7 @@ class AnnotationReader(unittest.TestCase):
                     obj = {'cell_ids': ['k', 'k']} if damage == 'duplicate' else {'cell_ids': ['a', 'b'], 'label': []}
                     pins['inputs_sha256'] = _dump(folder / 'unit_04.inputs.json', obj)
                 else:
-                    labels = dict.fromkeys(_cells('API_16', 'H5'), 'not applicable') if damage == 'label' else {}
+                    labels = dict.fromkeys(_cells('cell_type_segerstolpe', 'H5'), 'not applicable') if damage == 'label' else {}
                     pins['targets_sha256'] = _dump(folder / 'unit_04.targets.json', labels)
                 _dump(folder / 'view.json', view)
                 with self.assertRaises(ValueError):
@@ -416,23 +416,23 @@ class AnnotationReader(unittest.TestCase):
             spec = _protocol(entry)
             reader = self.reader(spec)
             _export(self.root, spec, 'test')
-            result = reader.load('test', fold=1) if entry == 'API_14' else reader.load()
+            result = reader.load('test', fold=1) if entry == 'cell_type_baron' else reader.load()
             self.assertIsNone(result['targets'])
             for donor, unit in result['inputs'].items():
                 x = unit['expression']
-                self.assertEqual(x.shape, (_counts(entry)[donor], 20125 if entry == 'API_14' else 2))
+                self.assertEqual(x.shape, (_counts(entry)[donor], 20125 if entry == 'cell_type_baron' else 2))
                 self.assertEqual((x.format, str(x.dtype)), ('csr', 'float32'))
-                self.assertEqual(x[0, 1], 2 if entry == 'API_14' else 2.5)
-                self.assertEqual(unit['gene_names'][:2], {'API_14': ['g0', 'g1'], 'API_15': ['202', '11'],
-                                                         'API_16': ['Z', 'A']}[entry])
+                self.assertEqual(x[0, 1], 2 if entry == 'cell_type_baron' else 2.5)
+                self.assertEqual(unit['gene_names'][:2], {'cell_type_baron': ['g0', 'g1'], 'cell_type_xin': ['202', '11'],
+                                                         'cell_type_segerstolpe': ['Z', 'A']}[entry])
 
     @unittest.skipUnless(find_spec('numpy') and find_spec('scipy'), 'requires NumPy and SciPy')
     def test_nonfinite_wrong_axis_invalid_umi_and_wrong_storage_rejected(self):
         from scipy import sparse
         for entry, shape, value, dtype, fmt in [
-            ('API_16', (2, 2), float('nan'), 'float32', 'csr'), ('API_16', (2, 2), -1, 'float32', 'csr'),
-            ('API_16', (2, 1), 1, 'float32', 'csr'), ('API_16', (2, 2), 1, 'float64', 'csr'),
-            ('API_16', (2, 2), 1, 'float32', 'csc'), ('API_14', (1937, 20125), 1.5, 'float32', 'csr'),
+            ('cell_type_segerstolpe', (2, 2), float('nan'), 'float32', 'csr'), ('cell_type_segerstolpe', (2, 2), -1, 'float32', 'csr'),
+            ('cell_type_segerstolpe', (2, 1), 1, 'float32', 'csr'), ('cell_type_segerstolpe', (2, 2), 1, 'float64', 'csr'),
+            ('cell_type_segerstolpe', (2, 2), 1, 'float32', 'csc'), ('cell_type_baron', (1937, 20125), 1.5, 'float32', 'csr'),
         ]:
             spec = _protocol(entry)
             folder, view = _export(self.root, spec, 'test', matrices=False)
@@ -448,7 +448,7 @@ class AnnotationReader(unittest.TestCase):
     @unittest.skipUnless(find_spec('numpy') and find_spec('scipy'), 'requires NumPy and SciPy')
     def test_malformed_csr_must_not_be_silently_repaired(self):
         import numpy as np
-        spec = _protocol('API_16')
+        spec = _protocol('cell_type_segerstolpe')
         folder, view = _export(self.root, spec, 'test', matrices=False)
         for change in [dict(indptr=[0, 1, 1]), dict(indices=[0, 2]), dict(indices=[0.0, 1.0]),
                        dict(indptr=[0, 2, 2], indices=[1, 1]), dict(indptr=[0, 3, 2]), dict(labels=['A'])]:

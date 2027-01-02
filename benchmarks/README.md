@@ -8,8 +8,8 @@
 
 ```bash
 python3 -B -m tme_lab native-list --include-inputs
-python3 -B -m tme_lab native-describe API_33
-python3 -B -m tme_lab reported --kind paper_current --entry-id API_10
+python3 -B -m tme_lab native-describe frozen_embedding_wmc
+python3 -B -m tme_lab reported --kind paper_current --entry-id spatial_domain_dlpfc
 ```
 
 [统一接口与托管规范](../docs/native_benchmarks.md) · [分源记录](../docs/score_evidence.md) · [复测计划](../docs/native_baselines.md)

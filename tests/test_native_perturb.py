@@ -10,11 +10,11 @@ from unittest.mock import patch
 
 
 _CASES = {
-    'API_17': ('cellot_GSE96583', 'GSE96583', 'kang', 'ood:101', 'ctrl', ['stim'],
+    'perturbation_kang': ('cellot_GSE96583', 'GSE96583', 'kang', 'ood:101', 'ctrl', ['stim'],
                'datasets/scrna-lupuspatients/kang-hvg.h5ad'),
-    'API_18': ('cellot_GSE148842', 'GSE148842', 'gbm', 'ood:PW034', 'control', ['panobinostat'],
+    'perturbation_gbm': ('cellot_GSE148842', 'GSE148842', 'gbm', 'ood:PW034', 'control', ['panobinostat'],
                'datasets/scrna-gbm/handoff-log1p-top1k.h5ad'),
-    'API_35': ('cellot_ethz_609681', 'ethz_sciplex3', 'sciplex3', 'iid', 'control',
+    'perturbation_sciplex': ('cellot_ethz_609681', 'ethz_sciplex3', 'sciplex3', 'iid', 'control',
                'abexinostat belinostat dacinostat entinostat givinostat mocetinostat pracinostat '
                'tacedinaline trametinib'.split(), 'datasets/scrna-sciplex3/hvg.h5ad'),
 }
@@ -36,12 +36,12 @@ def _protocol(entry_id):
                         mmd_rbf=dict(gammas=list(_GAMMAS), direction='minimize'),
                         l2_means=dict(direction='minimize'), r2_means=dict(direction='maximize'),
                         subsampling=dict(max_cells_per_distribution=256, seed=0, all_metrics_use_same_selected_cells=True)))
-    if entry_id == 'API_35':
+    if entry_id == 'perturbation_sciplex':
         protocol['unit_allowlist'] = [f'{family}/{target}' for target in targets]
         exp.update(condition='drug', targets_file='datasets/scrna-sciplex3/drugs.txt')
     else:
         exp.update(targets=list(targets), patient_key='sample_id')
-        if entry_id == 'API_18':
+        if entry_id == 'perturbation_gbm':
             exp.update(condition='perturbation', patient_key='sample')
             cfg.update(allowed_holdouts=['PW034'])
             protocol['split']['subset'] = list(_SUBSET)
@@ -53,7 +53,7 @@ def example(entry_id):
     if entry_id not in _CASES:
         raise ValueError('not a distribution task')
     _, _, family, fold, _, targets, _ = _CASES[entry_id]
-    ns, nt = {'API_17': (3, 4), 'API_18': (307, 293), 'API_35': (1000, 1000)}[entry_id]
+    ns, nt = {'perturbation_kang': (3, 4), 'perturbation_gbm': (307, 293), 'perturbation_sciplex': (1000, 1000)}[entry_id]
     roster, predictions, truth = {}, {}, {}
     for j, target in enumerate(targets):
         unit = f'{family}/{target}'
@@ -73,8 +73,8 @@ class DistributionMetrics(unittest.TestCase):
     def setUp(self):
         from evaluation import perturb
         self.api = perturb
-        self.p = _protocol('API_17')
-        self.r, self.y, self.t = example('API_17')
+        self.p = _protocol('perturbation_kang')
+        self.r, self.y, self.t = example('perturbation_kang')
         self.unit = 'kang/stim'
 
     def test_exact_scope_and_json(self):
@@ -92,7 +92,7 @@ class DistributionMetrics(unittest.TestCase):
                 self.assertEqual(set(result['metrics']), {f'{unit}/{metric}' for unit in r['units']
                                                           for metric in ('mmd_rbf', 'l2_means', 'r2_means')})
                 self.assertNotIn(':b0', json.dumps(result, allow_nan=False))
-                if entry == 'API_35':
+                if entry == 'perturbation_sciplex':
                     self.assertEqual(result['counts']['n_units'], 9)
                     self.assertIn('::units=3ec48c19a8f1a494fb', result['evaluation_scope'])
 
@@ -106,7 +106,7 @@ class DistributionMetrics(unittest.TestCase):
                 ('cellot-handoff-v1:0:' + keys[i]).encode()).hexdigest())[:256]
             return np.array(item['values'], dtype=dtype)[order].astype(float)
 
-        for entry in ('API_17', 'API_18'):
+        for entry in ('perturbation_kang', 'perturbation_gbm'):
             p, (r, y, t) = _protocol(entry), example(entry)
             unit = next(iter(r['units']))
             result = self.api.score(p, r, y, t)
@@ -175,7 +175,7 @@ class DistributionMetrics(unittest.TestCase):
             self.api.score(self.p, self.r, self.y, self.t)
 
     def test_reject_unscored_rows_and_overlap_before_truth(self):
-        p, (r, y, t) = _protocol('API_18'), example('API_18')
+        p, (r, y, t) = _protocol('perturbation_gbm'), example('perturbation_gbm')
         u = next(iter(y['units'].values()))
         excluded = max(range(len(u['sample_ids'])), key=lambda i: hashlib.sha256(
             ('cellot-handoff-v1:0:' + u['sample_ids'][i]).encode()).digest())
@@ -189,7 +189,7 @@ class DistributionMetrics(unittest.TestCase):
             self.api.validate(p, r, y)
 
     def test_no_bundle_4i_subset_or_changed_protocol(self):
-        p, (r, y, t) = _protocol('API_35'), example('API_35')
+        p, (r, y, t) = _protocol('perturbation_sciplex'), example('perturbation_sciplex')
         for change in (dict(fold='ood:101'), dict(fold=False), dict(protocol_id='T2_cellot_ethz_609681_v1'),
                        dict(unit_allowlist=p['unit_allowlist'][:-1]), dict(unit_allowlist=['4i/x'] * 9)):
             with self.assertRaises(ValueError):
@@ -290,12 +290,12 @@ class DistributionReader(unittest.TestCase):
 
     def test_only_authorized_files_and_source_expression(self):
         import numpy as np
-        p = _protocol('API_17')
+        p = _protocol('perturbation_kang')
         reader = self.api.make_reader(p['dataset_id'], self.root, p)
-        _axes(self.root, 'API_17', mixed=True)
+        _axes(self.root, 'perturbation_kang', mixed=True)
         with self.assertRaisesRegex(ValueError, 'isolated'):
             reader.load('test')
-        product = _axes(self.root, 'API_17')
+        product = _axes(self.root, 'perturbation_kang')
         meta = reader.load('test', load_expression=False)
         unit = 'kang/stim'
         item = meta['inputs'][unit]
@@ -314,7 +314,7 @@ class DistributionReader(unittest.TestCase):
         self.assertNotIn(str(self.root), repr(result))
 
     def test_patient_holdout_and_boundaries(self):
-        for entry in ('API_17', 'API_18'):
+        for entry in ('perturbation_kang', 'perturbation_gbm'):
             reader, _ = self.fixture(entry)
             _, _, family, fold, _, targets, _ = _CASES[entry]
             unit = family + '/' + targets[0]
@@ -329,7 +329,7 @@ class DistributionReader(unittest.TestCase):
             ids = [row for part in ood.values() for row in part['source_sample_ids']]
             self.assertEqual(len(ids), len(set(ids)))
             self.assertTrue(set(ood['ignored']['source_sample_ids']) <= set(iid['train']['source_sample_ids']))
-            if entry == 'API_18':
+            if entry == 'perturbation_gbm':
                 self.assertEqual(len(ood['train']['source_sample_ids']), 400)
                 self.assertEqual(len(ood['validation']['source_sample_ids']), 2000)
             for bad in ('ood:unknown', 'iid', 1, '../bad', 'ood:PW036'):
@@ -341,7 +341,7 @@ class DistributionReader(unittest.TestCase):
     def test_dense_csr_separate_supervision_and_mismatch(self):
         import h5py
         import numpy as np
-        reader, product = self.fixture('API_18')
+        reader, product = self.fixture('perturbation_gbm')
         unit = 'gbm/panobinostat'
         meta = reader.load('val', load_expression=False)
         for role, condition in [('inputs', 'control'), ('targets', 'panobinostat')]:
@@ -369,7 +369,7 @@ class DistributionReader(unittest.TestCase):
 
     def test_nonfinite_dense_and_mixed_axes(self):
         import h5py
-        reader, product = self.fixture('API_17')
+        reader, product = self.fixture('perturbation_kang')
         meta = reader.load('test', load_expression=False)
         file = _view(product, meta['fold'], 'test', 'ctrl', meta['inputs']['kang/stim'])
         with h5py.File(file, 'r+') as h:
@@ -382,7 +382,7 @@ class DistributionReader(unittest.TestCase):
             reader.get_split()
 
     def test_fixed_nine_and_double_shuffle(self):
-        reader, product = self.fixture('API_35')
+        reader, product = self.fixture('perturbation_sciplex')
         self.assertEqual(len(reader.list_units()), 9)
         parts = reader.get_split(0)['units']
         self.assertEqual(len(parts), 9)
@@ -403,11 +403,11 @@ class DistributionReader(unittest.TestCase):
 
     def test_path_links_and_budgets(self):
         import h5py
-        p = _protocol('API_17')
+        p = _protocol('perturbation_kang')
         p['cellot']['experiments']['kang']['path'] = '../unexpected.h5ad'
         with self.assertRaises(ValueError):
             self.api.make_reader(p['dataset_id'], self.root, p)
-        reader, product = self.fixture('API_17')
+        reader, product = self.fixture('perturbation_kang')
         with patch.object(reader, '_plan', return_value=reader._plan(None)):
             for limit in ('_MATRIX_LIMIT', '_TOTAL_LIMIT'):
                 with patch.object(self.api, limit, 100), self.assertRaisesRegex(ValueError, 'budget'):

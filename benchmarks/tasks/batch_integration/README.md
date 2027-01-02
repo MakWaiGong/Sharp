@@ -20,7 +20,7 @@
 
 | 入口 | 数据 ID | 来源契约范围 |
 |---|---|---|
-| `API_25` | `scib_GSE130148` | 肺组织 `GSE130148_raw_counts`，1 个操作单元，10,360 个细胞 × 16,327 个特征，4 个批次、13 种细胞类型；来源记载 10,360 个有标注观测。 |
+| `batch_integration_lung` | `scib_GSE130148` | 肺组织 `GSE130148_raw_counts`，1 个操作单元，10,360 个细胞 × 16,327 个特征，4 个批次、13 种细胞类型；来源记载 10,360 个有标注观测。 |
 
 单位数不是患者数。保留原基因 ID 及重复项，不做同源基因替换；有类型标记的 10x 源只取 Gene Expression。批次取明确字段或原文库，不由文库推断供体。同一批评价不得混物种、参考命名空间或模态。以上是元数据，未在候选树实读核验。
 
@@ -57,7 +57,7 @@
 
 ## 11 API 使用
 
-见[原生接口](../../../docs/native_benchmarks.md)与[表征契约](../../../docs/contract_representation.md)。获准后 `lab.tasks.open('API_25')`，`get_split()` 查固定范围，`load('all', unit_id=...)` 读无标签输入，`targets=None`。来源预算为稀疏选择至多 1,600 万项，评价嵌入至多 256 MiB；还须遵守原生入口的资源上限。
+见[原生接口](../../../docs/native_benchmarks.md)与[表征契约](../../../docs/contract_representation.md)。获准后 `lab.tasks.open('batch_integration_lung')`，`get_split()` 查固定范围，`load('all', unit_id=...)` 读无标签输入，`targets=None`。来源预算为稀疏选择至多 1,600 万项，评价嵌入至多 256 MiB；还须遵守原生入口的资源上限。
 
 保管方先从混装索引导出去标签元数据，按单元锁定 `species`、`reference_namespace` 和 `unit_id::原始键` 构成的名册。方法按 `units` 交 `sample_ids` 和 `embedding`。`submit_native` 留存回执，`check_native_batch` 预检身份与维度；重复 ID、混参考和非有限值拒收。另授权 `score_native` / `replay_native` 对照真值，范围见[建设验收](#建设验收)。
 
@@ -71,7 +71,7 @@
 
 | 协议 | 数据版本 | 数据 | 工程 | 文献 | 原协议复现 | 公平排名 | 证据与限制 |
 |---|---|---|---|---|---|---|---|
-| `T4_scib_GSE130148_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [API_25](../../native/protocols/T4_scib_GSE130148_zplatform_v1.yaml) 仅单参考下的两个分量，非 scIB Overall。 |
+| `T4_scib_GSE130148_zplatform_v1` | `null` | 待核 | 待核 | 待核 | 未评估 | 未评估 | [batch_integration_lung](../../native/protocols/T4_scib_GSE130148_zplatform_v1.yaml) 仅单参考下的两个分量，非 scIB Overall。 |
 
 ## 13 更新记录
 

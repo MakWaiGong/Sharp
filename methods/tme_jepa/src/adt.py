@@ -1,4 +1,4 @@
-"""Adapter for already-projected API_28 tensors; the operator alone loads/submits a view."""
+"""Adapter for already-projected rna_to_adt_citeseq tensors; the operator alone loads/submits a view."""
 import re
 
 import torch
@@ -14,9 +14,9 @@ SCALE = 'log1p_raw_ADT_counts'
 
 
 def _axes(view, split):
-    require(view['entry_id'] == 'API_28' and view['split'] == split and view['test_labels_included'] is False
+    require(view['entry_id'] == 'rna_to_adt_citeseq' and view['split'] == split and view['test_labels_included'] is False
             and type(view['fold']) is int and view['fold'] in (0, 1) and len(view['inputs']) == 1,
-            'expected a single explicit API_28 fold and split')
+            'expected a single explicit rna_to_adt_citeseq fold and split')
     for k in ('view_sha256', 'protocol_sha256'):
         require(re.fullmatch('[0-9a-f]{64}', view[k]), 'invalid view binding')
     uid, unit = next(iter(view['inputs'].items()))
@@ -54,7 +54,7 @@ class RNAtoADT(nn.Module):
         return F.softplus(self.head(z))
 
 
-def fit_api28(train_view, cfg):
+def fit_rna_to_adt(train_view, cfg):
     """One independent fit. No validation or test objects accepted. No patient identities inferred."""
     uid, ids, genes, adt, x = _axes(train_view, 'train')
     require(type(train_view['targets']) is dict and set(train_view['targets']) == {uid}, 'missing paired training targets')
@@ -78,7 +78,7 @@ def fit_api28(train_view, cfg):
 
 
 @torch.no_grad()
-def predict_api28(net, test_view, *, chunk_size=128):
+def predict_rna_to_adt(net, test_view, *, chunk_size=128):
     uid, ids, genes, adt, x = _axes(test_view, 'test')
     require(test_view['targets'] is None and test_view['fold'] == net.fold and uid != net.training_unit
             and test_view['view_sha256'] == net.view_sha256
