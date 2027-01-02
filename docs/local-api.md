@@ -1,10 +1,10 @@
 # TME_Lab 本机接口 v1
 
-本页是原五个入口的字段参考。只查目录看第 1 节；读获准矩阵看[研究读取](handbook.md#10-按许可读取矩阵和空间坐标)。第 3、4 节的固定字段只约束对应的 v1 任务和提交，不是所有研究都要采用的数据结构。全部入口见[九个命令速查](handbook.md#16-常见问题和命令速查)。
+本页是原五个入口的字段参考。只查目录看第 1 节；读获准矩阵看[研究读取](handbook.md#10-按许可读取矩阵和空间坐标)。第 3、4 节的固定字段只约束对应的 v1 任务和提交，不是所有研究都要采用的数据结构。任务查询见[内置 Benchmark](../benchmarks/README.md)，全部入口见[命令速查](handbook.md#16-常见问题和命令速查)。
 
 **按需扩展，保留旧用法。** 例如，`lab.list()` 和 `lab.show()` 保留原字段；要按平台筛选或用已登记的别名时，改用 `lab.data.search()` 和 `lab.data.describe()`，不必改写原有脚本。扩展查询不增加数据权限。参见[目录查询示例](handbook.md#09-检索研究并固定版本)与[接口演进原则](handbook.md#15-协作版本和交接模板)。
 
-面向同一台机器上的研究人员、调度程序和外部方法。**按研究标识、目录版本、任务和方法选择输入**，不要从旧文件夹名推断队列。此接口不启动 HTTP 服务，不估计模型，不负责真实授权或评分。
+面向同一台机器上的研究人员、调度程序和外部方法。**按研究标识、目录版本、任务和方法选择输入**，不要从旧文件夹名推断队列。此接口不启动 HTTP 服务，不估计模型，不负责审批。评价端另用[独立配置](../evaluation/README.md)，不向方法开放。
 
 ## 1. 在代码仓根目录查询
 
@@ -75,6 +75,6 @@ python3 -B -m tme_lab weight "$WEIGHT" --version "$WEIGHT_VERSION"
 
 必须恰好覆盖许可输入中的每位患者，保留同一外折。拒绝错折、重复、漏报、额外列、无穷值及自报真值。一次新提交只创建 `runs/<run_id>/submission.json`，已占用 ID 拒绝覆盖。写入前失败不占 ID；中途 I/O 异常则保留该 ID 供人工排查。返回行数、失败数、提交摘要和 `scored=false`，回执应独立留存。代码、配置摘要是提交者的声明，不证明实际训练过程。
 
-只有独立评分端持有冻结真值和完整名册。此处**未接入自动计分**，不能直接把新格式传给旧评测器；旧协议说明见[归档文档](../history/BC_model/docs/OFFLINE_BENCHMARK.md)。
+只有独立评分端持有冻结真值和完整名册。`submit` 与 `verify-run` 均不自动计分。评价端在[当前计分器](../evaluation/README.md)中核对独立回执和整批预测；不能直接把新格式传给旧评测器。旧协议说明见[归档文档](../history/BC_model/docs/OFFLINE_BENCHMARK.md)。
 
 权重登记项为 `{weight_id, version, sha256}`，与目录版本无关。只允许 `weights_root/<weight_id>/<version>/weights.safetensors`，逐字节核验后返回位置，不反序列化、不下载、不调 GPU。完整合成例子见[接口测试](../tests/test_local_api.py)：`python3 -B -m unittest discover -s tests -p 'test_local_api.py' -v`。

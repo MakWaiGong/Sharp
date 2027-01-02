@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from data_pipeline.local import numeric, token
+from data_pipeline.local import check, fingerprint, numeric, parse, read, token
 
 
 def align(rows, patients):
@@ -29,6 +29,34 @@ def align(rows, patients):
     return [by_patient[p] for p in patients]
 
 
+def _receipt(run_id, rows, sha256):
+    return {'run_id': run_id, 'rows': len(rows), 'failures': sum(r['value'] is None for r in rows),
+            'sha256': sha256, 'scored': False}
+
+
+def checked_submission(run_root, run_id, context, patients, expected_sha256):
+    """Internal, authorized callers only. Use the checked bytes, never reopen the file."""
+    path = run_root / token(run_id) / 'submission.json'
+    pin = fingerprint(expected_sha256)
+    obj = parse(read(path, pin))
+    keys = context.keys() | {'run_id', 'code_sha256', 'config_sha256', 'predictions'}
+    check(isinstance(obj, dict) and obj.keys() == keys and type(obj['schema']) is int
+          and obj['run_id'] == run_id and all(obj[k] == v for k, v in context.items()),
+          'submission binding mismatch')
+    fingerprint(obj['code_sha256'])
+    fingerprint(obj['config_sha256'])
+    rows = align(obj['predictions'], patients)
+    check(rows == obj['predictions'], 'submission roster order mismatch')
+    return obj
+
+
+def verify(run_root, run_id, context, patients, expected_sha256):
+    """Only a receipt and metadata leave this model-facing operation."""
+    obj = checked_submission(run_root, run_id, context, patients, expected_sha256)
+    return dict(_receipt(run_id, obj['predictions'], expected_sha256), audit='receipt_and_current_view_only',
+                protocol_sha256=context['protocol_sha256'])
+
+
 def publish(run_root: Path, run_id: str, context: dict, rows: list):
     """Reserve an ID by mkdir; a complete file, never a partial one, is visible."""
     body = {**context, "schema": 1, "run_id": run_id, "predictions": rows}
@@ -46,5 +74,4 @@ def publish(run_root: Path, run_id: str, context: dict, rows: list):
         os.fsync(f.fileno())
     os.link(pending, directory / "submission.json")  # atomic, no replacement
     pending.unlink()
-    return {"run_id": run_id, "rows": len(rows), "failures": sum(r["value"] is None for r in rows),
-            "sha256": hashlib.sha256(payload).hexdigest(), "scored": False}
+    return _receipt(run_id, rows, hashlib.sha256(payload).hexdigest())

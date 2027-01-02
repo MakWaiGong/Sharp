@@ -4,7 +4,8 @@ import hashlib
 import io
 import json
 
-from .local import check, fingerprint, grants, mapping, numeric, parse, read, root, token
+from .local import check, fingerprint, grants, numeric, parse, read, root, token
+from .protocols import forecast
 
 
 PUBLIC = ("dataset_id", "scope", "title", "tags", "species", "platform", "accessions",
@@ -45,30 +46,27 @@ def catalog(config):
 
 
 def approved_view(config, record, version, task, method):
+    check(config.get('organization_seal_sha256') is None, 'discovery-only release')
     dataset = record["dataset_id"]
     key = (dataset, version, token(task), token(method))
     check(record["scope"] != "restricted" and record["status"] == "verified"
           and record["training_approved"] == "yes", "dataset not approved for model input")
     allowed = grants(config, "views", VIEW_KEYS)
     check(key in allowed, "no grant for this task and method")
-    protocol = read(root(config, "benchmark_root") / "forecasting" / (task + ".yaml"))
-    spec = mapping(protocol)
-    check(spec.get("status") == "approved" and spec.get("id") == task
-          and spec.get("unit") == "patient" and spec.get("metric") == "patient_mae"
-          and spec.get("cohort_version") == version and spec.get("input_phase") == "baseline"
-          and spec.get("target_phase") == "early_on_treatment"
-          and all(spec.get(k) for k in ("phenotype_rules", "budget", "failure_rule")),
+    spec, card = forecast(root(config, "benchmark_root"), task)
+    return pinned_view(root(config, 'data_root') / 'targets', key, allowed[key], spec, card)
+
+
+def pinned_view(view_root, key, expected, spec, card):
+    """Internal parser. The caller must authorize the exact key and pin before this call."""
+    check(len(key) == len(VIEW_KEYS) and all(token(k) for k in key), 'invalid view key')
+    check(spec['status'] == 'approved' and spec['cohort_version'] == key[1] and spec['id'] == key[2],
           "protocol not approved or incompatible")
-    features = spec.get("allowed_features")
-    check(isinstance(features, list) and features and len({token(k).casefold() for k in features}) == len(features),
-          "expected a nonempty feature allowlist")
-    forbidden = {token(spec.get("target")).casefold(), "target", "truth", "label", "outcome"}
-    check(not forbidden.intersection(f.casefold() for f in features), "target cannot be an input")
-    split = token(spec.get("split_version"))
+    features = spec["allowed_features"]
     context = dict(zip(VIEW_KEYS, key))
-    context.update(split_version=split, protocol_sha256=hashlib.sha256(protocol).hexdigest())
-    file = root(config, "data_root").joinpath("targets", *key, "inputs.json")
-    obj = parse(read(file, allowed[key]))
+    context.update(split_version=spec["split_version"], protocol_sha256=card["protocol_sha256"])
+    file = view_root.joinpath(*key, 'inputs.json')
+    obj = parse(read(file, fingerprint(expected)))
     check(isinstance(obj, dict) and obj.keys() == context.keys() | {"schema", "rows"}
           and type(obj["schema"]) is int and obj["schema"] == 1
           and all(obj[k] == v for k, v in context.items()), "input binding mismatch")
@@ -84,4 +82,4 @@ def approved_view(config, record, version, task, method):
         values = row["features"]
         check(isinstance(values, dict) and values.keys() == set(features)
               and all(v is None or numeric(v) for v in values.values()), "invalid or unauthorized feature")
-    return {**obj, "view_sha256": allowed[key], "target_phase": spec["target_phase"], "target": spec["target"]}
+    return {**obj, "view_sha256": expected, "target_phase": spec["target_phase"], "target": spec["target"]}

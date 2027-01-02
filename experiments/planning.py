@@ -6,23 +6,35 @@ from data_pipeline.local import check, token
 
 
 def validate_plan(plan, benchmark, methods):
-    check(plan['benchmark'] == benchmark['id'], 'Protocol reference mismatch')
+    check(isinstance(plan, dict) and isinstance(benchmark, dict) and isinstance(methods, dict),
+          'expected plan, protocol and method inventory')
+    token(plan.get('id'))
+    check(token(plan.get('benchmark')) == benchmark.get('id'), 'Protocol reference mismatch')
+    check(plan.get('status') in ('pending', 'approved') and benchmark.get('status') in ('pending', 'approved'),
+          'unknown plan or protocol status')
+    check(plan['status'] != 'approved' or benchmark['status'] == 'approved',
+          'approved experiment references pending protocol')
+    check(isinstance(plan.get('variants'), list) and all(isinstance(v, dict) for v in plan['variants']),
+          'expected a list of variants')
     variants = plan['variants']
-    ids = {token(row['id']) for row in variants}
+    ids = {token(row.get('id')) for row in variants}
     check(len(ids) == len(variants), 'Duplicate variant ID')
-    contrast = plan['contrast']
-    check(isinstance(contrast, list) and len(contrast) == len(set(contrast)) == 2
-          and set(contrast) <= ids, 'Expected two distinct registered variants')
-    forbidden = {token(benchmark['target']).casefold(), 'truth', 'label', 'outcome', 'target'}
+    contrast = plan.get('contrast')
+    check(isinstance(contrast, list) and len(contrast) == 2 and all(isinstance(k, str) for k in contrast)
+          and len(set(contrast)) == 2 and set(contrast) <= ids, 'Expected two distinct registered variants')
+    forbidden = {token(benchmark.get('target')).casefold(), 'truth', 'label', 'outcome', 'target'}
+    allowed = benchmark.get('allowed_features')
+    check((allowed is None and benchmark['status'] == 'pending') or isinstance(allowed, list),
+          'expected a protocol feature allowlist')
     for row in variants:
-        check(token(row['method']) in methods, 'unknown method')
-        features = row['features']
+        check(token(row.get('method')) in methods, 'unknown method')
+        features = row.get('features')
         check(isinstance(features, list) and features, 'empty features')
         keys = {token(f).casefold() for f in features}
         check(len(keys) == len(features), 'duplicate feature')
         check(not keys.intersection(forbidden), 'target in inputs')
-        if 'allowed_features' in benchmark:
-            check(set(features) <= set(benchmark['allowed_features']), 'feature outside protocol')
+        if allowed is not None:
+            check(all(f in allowed for f in features), 'feature outside protocol')
 
 
 def preview(plan, benchmark, methods, *, fold, stage):

@@ -14,7 +14,7 @@ tme-lab = "tme_lab:main"
 # Install the local interface, not method implementations, data or legacy code.
 [tool.setuptools]
 py-modules = ["tme_lab"]
-packages = ["data_pipeline", "data_pipeline.registry", "data_pipeline.schemas", "data_pipeline.adapters", "experiments"]
+packages = ["data_pipeline", "data_pipeline.registry", "data_pipeline.schemas", "data_pipeline.adapters", "experiments", "evaluation"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

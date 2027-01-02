@@ -1,6 +1,6 @@
 # TME_Lab 使用手册
 
-适用范围：`feature/unified-data-sdk`，以 `4b2fe04` 的功能为基准。示例在 Linux / Bash 下使用。下文把**已实现的命令**、**人工操作**和**尚未接通的能力**分开说明。
+适用范围：当前 TME_Lab 工作树。基础 SDK 源自 `feature/unified-data-sdk` 的 `4b2fe04`，任务查询需使用含 `tasks` 子命令的版本。示例在 Linux / Bash 下使用。下文把**已实现的命令**、**人工操作**和**尚未接通的能力**分开说明。
 
 > **只负责下载？** 阅读第 02、04、05、06 节即可。平台只替你准备一个下载目录和一个日志文件。下载完成后，你自行解析、写入自己的数据库并回读。无需先运行模型，也不必搭建额外的数据库服务。
 
@@ -32,7 +32,7 @@
 
 - **可直接练习**：帮助、仓库结构检查、合成测试、静态实验预览。无需患者资料、真实权重或 GPU。
 - **需要本机配置或单独许可**：批次准备、研究查询、H5AD 读取、任务输入、权重定位和提交。管理员按用途给配置，不把管理员配置传给模型。
-- **由人或其他系统完成**：实际下载、来源确认、解析、数据库写入、生产授权、训练、独立评分和正式发布。这里没有一键跑完整个课题的命令。
+- **由人或其他系统完成**：实际下载、来源确认、解析、数据库写入、生产授权、训练和正式发布。独立评价须由保管方准备冻结材料并显式调用第 14 节入口。这里没有一键跑完整个课题的命令。
 
 ## 02 第一次进入项目
 
@@ -49,7 +49,7 @@ python3 -B -c 'import sys, yaml, tme_lab; print(sys.executable, yaml.__version__
 python3 -B -m tme_lab --help
 ```
 
-**成功标志**：导入位置指向当前工程的 `tme_lab.py`；帮助中包含 `prepare-download`、`search` 和 `describe`。本手册对应的开发分支是 `feature/unified-data-sdk`。后续合并后以命令实际存在为准。共享仓有未提交工作时，先问负责人，不要自己切分支或重置。新克隆可能只有 `main`，也不会带本机许可配置。
+**成功标志**：导入位置指向当前工程的 `tme_lab.py`；帮助中包含 `prepare-download`、`search`、`describe` 和 `tasks`。共享仓有未提交工作时，先问负责人，不要自己切分支或重置。新克隆可能只有 `main`，也不会带本机许可配置。
 
 ### 环境怎么选
 
@@ -69,7 +69,7 @@ python3 -B tools/check_layout.py
 python3 -B -m unittest discover -s tests -v
 ```
 
-`check_layout.py` 只检查工程约定和示例协议。测试结尾看 `FAILED`、`ERROR` 和 `skipped`，不要只看最后一个 `OK`。记录解释器、提交、实际通过数和跳过原因。示例实验显示 `pending` 是预期结果，不是启动失败。
+`check_layout.py` 和 `python3 -B -m tme_lab check` 共用离线检查：核对工程约定、仓内预测协议与实验计划的引用、公共层静态导入，不验证真实数据。测试结尾看 `FAILED`、`ERROR` 和 `skipped`，不要只看最后一个 `OK`。记录解释器、提交、实际通过数和跳过原因。示例实验显示 `pending` 是预期结果，不是启动失败。
 
 ## 03 用合成文件练习一次
 
@@ -387,6 +387,10 @@ print(m.shape, m.source.product_id, t.length_unit)
 
 ## 11 接入方法并预览实验
 
+### 先确认任务版本
+
+使用第 04 节配置的 `benchmark_root`。`python3 -B -m tme_lab tasks` 列出现有预测协议；`python3 -B -m tme_lab tasks early_localization_v1` 查看单项。检查评价单位、指标、缺失字段及协议摘要。查询只读协议，不授予数据访问权。详见[任务协议说明](../benchmarks/README.md)。无本机配置时可直接使用下面的离线预览。
+
 ### 四种改动，四个不同位置
 
 | 要改变的内容 | 维护位置 | 交接时说明什么 |
@@ -399,6 +403,8 @@ print(m.shape, m.source.product_id, t.length_unit)
 一次性探索可以留在自己的脚本里，不必为每个想法登记方法。要作为独立方法长期维护时，实现放 `src/`，命令入口放 `scripts/`，结构与消融放 `configs/`，单元测试放 `tests/`。在 `methods/registry.yaml` 登记状态。没有可用入口时保持 `null`，不能把已登记写成已复现。普通参数调整不复制新工程；基线是实验角色。
 
 ### 可直接执行：离线看清三组实验的差异
+
+在仓根先执行 `python3 -B -m tme_lab overview`，从 `experiments` 取实验 ID，再执行 `python3 -B -m tme_lab preview fig4_extra_spatial_value --fold 02 --stage test`。请核对每个变体的字段、缺项与 `preview_sha256`。这个命令使用当前仓库定义，不读本机配置。下面保留显式传入三个定义的 Python 用法。
 
 ```bash
 python3 -B - <<'PY'
@@ -512,7 +518,9 @@ python3 -B -m tme_lab --config "$TASK_CFG" submit "$DATASET" \
 制图端：图、来源表标识、运行 ID、显示参数 → 可发布说明
 ```
 
-本版没有统一 `score`、自动训练或一键作图命令。以下是负责人之间的交接方法，不是软件已经替你完成的工作。`history/BC_model/` 的旧评测只适用于原协议和原输入，不向冻结实验追加新提交。
+**评价端已实现的范围**：`score` 与 `replay` 只接收显式、独立的评价配置。先核验整批提交，再按 `require_complete` 规则计算 v1 患者级 MAE。支持 JSON 和 TSV 汇总，拒绝用成功子集替代全量名册。参见[评价端契约与合成验证](../evaluation/README.md)。普通目录、方法视图或回执均不单独授权计分。
+
+本版不自动训练、不自动做推断统计或制图。`history/BC_model/` 的旧评测只适用于原协议和原输入，不向冻结实验追加新提交。
 
 ### 评价人先做四项核对
 
@@ -572,21 +580,29 @@ python3 -B -m tme_lab --config "$TASK_CFG" submit "$DATASET" \
 
 ## 16 常见问题和命令速查
 
-### 当前九个 CLI 子命令
+### 当前 CLI 子命令
 
-通用写法：`python3 -B -m tme_lab --config "$CFG" 子命令 参数`。用 `子命令 --help` 查看参数；配置项放在子命令之前。正常返回 JSON，报错先看退出码和标准错误。命令行并没有覆盖全部 Python 功能。
+仓内 `overview`、`check`、`preview` 使用 `python3 -B -m tme_lab 子命令 参数`，不接收 `--config`。其余命令按第 04 节选配置：`python3 -B -m tme_lab --config "$CFG" 子命令 参数`。用 `子命令 --help` 查看参数；正常返回 JSON，报错先看退出码和标准错误。[平台工作台](../PLATFORM.md)给出复核示例和结论边界。
 
 | CLI | Python 对应入口 | 作用及写入范围 |
 |---|---|---|
+| `overview` | `lab.overview()` | 只读；查看仓内协议、方法、实验、缺项和阻塞原因 |
+| `check` | `lab.check()` | 只读；检查仓内关联、静态导入与首页链接 |
+| `preview` | `lab.tasks.preview_experiment()` | 只读；按实验 ID、折和阶段预览，不启动运行 |
 | `layout` | `lab.data.status()` | 只读；检查根结构和目录计数，不是全面审计 |
 | `list` | `lab.list()` | 只读；按主分类、关键词列研究 |
 | `show` | `lab.show()` | 只读；按原 ID 和固定版本查详情 |
 | `search` | `lab.data.search()` | 只读；平台声明、关键词和可选别名检索 |
 | `describe` | `lab.data.describe()` | 只读；原 ID 或已登记规范 ID |
 | `prepare-download` | `lab.data.prepare_download()` | **写入**；准备下载目录和可追加日志，不传输文件 |
+| `tasks [任务ID]` | `lab.tasks.list()` / `lab.tasks.describe()` | 只读；查询预测协议、状态、摘要和缺失项 |
 | `inputs` | `lab.tasks.inputs()` | 只读；返回许可任务包，不是完整研究资料 |
 | `weight` | `lab.weights.resolve()` | 只读；核验并定位登记权重，不加载模型 |
 | `submit` | `lab.runs.submit()` | **写入**；独占新运行 ID 并封存一次提交，不计分 |
+| `verify-run` | `lab.runs.verify()` | 只读；核对独立回执和当前许可输入的名册与版本，不计分 |
+| `check-batch` | `lab.evaluation.check_batch()` | 评价端；整批查验至真值边界，不开答案、不计分 |
+| `score` | `lab.evaluation.score()` | 评价端；只读整批核对后计分，按原计划顺序返回 JSON 或 TSV 汇总 |
+| `replay` | `lab.evaluation.replay()` | 评价端；独立保留报告摘要后重新计分比对，不加载模型 |
 
 Python 另有 `lab.data.read_observation()` 与 `lab.tasks.preview()`，分别见第 10、11 节。`inputs`、`weight`、`submit` 也有原有的 `lab.inputs()`、`lab.weight()`、`lab.submit()` 写法，检查规则相同。
 

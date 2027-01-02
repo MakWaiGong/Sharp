@@ -1,0 +1,10 @@
+gate	status	evidence	sha256	note
+scope	PARTIAL			核对正文与附件，冻结范围和分母
+data	PARTIAL			来源、版本、许可、实读和公共预处理
+split	PARTIAL			划分依据、成员、映射、隔离与泄漏
+source	PARTIAL			上游、固定版本、补丁与替代部分
+metrics	PARTIAL			公式、方向、失败、逐值复算和文献对照
+figures	PARTIAL			逐面板适用性与数值核对
+api	PARTIAL			数据与独立评价接口的真实覆盖和拒收
+docs	PARTIAL			任务合并页、来源、五维结论与协议准入
+rehearsal	PARTIAL			隔离应用、回读与回退
