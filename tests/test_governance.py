@@ -42,7 +42,7 @@ class Project(unittest.TestCase):
         shutil.copytree(ROOT/SKILL, r/SKILL, ignore=shutil.ignore_patterns('__pycache__'))
         # Copy only public sources needed for the independent checker.
         for name in ['AGENTS.md','PLATFORM.md','README.md','tme_lab.py','docs/handbook.md',
-                     'benchmarks/INTAKE.md','benchmarks/README.md','data_pipeline/README.md',
+                     'benchmarks/INTAKE.md','benchmarks/README.md','data_pipeline/README.md','methods/README.md',
                      'experiments/README.md','evaluation/README.md','data_pipeline/__init__.py',
                      'data_pipeline/local.py','data_pipeline/protocols.py','experiments/__init__.py',
                      'experiments/inventory.py','experiments/planning.py']:
@@ -78,14 +78,14 @@ class Project(unittest.TestCase):
         result=invoke(r,'preflight.py','--expect-host',socket.gethostname(),'--expect-branch','sandbox')
         self.assertFalse(result['grants_write_access'] or result['data_checked'])
         self.assertIsNone(result['head'])
-        self.assertEqual(result['skill_version'],'1.0.0')
+        self.assertEqual(result['skill_version'],'1.1.0')
         self.assertIn('unexpected branch',invoke(r,'preflight.py','--expect-branch','different',code=1))
         self.assertIn('actual Git root',invoke(r,'preflight.py',cwd=r/'docs',code=1))
 
     def test_version_and_invocation_mismatch(self):
         p=self.root/SKILL/'SKILL.md'
         old=p.read_text(encoding='utf-8')
-        put(p,old.replace('1.0.0','9.9.9'))
+        put(p,old.replace('1.1.0','9.9.9'))
         self.assertIn('disagree',invoke(self.root,'check_layout.py',code=1))
         put(p,old.replace('metadata:', 'disable-model-invocation: true\nmetadata:'))
         self.assertIn('disabled',invoke(self.root,'check_layout.py',code=1))

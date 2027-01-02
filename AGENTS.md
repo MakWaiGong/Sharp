@@ -1,6 +1,6 @@
 # TME_Lab · 工程接管
 
-仅限 TME_Lab，适用于主 Agent、子 Agent 及独立审阅者。第一次实质操作前加载 `tme-lab-platform`，核对 `tme-lab-platform@1.0.0`。如果工具不可用或未发现，直接读取[仓库内完整正文](.agents/skills/tme-lab-platform/SKILL.md)。只看到名称、摘要或旧对话不算加载。以宿主上级规则和本次授权为先。
+仅限 TME_Lab，适用于主 Agent、子 Agent 及独立审阅者。第一次实质操作前加载 `tme-lab-platform`，核对 `tme-lab-platform@1.1.0`。如果工具不可用或未发现，直接读取[仓库内完整正文](.agents/skills/tme-lab-platform/SKILL.md)。只看到名称、摘要或旧对话不算加载。以宿主上级规则和本次授权为先。
 
 先看[平台工作台](PLATFORM.md)和[使用手册](docs/handbook.md)。任务、方法和实验各有唯一来源，不另建平台或维护第二份状态表。零已接入方法和零批准协议是合法状态，不能把计划条目当成果。
 

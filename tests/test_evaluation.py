@@ -91,6 +91,25 @@ class EvaluationTest(unittest.TestCase):
                 (operation or self.lab.evaluation.score)(BATCH)
             opener.assert_not_called()
 
+    def test_same_rows_do_not_make_method_views_or_receipts_interchangeable(self):
+        c = self.c
+        a, b = self.plan['runs']
+        opts_a, opts_b = (dict(c.opts, method=run['method']) for run in (a, b))
+        view_a, view_b = (c.lab.tasks.inputs(**opts) for opts in (opts_a, opts_b))
+        self.assertEqual(view_a['rows'], view_b['rows'])
+        self.assertNotEqual(view_a['view_sha256'], view_b['view_sha256'])
+        pred = {k: a[k] for k in ('view_sha256', 'code_sha256', 'config_sha256')}
+        pred['rows'] = [dict(row, value=v, reason=None)
+                        for row, v in zip(self.plan['roster'], PREDICTIONS[0], strict=True)]
+        with self.assertRaisesRegex(ValueError, 'different input'):
+            c.lab.runs.submit(**opts_b, run_id='swapped', predictions=pred)
+        self.assertFalse((c.runs/'swapped').exists())
+        receipt_a, receipt_b = self.cfg['receipts']
+        checked = c.lab.runs.verify(**opts_b, run_id=b['run_id'], expected_sha256=receipt_b['sha256'])
+        self.assertFalse(checked['scored'])
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            c.lab.runs.verify(**opts_b, run_id=b['run_id'], expected_sha256=receipt_a['sha256'])
+
     def test_full_coverage_and_independent_decimal_oracle(self):
         with patch.object(scalar, '_load_truth', wraps=scalar._load_truth) as opener:
             result = self.lab.evaluation.score(BATCH)
